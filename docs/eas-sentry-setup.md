@@ -41,6 +41,8 @@ npx eas-cli env:create --name SENTRY_AUTH_TOKEN --value "<the token>" --environm
 npx eas-cli env:create --name SENTRY_AUTH_TOKEN --value "<the token>" --environment production --visibility secret
 ```
 
+In the Sentry project, open Settings, Security & Privacy and turn on **Prevent Storing of IP Addresses**. Sentry still shows a country and city for each event (derived on its side), so the privacy policy must say so.
+
 Do not run the Sentry setup wizard (`@sentry/wizard`). It edits `_layout.tsx` and adds a second `Sentry.init` that skips our scrubber.
 
 ## 4. First builds
@@ -58,3 +60,11 @@ A build on a real iPhone needs the paid Apple Developer Program and a registered
 - `pnpm verify` passes after step 1, with no change to the lockfile.
 - Both builds finish on expo.dev and install and open on the simulator or emulator.
 - Reporting stays off in these builds (no DSN is set for the `development` environment), so nothing is sent.
+
+## 6. Before every EAS build
+
+Builds are slow and limited, so check what a clean machine needs first:
+
+- Every package named in a config file (for example `babel-preset-expo` in `babel.config.js`) is declared in `apps/mobile/package.json`. A copy that happens to be in your local `node_modules` hides a missing declaration; the EAS machine will not have it. The first staging build failed for this reason.
+- `pnpm verify` passes.
+- Read the first error in the EAS log, not the last one (the real cause sat above Metro's `transformFile` error).
