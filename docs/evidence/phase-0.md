@@ -256,3 +256,14 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: author's steps in `docs/eas-sentry-setup.md` step 3: store `SENTRY_AUTH_TOKEN` and the DSN as EAS variables, then build the `staging` profile and confirm in Sentry that a test error shows a readable stack trace and no personal data
 - Not verified, and why: `app.config.ts` was not typechecked against Expo's real types in the sandbox (the package is not installed there); the plugin has never run, so whether the build needs more plugin options is unproven; the token gate means local builds skip the plugin, so local builds do not test it
 - Spec or docs updated: ADR 019 consequences and `docs/eas-sentry-setup.md` updated
+
+## PR #25: Test crash report button for staging builds
+
+- Requirement or rule IDs: spec 20.1 (crash reports, scrubbing), threat T8, ADR 019
+- CI run: PR #25 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: 2 new in `apps/mobile/src/lib/crash-reporting.test.ts` (13 in the file), counted from the sandbox run before CI
+- Coverage: the Jest threshold enforces 100% on `src/lib` in CI
+- What the tests prove: the button is offered in staging builds only (not development, production, a differently cased name or a wrong type); the report's message is a stable code that the scrubber keeps
+- Manual or device checks: author builds the `staging` profile for Android (`npx eas-cli build --profile staging --platform android`), installs it, opens Profile, taps "Send a test crash report (staging only)", and sees the toast "Test report sent". In Sentry (organisation `naeem-th`, project `muslim-give`) the event `diagnostics.test_report` appears with environment `staging`, a readable stack trace with file names and lines (source maps), the app version, OS and device model, and no user, IP address, message text or request data
+- Not verified, and why: the Profile screen, `sentry.ts` and the button were not typechecked or linted against the real React Native and Sentry types in the sandbox; no event has reached Sentry yet, so the scrubber has not met a real SDK event; source-map upload has not run
+- Spec or docs updated: none
