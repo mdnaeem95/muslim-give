@@ -19,6 +19,7 @@ Spec 20.1 says crashes go to Sentry through an allow-list `beforeSend`, with no 
 ## Consequences
 
 - The author must install two packages (`@sentry/react-native`, `expo-dev-client`), create the Expo and Sentry accounts and link the EAS project, all in `docs/eas-sentry-setup.md`.
-- The Sentry Expo config plugin and source-map upload are not added yet. Spec 19.2 uploads source maps on a release tag, so they come with the release pipeline; until then production stack traces would be minified.
+- The Sentry Expo config plugin uploads source maps, and `app.config.ts` adds it only when `SENTRY_AUTH_TOKEN` is set. The token is an EAS secret for the `preview` and `production` environments, so local builds and CI never try to upload. The staging and production build profiles load those EAS environments (and so the DSN). Organisation `naeem-th`, project `muslim-give`, US region.
+- Do not run the Sentry setup wizard: it writes its own `Sentry.init` into `_layout.tsx`, which would bypass the scrubber and turn personal data on.
 - The scrubber has been tested against hand-written events only. The first real event from a development build must be checked in Sentry's console (see the setup guide).
 - Sentry's regions are the US and Germany; there is none in Singapore. Spec 20 and the privacy policy must name the region chosen (spec 14.4).

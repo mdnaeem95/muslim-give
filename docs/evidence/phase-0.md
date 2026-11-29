@@ -245,3 +245,14 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: the author created the Expo project `@naeemsani/muslim-give` with `eas init` (2026-11-29), which cannot write to a dynamic config, so the ID was added by hand. Still to do: the first two builds in `docs/eas-sentry-setup.md` step 4
 - Not verified, and why: no EAS build has run yet, so the project link is unproven until the first build
 - Spec or docs updated: none
+
+## PR #24: Source-map upload for staging and production builds
+
+- Requirement or rule IDs: spec 19.2 (source maps to Sentry), 20.1, ADR 019
+- CI run: PR #24 checks
+- Tests: none new; `app.config.ts` is configuration and is not covered by Jest. The existing typecheck and lint cover it
+- Coverage: unchanged
+- What the tests prove: the config still typechecks and lints
+- Manual or device checks: author's steps in `docs/eas-sentry-setup.md` step 3: store `SENTRY_AUTH_TOKEN` and the DSN as EAS variables, then build the `staging` profile and confirm in Sentry that a test error shows a readable stack trace and no personal data
+- Not verified, and why: `app.config.ts` was not typechecked against Expo's real types in the sandbox (the package is not installed there); the plugin has never run, so whether the build needs more plugin options is unproven; the token gate means local builds skip the plugin, so local builds do not test it
+- Spec or docs updated: ADR 019 consequences and `docs/eas-sentry-setup.md` updated
