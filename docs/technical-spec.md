@@ -1010,7 +1010,7 @@ The app collects only an optional first name, marital status, home country, an o
 | Email and sign-in provider IDs | Create free account | Firebase Auth (global) | Until account deletion | Google; Apple if Sign in with Apple is used |
 | Anonymous user ID, install ID | Linking a phone to its records | Phone; Firebase Auth | Account lifetime; guest inactive 365 days | Google |
 | Crash reports and performance traces | Reliability | Sentry (region chosen at setup) | 90 days | Sentry as processor |
-| Analytics events (approved list only) | Product decisions | Per section 22 decision | 14 months maximum | Processor per decision |
+| Analytics events (approved list only) | Product decisions | Firebase Analytics, advertising ID off | 14 months maximum | Google |
 | Nett income in the calculator | Shown on screen only | Not stored anywhere | Cleared on leaving the screen | No one |
 
 ### 14.2 PDPA obligations
@@ -1312,7 +1312,18 @@ The team learns about problems from alerts before users report them, and it does
 | Performance | Sentry traces (sampled 10%) | Startup, screen render, sync duration, query times | Same |
 | Sync health | Custom counters sent with traces | Outbox length buckets (0, 1–10, 10+), error codes | Record content |
 | Backend | Cloud Logging and Cloud Monitoring | Function latency, errors, rule denials, Storage and Firestore usage | Record content (functions log hashed user IDs only) |
-| Product analytics | Only the approved event list (section 22) | e.g. `donation_saved` (no properties), `account_prompt_shown`, `account_created` (provider), `export_done` | Any amount, recipient, occasion, type, text field |
+| Product analytics | Only the approved event list (below) | e.g. `donation_saved` (no properties), `account_prompt_shown`, `account_created` (provider), `export_done` | Any amount, recipient, occasion, type, text field |
+
+**Approved analytics events (D-18).** Firebase Analytics, with advertising ID collection off, and only these events. Adding or changing one is a pull request that edits this table and gets a privacy review.
+
+| Event | Properties | Why |
+| --- | --- | --- |
+| `donation_saved` | none | Whether people keep using the log |
+| `account_prompt_shown` | none | Whether the prompt after the 5th entry is seen (R-ACC) |
+| `account_created` | `provider`: `google`, `apple` or `email` | Whether the prompt works, and which sign-in people choose |
+| `export_done` | none | Whether export is used |
+
+Rules for analytics: no user ID and no user properties are ever set (only Firebase's anonymous app-instance ID exists); no property carries an amount, recipient, occasion, type or text; automatic screen tracking is off, and the automatically collected app events (first open, session start, app update) stay on; analytics collection is on in the production build only, so test data never mixes with real counts; every event is sent through one typed function that accepts only the names above, with a unit test, as the logger does. Advertising ID collection is turned off on both platforms (Android: the analytics advertising ID and ad personalisation flags false and the `AD_ID` permission removed; iOS: no advertising identifier support linked), and that is checked in the first build that contains analytics.
 
 A `beforeSend` hook in Sentry and a unit test both assert that no event carries a field outside the allow-list.
 
@@ -1384,7 +1395,7 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 
 | # | Question | Recommended default | Section |
 | --- | --- | --- | --- |
-| D-10 | Eid Planner as one plan per year instead of one switchable plan | Yes, with "Copy people from last year" | 10.8 |
+| D-10 | Eid Planner as one plan per year instead of one switchable plan (decided, see 22.4) | Yes, with "Copy people from last year" | 10.8 |
 | D-11 | Allow editing past entries (prototype only deletes) | Yes | 10.1 |
 | D-12 | Store official dates as month starts rather than single days | Yes | 10.9 |
 | D-13 | Drop "Other country" now that every ISO country is listed | Yes | 10.10 |
@@ -1392,7 +1403,7 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 | D-15 | Hide amounts in notifications always, names by default | Yes | 11.2 |
 | D-16 | Notification times (08:00, 09:00, 10:00, 11:00) and whether users can change them | Fixed defaults at launch, one "reminder time" setting later | 11.2 |
 | D-17 | Email sign-up with password, or passwordless email link | Password (as in the prototype); email link is simpler for users but adds a deep-link round trip | 9.4 |
-| D-18 | Product analytics: none, or the minimal approved event list, and which processor | Minimal list via Firebase Analytics with advertising ID collection off, or no analytics at all | 20.1 |
+| D-18 | Product analytics: none, or the minimal approved event list, and which processor (decided, see 22.4) | Minimal list via Firebase Analytics with advertising ID collection off, or no analytics at all | 20.1 |
 | D-19 | Crash reporting vendor: Sentry, or Firebase Crashlytics to keep one vendor | Sentry (better JavaScript stack traces) | 5.2 |
 | D-20 | Dark mode at launch | Not at launch; tokens ready | 6.5 |
 | D-21 | Malay as a second language, and when | Plan for the first update after launch | 6.7 |
@@ -1413,6 +1424,13 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 | Upstream breaking changes (Expo, React Native, Firebase) | High over time | Medium | Version policy (5.1), Renovate, full E2E before upgrades |
 | Cloud costs grow with receipts | Medium | Low | Image compression, quotas, budget alerts, lifecycle rules |
 | A single developer becomes a bottleneck or leaves | Medium | High | This document, ADRs, runbooks, CI that encodes the rules, two code owners for critical areas |
+
+### 22.4 Decisions recorded
+
+| # | Decision | Date | Effect |
+| --- | --- | --- | --- |
+| D-10 | Yes: one Eid plan per year, with "Copy people from last year" | 2026-11-29 | As written in 10.8; no change needed |
+| D-18 | A minimal approved event list through Firebase Analytics, advertising ID collection off | 2026-11-29 | The list and rules are in 20.1; ADR 021; the privacy policy names Google as the processor; analytics is not built yet |
 
 ## Appendix A. Prototype to module map
 

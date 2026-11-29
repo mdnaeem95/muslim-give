@@ -11,7 +11,7 @@ Gate (spec 21): CI green on both platforms; domain at 100% branch coverage; Hijr
 - [x] Domain rules: money, dates, Hijri, totals, budget, recurring, reminders, Friday, Eid, account prompt (PRs #1, #2, #4)
 - [x] Design tokens with contrast checks (PR #5)
 - [x] SQLite schema v1 with migrations, outbox, logger, Sentry, core components, Firebase projects, EAS set-up, fonts, the sync convergence property test (PRs #5 to #32)
-- [ ] Still open: the spec follow-ups (12.3/12.4 outlines, 6.1 layout, 20.1 traces until a transaction scrubber exists), decisions D-10 and D-18, and the Android physical-phone check
+- [ ] Still open: the spec follow-ups (12.3/12.4 outlines, 6.1 layout, 20.1 traces until a transaction scrubber exists), and the Android physical-phone check (no physical Android phone is available, so the emulator is the Android evidence). Decisions D-10 and D-18 were made on 2026-11-29 (ADR 021)
 
 Phase sign-off: not yet.
 
@@ -331,3 +331,13 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Result (iPhone staging build, author's report): the four weights look different from each other; the Currency picker works; the author reported the rest of the gallery checklist as fine (country picker, text size, start-up), and the test report sent from Profile reached Sentry. Not recorded: Android results for these checks, and the exact text-size and start-up observations
 - Not verified, and why: the new screens and `PickerSheet`, `CurrencyPicker`, the refactored `CountryPicker`, `platform/fonts.ts` and the root layout were not typechecked or linted against the real React Native, Expo and font-package types in the sandbox; the font package's per-weight import paths (`@expo-google-fonts/noto-sans/400Regular` and so on) are from memory and could not be looked up, so a wrong path fails typecheck or bundling; `@expo-google-fonts/noto-sans` is not installed here, so its licence entry in `docs/dependencies.md` ("MIT, OFL") needs checking against the installed package; nothing was rendered, so contrast and layout of the new rows and the font look are unverified
 - Spec or docs updated: ADR 020; `docs/dependencies.md` (new row, expo-font row reworded)
+
+## PR #35: Decisions D-10 and D-18
+
+- Requirement or rule IDs: spec 10.8 (D-10), 20.1 and 22 (D-18), decision 009
+- CI run: PR #35 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none; documentation only
+- What changed: D-10 recorded as yes (one Eid plan per year, "Copy people from last year"), which 10.8 already describes; D-18 recorded as a minimal approved event list through Firebase Analytics with advertising ID collection off, with the four events and the rules for them written into 20.1, a new ADR 021, and the data table naming Google as the processor; a "Decisions recorded" table (22.4) added to the spec
+- Manual or device checks: none
+- Not verified, and why: the four events are the examples already in the spec, not a fresh product review; the claim that advertising ID collection can be turned off as described on both platforms is from how Firebase documents it and is checked only in the first build that has analytics; nothing is built
+- Spec or docs updated: `docs/technical-spec.md`, ADR 021, ADR 011, `docs/evidence/phase-0.md`
