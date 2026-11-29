@@ -3,7 +3,7 @@
   "tasks": {
     "typecheck": { "dependsOn": ["^typecheck"] },
     "lint": {},
-    "test": { "outputs": ["coverage/**"] },
+    "test": { "outputs": ["coverage/**"], "env": ["PROPERTY_RUNS"] },
     "test:rules": { "cache": false }
   }
 }

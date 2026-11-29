@@ -24,6 +24,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+        env:
+          # Property tests: 100 runs locally, 10,000 here (spec 17).
+          PROPERTY_RUNS: '10000'
       - name: Publish test evidence
         if: always()
         run: node scripts/ci-summary.mjs
