@@ -32,7 +32,16 @@ npx eas-cli env:create --name EXPO_PUBLIC_SENTRY_DSN --value "<the DSN>" --envir
 npx eas-cli env:create --name EXPO_PUBLIC_SENTRY_DSN --value "<the DSN>" --environment production --visibility plaintext
 ```
 
-For now the build profiles do not read these values; Claude will point the profiles at them once the first build works.
+The `staging` profile loads the `preview` environment and `production` loads `production`, so both builds get the DSN.
+
+Source maps need an auth token. Create one in Sentry (Settings, Developer Settings, Organization Tokens, scopes for releases and project read/write) and store it as a secret, never in the repository:
+
+```sh
+npx eas-cli env:create --name SENTRY_AUTH_TOKEN --value "<the token>" --environment preview --visibility secret
+npx eas-cli env:create --name SENTRY_AUTH_TOKEN --value "<the token>" --environment production --visibility secret
+```
+
+Do not run the Sentry setup wizard (`@sentry/wizard`). It edits `_layout.tsx` and adds a second `Sentry.init` that skips our scrubber.
 
 ## 4. First builds
 
