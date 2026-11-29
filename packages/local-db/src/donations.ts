@@ -1,0 +1,150 @@
+import {
+  CATEGORIES,
+  DONATION_SOURCES,
+  GIVING_TYPES,
+  OCCASIONS,
+  ON_BEHALF,
+  RELATIONSHIPS,
+  RELATIONSHIP_LINES,
+  RELATIONSHIP_SIDES,
+  type Category,
+  type CivilDate,
+  type DonationSource,
+  type GivingType,
+  type Hlc,
+  type Instant,
+  type NewDonation,
+  type Occasion,
+  type OnBehalf,
+  type Relationship,
+  type RelationshipLine,
+  type RelationshipSide,
+  parseCivilDate,
+} from '@muslim-give/domain';
+import type { SqlExecutor, SqlValue } from './executor.js';
+import { recordChange } from './outbox.js';
+import { choice, nullableChoice, nullableText, text, whole } from './row.js';
+
+/** What the caller supplies besides the form: the id, the time and the clock reading (R-LOG-01). */
+export interface CreateDonationInput {
+  readonly id: string;
+  readonly now: Instant;
+  readonly hlc: Hlc;
+  readonly donation: NewDonation;
+}
+
+/** `amountMinor` becomes `amount_minor`: the SQLite column for a camelCase field. */
+const columnOf = (field: string): string =>
+  field.replaceAll(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+
+/**
+ * Saves a donation and queues its upload in one transaction (R-LOG-01, spec 8.2). If either step
+ * fails, neither is kept, so the log and the outbox cannot disagree.
+ *
+ * The queued payload mirrors the row in camelCase plus `_hlc` and `_deleted` (spec 7.2); the
+ * uploader adds the device, schema version and server time.
+ */
+export function createDonation(db: SqlExecutor, input: CreateDonationInput): void {
+  const { donation } = input;
+  const fields: Record<string, SqlValue> = {
+    id: input.id,
+    createdAt: input.now,
+    updatedAt: input.now,
+    date: donation.date,
+    amountMinor: donation.amountMinor,
+    currency: donation.currency,
+    countryCode: donation.countryCode,
+    category: donation.category,
+    recipientName: donation.recipientName,
+    recipientRefId: null,
+    relationship: donation.relationship,
+    relationshipSide: donation.relationshipSide,
+    relationshipLine: donation.relationshipLine,
+    occasion: donation.occasion,
+    occasionOther: donation.occasionOther,
+    givingType: donation.givingType,
+    onBehalf: donation.onBehalf,
+    onBehalfName: donation.onBehalfName,
+    note: donation.note,
+    source: donation.source,
+    recurringRuleId: null,
+    occurrenceMonth: null,
+    eidPlanId: null,
+    eidPersonId: null,
+    eidPacketGroup: null,
+  };
+  const names = ['hlc', ...Object.keys(fields).map(columnOf)];
+  const values = [input.hlc, ...Object.values(fields)];
+  recordChange(
+    db,
+    {
+      collection: 'donations',
+      recordId: input.id,
+      op: 'upsert',
+      hlc: input.hlc,
+      payload: { ...fields, _hlc: input.hlc, _deleted: false },
+    },
+    () => {
+      db.run(
+        `insert into donations (${names.join(', ')}) values (${names.map(() => '?').join(', ')})`,
+        values,
+      );
+    },
+  );
+}
+
+/** A saved donation as the log and the Dashboard show it. */
+export interface StoredDonation {
+  readonly id: string;
+  readonly date: CivilDate;
+  readonly amountMinor: number;
+  readonly currency: string;
+  readonly countryCode: string;
+  readonly category: Category;
+  readonly recipientName: string | null;
+  readonly relationship: Relationship | null;
+  readonly relationshipSide: RelationshipSide | null;
+  readonly relationshipLine: RelationshipLine | null;
+  readonly occasion: Occasion;
+  readonly occasionOther: string | null;
+  readonly givingType: GivingType;
+  readonly onBehalf: OnBehalf;
+  readonly onBehalfName: string | null;
+  readonly note: string | null;
+  readonly source: DonationSource;
+}
+
+function toDonation(raw: Record<string, SqlValue>): StoredDonation {
+  const date = parseCivilDate(text(raw.date));
+  if (!date.ok) throw new Error('row.corrupt');
+  return {
+    id: text(raw.id),
+    date: date.value,
+    amountMinor: whole(raw.amount_minor),
+    currency: text(raw.currency),
+    countryCode: text(raw.country_code),
+    category: choice(CATEGORIES, raw.category),
+    recipientName: nullableText(raw.recipient_name),
+    relationship: nullableChoice(RELATIONSHIPS, raw.relationship),
+    relationshipSide: nullableChoice(RELATIONSHIP_SIDES, raw.relationship_side),
+    relationshipLine: nullableChoice(RELATIONSHIP_LINES, raw.relationship_line),
+    occasion: choice(OCCASIONS, raw.occasion),
+    occasionOther: nullableText(raw.occasion_other),
+    givingType: choice(GIVING_TYPES, raw.giving_type),
+    onBehalf: choice(ON_BEHALF, raw.on_behalf),
+    onBehalfName: nullableText(raw.on_behalf_name),
+    note: nullableText(raw.note),
+    source: choice(DONATION_SOURCES, raw.source),
+  };
+}
+
+/** The newest donations first, by gift date then by when they were saved. Deleted ones are skipped. */
+export function latestDonations(db: SqlExecutor, limit: number): StoredDonation[] {
+  return db
+    .all(
+      `select * from donations where deleted = 0
+       order by date desc, created_at desc, id desc limit ?`,
+      [limit],
+    )
+    .map(toDonation);
+}

@@ -35,7 +35,7 @@ npx firebase projects:create muslimgive-prod --display-name "Muslim Give Prod"
 
 ## 4. In the Firebase console, for each project (dev, staging, prod)
 
-1. Upgrade to the **Blaze** plan (needed for Cloud Storage and Functions). Add a **budget alert** at 50%, 90% and 100% of the monthly ceiling, 50 in the billing currency of the Google Cloud account (decision D-25, spec 22.4).
+1. Upgrade to the **Blaze** plan (needed for Cloud Storage and Functions). Add a **budget alert** at 50%, 90% and 100% of the monthly ceiling, SGD 50 (decision D-25, spec 22.4; if the Google Cloud billing account is in another currency, set the equivalent and tell the author).
 2. **Firestore Database > Create database**, location **asia-southeast1 (Singapore)**, production mode. The location cannot be changed later.
 3. **Storage > Get started**, location **asia-southeast1 (Singapore)**, production mode.
 4. **Authentication > Get started**, enable **Anonymous** for now. Google, Apple and email come in Phase 2.
