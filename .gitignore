@@ -17,3 +17,4 @@ serviceAccount*.json
 .DS_Store
 .turbo/
 coverage/
+*-debug.log
