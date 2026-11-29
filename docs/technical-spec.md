@@ -1394,8 +1394,8 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 
 | # | Question | Recommended default | Needed by |
 | --- | --- | --- | --- |
-| D-01 | Who owns the App Store and Play accounts and pays the fees | An organisation account owned by Isa's entity (needed anyway for a D-U-N-S number and a business seller name) | Phase 0 |
-| D-02 | Budget and timeline per phase; who maintains the app after launch | Agree per phase at each gate | Phase 0 |
+| D-01 | Who owns the App Store and Play accounts and pays the fees (decided, see 22.4) | An organisation account owned by Isa's entity (needed anyway for a D-U-N-S number and a business seller name) | Phase 0 |
+| D-02 | Budget and timeline per phase; who maintains the app after launch (decided, see 22.4) | Agree per phase at each gate | Phase 0 |
 | D-03 | Free forever, or paid features later | Free at launch; design leaves room for an optional supporter tier, never paywalling records | Phase 5 |
 | D-04 | Should yearly reminders also repeat by Islamic date | Yes, in a later release; schema already allows it (10.6) | After launch |
 | D-05 | Should overseas gifts count in the "All time" entry count | Yes, as the prototype does (R-TOT-04) | Phase 1 |
@@ -1423,7 +1423,7 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 | D-22 | Optional app lock (Face ID, fingerprint or passcode) | Next after launch | 13.1 |
 | D-23 | Guest retention: delete cloud copies of guests inactive for 365 days | Yes, disclosed in the policy | 12.2 |
 | D-24 | Production domain for links, the deletion web page and the privacy policy | Register one domain at phase 0 | 14.4, 19.1 |
-| D-25 | Monthly cloud budget ceiling for alerts | Set at phase 0 from staging usage | 12.1 |
+| D-25 | Monthly cloud budget ceiling for alerts (decided, see 22.4) | Set at phase 0 from staging usage | 12.1 |
 
 ### 22.3 Risks
 
@@ -1437,11 +1437,15 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 | Upstream breaking changes (Expo, React Native, Firebase) | High over time | Medium | Version policy (5.1), Renovate, full E2E before upgrades |
 | Cloud costs grow with receipts | Medium | Low | Image compression, quotas, budget alerts, lifecycle rules |
 | A single developer becomes a bottleneck or leaves | Medium | High | This document, ADRs, runbooks, CI that encodes the rules, two code owners for critical areas |
+| A personal Google Play account must run a closed test (12 testers, 14 days in a row) before production | Applies only if the account was created after 13 Nov 2023 | Medium (adds two weeks) | Check the account's creation date now; if it applies, start the closed test as soon as a stable build exists; the Phase 5 closed beta covers it |
 
 ### 22.4 Decisions recorded
 
 | # | Decision | Date | Effect |
 | --- | --- | --- | --- |
+| D-01 | The author owns the App Store and Google Play accounts, using the accounts that already exist (an individual seller, not an organisation) | 2026-11-30 | The store listings show the author's own seller name; the Play closed-test rule may apply (see risks); the spec's default of an organisation account is not used |
+| D-02 | Small budget for now; timeline as soon as possible; the author maintains the app after launch | 2026-11-30 | Phases are not given dates; the single-developer risk applies in full, so the runbooks and ADRs matter |
+| D-25 | A monthly cloud budget ceiling of 50 (in the Google Cloud billing currency) | 2026-11-30 | Budget alerts at 50%, 90% and 100% of it (25, 45 and 50); set in the console, see `docs/firebase-setup.md` |
 | D-10 | Yes: one Eid plan per year, with "Copy people from last year" | 2026-11-29 | As written in 10.8; no change needed |
 | D-18 | A minimal approved event list through Firebase Analytics, advertising ID collection off | 2026-11-29 | The list and rules are in 20.1; ADR 021; the privacy policy names Google as the processor; analytics is not built yet |
 
