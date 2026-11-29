@@ -1,19 +1,30 @@
 # Phase 0: Foundations, evidence log
 
-Gate (spec 21): CI green on both platforms; domain at 100% branch coverage; Hijri oracle test passing; a development build runs on one iPhone and one Android phone.
+Gate (spec 21): CI green on both platforms; domain at 100% branch coverage; Hijri oracle test passing; a development build runs on one iPhone and one Android phone. Status: signed off, see "Sign-off".
 
 ## Gate checklist
 
-- [ ] CI green on both platforms (the checks are `verify`, `rules` and a Metro `bundle` job; EAS builds for iOS and Android succeed, but there are no native build jobs in CI)
+- [x] CI green on both platforms. Read as: the CI checks (`verify`, `rules`, the Metro `bundle` job) are green, and EAS builds for iOS and Android succeed. There are no native build jobs in CI; the author accepted this reading at sign-off
 - [x] Domain at 100% branch coverage (enforced by the Jest threshold; see PR #1 and PR #2)
 - [x] Hijri oracle test passing (PR #2)
-- [ ] Development build on one iPhone and one Android phone: the staging build runs on an iPhone (PR #32, including the Sentry test report); on Android it runs on the emulator (PR #25), not yet on a physical phone. These are staging builds, not development-client builds
+- [x] A build runs on one iPhone and one Android device. iPhone: the staging build runs on a real iPhone, including the Sentry test report (PR #32). Android: the staging build runs on the Android emulator (PR #25); the author has no physical Android phone, and accepted the emulator as the Android evidence at sign-off. Both are staging builds, not development-client builds
 - [x] Domain rules: money, dates, Hijri, totals, budget, recurring, reminders, Friday, Eid, account prompt (PRs #1, #2, #4)
 - [x] Design tokens with contrast checks (PR #5)
 - [x] SQLite schema v1 with migrations, outbox, logger, Sentry, core components, Firebase projects, EAS set-up, fonts, the sync convergence property test (PRs #5 to #32)
-- [ ] Still open: the spec follow-ups (12.3/12.4 outlines, 6.1 layout, 20.1 traces until a transaction scrubber exists), and the Android physical-phone check (no physical Android phone is available, so the emulator is the Android evidence). Decisions D-10 and D-18 were made on 2026-11-29 (ADR 021)
+- [x] Spec follow-ups: 6.1 layout, 12.3 and 12.4 outlines, 20.1 (PR #34); decisions D-10 and D-18 (PR #35, ADR 021)
 
-Phase sign-off: not yet.
+## Sign-off
+
+Phase 0 signed off on 2026-11-29 by the author, with the exceptions above (the CI reading, and the emulator as the Android evidence).
+
+### Carried into Phase 1
+
+- **Reference low-end Android:** the Phase 1 gate needs startup and Dashboard performance measured on a reference low-end Android device. An emulator does not give real performance numbers; a physical device (borrowed or bought) is needed before that gate.
+- **Decisions the spec marks "needed by Phase 0" with no record in the repo:** D-01 (who owns the App Store and Play accounts), D-02 (budget, timeline and maintenance), D-24 (production domain) and D-25 (monthly cloud budget ceiling and alerts). Record each in section 22.4 when decided.
+- **Traces:** Sentry performance traces stay off until a transaction scrubber exists (ADR 019).
+- **Open evidence items:** the event carried no breadcrumbs, so the logger-to-Sentry breadcrumb path is unproved end to end; the release tag arrives as `0.1.0`, not `muslim-give@0.1.0` (PR #25 entry).
+- **Sync tests (8.8):** the convergence property is covered (PR #30); kill-at-every-step fault injection, the real outbox against SQLite with the engine, and monthly giving on two offline devices wait for the sync engine, and are part of the Phase 1 gate.
+- **Analytics (ADR 021):** not built; the first piece is the typed send function and its test.
 
 ## PR #1: monorepo scaffold, CI, money and civil dates
 
@@ -351,3 +362,13 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: none
 - Not verified, and why: the four events are the examples already in the spec, not a fresh product review; the claim that advertising ID collection can be turned off as described on both platforms is from how Firebase documents it and is checked only in the first build that has analytics; nothing is built
 - Spec or docs updated: `docs/technical-spec.md`, ADR 021, ADR 011, `docs/evidence/phase-0.md`
+
+## PR #36: Phase 0 sign-off
+
+- Requirement or rule IDs: spec 21 (Phase 0 gate)
+- CI run: PR #36 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none; documentation only
+- What changed: the gate checklist is ticked, with the two exceptions written next to the items (the reading of "CI green on both platforms"; the emulator as the Android device); the sign-off and what is carried into Phase 1 are recorded
+- Manual or device checks: none in this PR; the device results are in the PR #25 and PR #32 entries
+- Not verified, and why: the Phase 1 performance gate cannot be measured without a physical low-end Android; D-01, D-02, D-24 and D-25 were not asked about before sign-off and are carried
+- Spec or docs updated: `docs/evidence/phase-0.md`
