@@ -62,3 +62,19 @@ jobs:
           key: firebase-emulators-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:rules
+  bundle:
+    # The release JavaScript bundle must build (spec 19.2). Without this the first sign of a bundling
+    # problem is a failed EAS build.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @muslim-give/mobile bundle:check
+        env:
+          APP_ENV: staging
