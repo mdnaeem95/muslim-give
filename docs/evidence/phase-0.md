@@ -234,3 +234,14 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: author's steps in `docs/eas-sentry-setup.md`: install the two packages, create the Expo project and the Sentry project, run both development builds, and confirm `pnpm verify` is green
 - Not verified, and why: `src/observability/sentry.ts` and the Sentry and `expo-dev-client` packages could not be installed in the sandbox (no network), so that file was not typechecked or linted against the real types; no real event has reached Sentry, so the scrubber is untested against a real SDK event; the EAS profile has not been built; transactions are not scrubbed, so traces are off (ADR 019). Lint rules most likely to fire in `sentry.ts`: `no-unsafe-assignment` and `no-unsafe-member-access` on the `Constants.expoConfig?.extra` read, and `no-unnecessary-condition`.
 - Spec or docs updated: ADR 019 and `docs/eas-sentry-setup.md` added; `docs/dependencies.md` has the new row; spec 20.1 should say traces start at 0% until a transaction scrubber exists
+
+## PR #23: Link the EAS project
+
+- Requirement or rule IDs: spec 19 (EAS builds), ADR 019
+- CI run: PR #23 checks
+- Tests: none new; configuration only. The existing typecheck covers `app.config.ts`
+- Coverage: unchanged
+- What the tests prove: the config still typechecks with `owner` and `extra.eas.projectId`
+- Manual or device checks: the author created the Expo project `@naeemsani/muslim-give` with `eas init` (2026-11-29), which cannot write to a dynamic config, so the ID was added by hand. Still to do: the first two builds in `docs/eas-sentry-setup.md` step 4
+- Not verified, and why: no EAS build has run yet, so the project link is unproven until the first build
+- Spec or docs updated: none
