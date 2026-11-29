@@ -211,7 +211,7 @@ export function checkDraft(
   draft: DonationDraft,
   context: FormContext,
 ): Result<CheckedDonation, FormErrors> {
-  const errors: { -readonly [F in FormField]?: FormErrorCode } = {};
+  const errors: FormErrors = {};
   const overseas = draft.where === 'overseas';
   const countryCode = overseas ? draft.countryCode : context.home.homeCountry;
   const currency = overseas ? draft.currency : context.home.homeCurrency;
