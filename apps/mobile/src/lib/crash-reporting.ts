@@ -89,3 +89,12 @@ export function combineSinks(...sinks: readonly LogSink[]): LogSink {
     },
   };
 }
+
+/** The event code of the test report. A stable code, so the scrubber keeps it as the message. */
+export const TEST_REPORT_CODE = 'diagnostics.test_report';
+
+/**
+ * Only staging builds offer the test-report button: never production, and development builds have
+ * reporting off. It exists so a staging build can prove the whole path to Sentry.
+ */
+export const canSendTestReport = (environment: unknown): boolean => environment === 'staging';

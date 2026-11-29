@@ -1,7 +1,7 @@
 import type { LogSink } from '@muslim-give/observability';
 import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
-import { crashReportingOptions, toBreadcrumb } from '../lib/crash-reporting';
+import { crashReportingOptions, TEST_REPORT_CODE, toBreadcrumb } from '../lib/crash-reporting';
 
 /**
  * The only file that touches the Sentry SDK (spec 20.1). The decisions live in
@@ -10,13 +10,18 @@ import { crashReportingOptions, toBreadcrumb } from '../lib/crash-reporting';
  */
 let started = false;
 
+/** The environment this build was made for (`development`, `staging` or `production`). */
+export function appEnvironment(): unknown {
+  const environment: unknown = Constants.expoConfig?.extra?.appEnvironment;
+  return environment;
+}
+
 /** Starts crash reporting once. Returns whether it is on. */
 export function startCrashReporting(): boolean {
   if (started) return true;
-  const environment: unknown = Constants.expoConfig?.extra?.appEnvironment;
   const options = crashReportingOptions({
     dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
-    appEnvironment: environment,
+    appEnvironment: appEnvironment(),
     version: Constants.expoConfig?.version,
   });
   if (options === null) return false;
@@ -31,3 +36,10 @@ export const breadcrumbSink: LogSink = {
     if (started) Sentry.addBreadcrumb(toBreadcrumb(record));
   },
 };
+
+/** Sends one error whose message is a fixed code. Returns false when reporting is off. */
+export function sendTestReport(): boolean {
+  if (!started) return false;
+  Sentry.captureException(new Error(TEST_REPORT_CODE));
+  return true;
+}

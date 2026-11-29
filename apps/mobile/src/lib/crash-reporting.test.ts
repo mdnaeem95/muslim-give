@@ -1,7 +1,9 @@
 import { createLogger, scrubEvent, type LogRecord, type LogSink } from '@muslim-give/observability';
 import {
+  canSendTestReport,
   combineSinks,
   crashReportingOptions,
+  TEST_REPORT_CODE,
   toBreadcrumb,
   type CrashReportingInput,
 } from './crash-reporting';
@@ -142,5 +144,22 @@ describe('combineSinks', () => {
     expect(() => {
       combineSinks().write({ level: 'info', event: 'app.started', fields: {}, dropped: 0 });
     }).not.toThrow();
+  });
+});
+
+describe('the test report', () => {
+  it('is offered in staging builds only', () => {
+    expect(canSendTestReport('staging')).toBe(true);
+    for (const environment of ['development', 'production', undefined, 'Staging', 1]) {
+      expect(canSendTestReport(environment)).toBe(false);
+    }
+  });
+
+  it('is an event code the scrubber keeps, with no free text', () => {
+    const scrubbed = scrubEvent({
+      level: 'error',
+      exception: { values: [{ type: 'Error', value: TEST_REPORT_CODE }] },
+    });
+    expect(JSON.stringify(scrubbed)).toContain(TEST_REPORT_CODE);
   });
 });
