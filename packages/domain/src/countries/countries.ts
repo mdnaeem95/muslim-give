@@ -44,6 +44,10 @@ const ACCENTS: Readonly<Record<string, string>> = {
   ā: 'a',
   ī: 'i',
   ū: 'u',
+  ë: 'e',
+  ó: 'o',
+  // The Tongan okina is a letter-like mark that people do not type.
+  ʻ: '',
 };
 
 /**

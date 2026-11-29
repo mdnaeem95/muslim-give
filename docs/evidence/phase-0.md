@@ -318,3 +318,14 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: author runs `cd apps/mobile && npx expo-doctor` and sees no TypeScript version warning
 - Not verified, and why: `expo-doctor` needs the network and the installed packages, so it was not run in the sandbox
 - Spec or docs updated: none
+
+## PR #32: Bundled Noto Sans and the currency picker
+
+- Requirement or rule IDs: spec 6.5 (Noto Sans 400/500/600/700, bundled; SearchableCountryPicker), 6.6 (text size), 10.1 (currency filled from the country, changeable, "Common currencies first"), R-CTY-01, ADR 020
+- CI run: PR #32 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: 12 new in `packages/domain/src/countries/currencies.test.ts` (data, search, sections, folding of every currency name), 3 new in `apps/mobile/src/lib/fonts.test.ts`, counted from the sandbox run before CI
+- Coverage: 100% on `currencies.ts`, `countries.ts` and `fonts.ts` in the sandbox run; the Jest threshold enforces it in CI
+- What the tests prove: the currency list is exactly the set of currencies countries default to, once each, by code, every one with a known number of decimals; the Common group is the eight codes and all are in the list; search matches codes and names, starts before contains, ignoring case and accents (including "lekë" and "paʻanga"); with nothing typed the sections are Common then the rest with nothing missing or doubled; a search with no match gives no sections; the app waits for the fonts and goes on without them if loading fails
+- Manual or device checks: author installs the package (command in the PR), builds, and in the gallery: the four weights of Noto Sans look different from each other and from the system font on iPhone and Android; the Currency picker opens, lists Common first, searches by code ("myr") and by name ("ringgit"), selects and closes; the Country picker still works as before; text size at 200%; no white flash on start
+- Not verified, and why: the new screens and `PickerSheet`, `CurrencyPicker`, the refactored `CountryPicker`, `platform/fonts.ts` and the root layout were not typechecked or linted against the real React Native, Expo and font-package types in the sandbox; the font package's per-weight import paths (`@expo-google-fonts/noto-sans/400Regular` and so on) are from memory and could not be looked up, so a wrong path fails typecheck or bundling; `@expo-google-fonts/noto-sans` is not installed here, so its licence entry in `docs/dependencies.md` ("MIT, OFL") needs checking against the installed package; nothing was rendered, so contrast and layout of the new rows and the font look are unverified
+- Spec or docs updated: ADR 020; `docs/dependencies.md` (new row, expo-font row reworded)

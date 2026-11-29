@@ -27,7 +27,7 @@ export function MoneyInput({
   readonly currency: string;
   readonly error?: string | undefined;
 }): React.JSX.Element {
-  const { colors, space, fontSize, fontWeight, maxFontScale } = useTheme();
+  const { colors, space, fontFamily, fontSize, maxFontScale } = useTheme();
   return (
     <View style={{ gap: space.xxs }}>
       <AppText variant="caption" color="textSecondary" weight="semibold">
@@ -66,8 +66,8 @@ export function MoneyInput({
             flex: 1,
             paddingVertical: space.xs,
             color: colors.text,
+            fontFamily: fontFamily.semibold,
             fontSize: fontSize.body,
-            fontWeight: fontWeight.semibold,
           }}
         />
       </View>

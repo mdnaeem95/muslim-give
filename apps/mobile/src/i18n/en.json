@@ -83,6 +83,14 @@
   "country.section.common": "Common",
   "country.section.all": "All countries",
   "country.noMatch": "No country matches “{query}”.",
+  "currency.title": "Choose a currency",
+  "currency.none": "Choose a currency",
+  "currency.hint": "Opens a searchable list of currencies",
+  "currency.search": "Search currencies",
+  "currency.close": "Close",
+  "currency.section.common": "Common",
+  "currency.section.all": "All currencies",
+  "currency.noMatch": "No currency matches “{query}”.",
   "dev.money": "Money input",
   "dev.money.amount": "Amount",
   "dev.money.required": "Amount (error shows while empty)",
@@ -90,5 +98,10 @@
   "dev.currencyGroup": "Currency for the amount box",
   "dev.country": "Country picker",
   "dev.country.label": "Country",
-  "dev.country.error": "Type the country"
+  "dev.country.error": "Type the country",
+  "dev.currency": "Currency picker",
+  "dev.currency.label": "Currency",
+  "dev.currency.error": "Choose the currency",
+  "dev.fonts": "Fonts",
+  "dev.fonts.sample": "Noto Sans, the quick brown fox 0123456789"
 }
