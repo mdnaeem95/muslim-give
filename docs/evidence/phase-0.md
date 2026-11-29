@@ -372,3 +372,13 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: none in this PR; the device results are in the PR #25 and PR #32 entries
 - Not verified, and why: the Phase 1 performance gate cannot be measured without a physical low-end Android; D-01, D-02, D-24 and D-25 were not asked about before sign-off and are carried
 - Spec or docs updated: `docs/evidence/phase-0.md`
+
+## PR #37: Decisions D-01, D-02 and D-25
+
+- Requirement or rule IDs: spec 22 (D-01, D-02, D-25), 22.3 (risks), 19.1
+- CI run: PR #37 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none; documentation only
+- What changed: D-01 (the author owns the store accounts, using existing individual accounts), D-02 (small budget, as soon as possible, the author maintains) and D-25 (a monthly cloud ceiling of 50, in the billing currency) recorded in section 22.4; a risk added for the Google Play closed-test rule for personal accounts; the Firebase runbook names the ceiling
+- Manual or device checks: author sets the three budget alerts on each Google Cloud project's billing account at 25, 45 and 50, and checks when the Play account was created
+- Not verified, and why: whether the Play account was created before 13 Nov 2023 (which decides whether the closed-test rule applies) is not known; the budget alerts are a console action and were not checked; D-25 was written as "$50" without saying which currency
+- Spec or docs updated: `docs/technical-spec.md`, `docs/firebase-setup.md`
