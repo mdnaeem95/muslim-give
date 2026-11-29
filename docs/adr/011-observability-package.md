@@ -20,5 +20,5 @@ The logger, the error-code helper and the Sentry event scrubber are pure TypeScr
 
 - The redaction is tested in CI with strings standing in for amounts, names, notes, emails, receipt names, record IDs, IP addresses and URLs.
 - Adding a log field is a code change to `fields.ts` that a reviewer sees.
-- Product analytics are not implemented. Decision D-18 (none, or a minimal list) is still open; the same field rules would apply.
+- Product analytics are not implemented. Decision D-18 is made (a minimal list through Firebase Analytics, ADR 021); the same field rules apply.
 - Spec 6.1 should show `packages/observability`.
