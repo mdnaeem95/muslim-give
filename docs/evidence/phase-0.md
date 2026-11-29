@@ -331,3 +331,13 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Result (iPhone staging build, author's report): the four weights look different from each other; the Currency picker works; the author reported the rest of the gallery checklist as fine (country picker, text size, start-up), and the test report sent from Profile reached Sentry. Not recorded: Android results for these checks, and the exact text-size and start-up observations
 - Not verified, and why: the new screens and `PickerSheet`, `CurrencyPicker`, the refactored `CountryPicker`, `platform/fonts.ts` and the root layout were not typechecked or linted against the real React Native, Expo and font-package types in the sandbox; the font package's per-weight import paths (`@expo-google-fonts/noto-sans/400Regular` and so on) are from memory and could not be looked up, so a wrong path fails typecheck or bundling; `@expo-google-fonts/noto-sans` is not installed here, so its licence entry in `docs/dependencies.md` ("MIT, OFL") needs checking against the installed package; nothing was rendered, so contrast and layout of the new rows and the font look are unverified
 - Spec or docs updated: ADR 020; `docs/dependencies.md` (new row, expo-font row reworded)
+
+## PR #34: Spec follow-ups from Phase 0
+
+- Requirement or rule IDs: spec 6.1, 12.3, 12.4, 18.3, 20.1, 22 (no change to any rule)
+- CI run: PR #34 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none; documentation only
+- What changed in the spec: 6.1 now shows the layout the repo has (adds `packages/local-db` and `packages/observability`, `lib/` and `platform/` in the app, the gallery, `scripts/`, and marks what is not built yet); 12.3 and 12.4 say the rules files are the source of truth, list the three ways the real rules are stricter, and name the Storage overwrite limit of the emulator; 20.1 says traces are off until a transaction scrubber exists, that the IP setting is on and Sentry still derives a country and city, and that source lines are stored; the Sentry row in 14 names the US region; the 18.3 checklist asks for an evidence entry; the spec's own file name is `docs/technical-spec.md`
+- Manual or device checks: none
+- Not verified, and why: the layout block was written from a directory listing, not from the build; the Sentry region (US) is taken from the author's earlier answer and is not recorded anywhere else
+- Spec or docs updated: `docs/technical-spec.md`
