@@ -7,7 +7,7 @@ const EAS_PROJECT_ID = '900e08ee-b3ec-44b2-80cb-056fae95208d';
 /** Sentry organisation and project (US region). The auth token is a secret and is never here. */
 const SENTRY_PLUGIN: [string, object] = [
   '@sentry/react-native/expo',
-  { url: 'https://sentry.io/', organization: 'naeem-th', project: 'muslim-give' },
+  { organization: 'naeem-th', project: 'muslim-give' },
 ];
 
 /**
@@ -33,8 +33,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const { id, name } = ENVIRONMENTS[environment];
   // Source maps are uploaded only where the token exists (the EAS staging and production builds),
   // so local builds and CI never need it and never try to upload.
+  // `SENTRY_SOURCEMAPS=off` (the `staging-plain` profile) builds without the plugin, to tell a
+  // Sentry problem from any other build problem.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
-  const uploadSourceMaps = typeof sentryToken === 'string' && sentryToken !== '';
+  const uploadSourceMaps =
+    typeof sentryToken === 'string' &&
+    sentryToken !== '' &&
+    process.env.SENTRY_SOURCEMAPS !== 'off';
   return {
     ...config,
     name,

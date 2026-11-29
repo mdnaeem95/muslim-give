@@ -267,3 +267,15 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: author builds the `staging` profile for Android (`npx eas-cli build --profile staging --platform android`), installs it, opens Profile, taps "Send a test crash report (staging only)", and sees the toast "Test report sent". In Sentry (organisation `naeem-th`, project `muslim-give`) the event `diagnostics.test_report` appears with environment `staging`, a readable stack trace with file names and lines (source maps), the app version, OS and device model, and no user, IP address, message text or request data
 - Not verified, and why: the Profile screen, `sentry.ts` and the button were not typechecked or linted against the real React Native and Sentry types in the sandbox; no event has reached Sentry yet, so the scrubber has not met a real SDK event; source-map upload has not run
 - Spec or docs updated: none
+
+## PR #26: Find the staging build failure, and bundle the release JavaScript in CI
+
+- Requirement or rule IDs: spec 19.2 (pipelines), ADR 019
+- CI run: PR #26 checks, including the new `bundle` job
+- Tests: none new; the new `bundle` CI job runs `expo export` for iOS and Android with `APP_ENV=staging`
+- Coverage: unchanged
+- What the tests prove: the app's JavaScript bundles for release on a clean machine. This was never checked before, and the first EAS `staging` build failed in Metro (`Cannot read properties of undefined (reading 'transformFile')`) before any Sentry upload could start
+- Finding: on the author's Mac, `APP_ENV=staging npx expo export --platform android` succeeds (1983 modules), so the failure is specific to the EAS build. The Sentry plugin is on in that build only (the token exists there), and the lockfile holds two Metro versions (0.87.1 under `@expo/metro`, 0.87.3 under `@react-native/community-cli-plugin` and `@sentry/react-native`)
+- Manual or device checks: author runs `npx eas-cli build --profile staging-plain --platform android` (same as `staging`, with the Sentry plugin off). If it succeeds, the Sentry plugin is the cause; if it fails the same way, the plugin is not
+- Not verified, and why: the cause is not known yet; the `bundle` job has not run on a CI machine; the plugin's `url` option was dropped because Sentry warned that the token's own URL wins, which is not a fix for the failure
+- Spec or docs updated: none
