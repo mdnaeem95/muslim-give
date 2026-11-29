@@ -308,3 +308,13 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: none
 - Not verified, and why: `fast-check` could not be installed here, so the test was run locally against a small seeded stand-in (no shrinking), 10,000 runs on three seeds and 3,000 per break. The first CI run is the first with the real library; ESLint and the real `fast-check` types were not run. This tests the pure rules inside a model of the outbox, server and devices, not the sync engine, which is not built. The real outbox (SQLite), Firestore security rules, kill-at-every-step fault injection (8.8 second bullet) and monthly giving on two offline devices (8.8 fourth bullet) are not covered here
 - Spec or docs updated: `turbo.json` passes `PROPERTY_RUNS`; `ci.yml` sets it to 10,000 for the verify job
+
+## PR #31: Silence the expo-doctor TypeScript mismatch
+
+- Requirement or rule IDs: spec 18.4 (dependencies), ADR 019
+- CI run: PR #31 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none; configuration only
+- What it does: `expo.install.exclude` in `apps/mobile/package.json` tells `expo install` and `expo-doctor` to leave `typescript` alone. TypeScript is pinned to 5.9 on purpose (`docs/dependencies.md`: `ts-jest` and `typescript-eslint` do not support 7.x yet), and the SDK's expected version made `expo-doctor` warn every time
+- Manual or device checks: author runs `cd apps/mobile && npx expo-doctor` and sees no TypeScript version warning
+- Not verified, and why: `expo-doctor` needs the network and the installed packages, so it was not run in the sandbox
+- Spec or docs updated: none
