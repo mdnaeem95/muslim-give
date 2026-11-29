@@ -120,9 +120,8 @@ describe('toBreadcrumb', () => {
     const seen: LogRecord[] = [];
     const logger = createLogger({ write: (r) => seen.push(r) }, 'debug');
     logger.warn('donation.saved', { note: 'For my mother', code: 'ok' });
-    const [only] = seen;
-    expect(only).toBeDefined();
-    expect(JSON.stringify(toBreadcrumb(only as LogRecord))).not.toContain('mother');
+    expect(seen).toHaveLength(1);
+    expect(JSON.stringify(seen.map(toBreadcrumb))).not.toContain('mother');
   });
 });
 
