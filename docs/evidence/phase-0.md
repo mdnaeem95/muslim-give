@@ -268,14 +268,14 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Not verified, and why: the Profile screen, `sentry.ts` and the button were not typechecked or linted against the real React Native and Sentry types in the sandbox; no event has reached Sentry yet, so the scrubber has not met a real SDK event; source-map upload has not run
 - Spec or docs updated: none
 
-## PR #26: Find the staging build failure, and bundle the release JavaScript in CI
+## PR #26: Declare babel-preset-expo and bundle the release JavaScript in CI
 
-- Requirement or rule IDs: spec 19.2 (pipelines), ADR 019
+- Requirement or rule IDs: spec 19.2 (pipelines), 18.4 (dependencies), ADR 019
 - CI run: PR #26 checks, including the new `bundle` job
-- Tests: none new; the new `bundle` CI job runs `expo export` for iOS and Android with `APP_ENV=staging`
+- Tests: none new; the new `bundle` CI job runs `expo export` for iOS and Android with `APP_ENV=staging` on a clean install
 - Coverage: unchanged
-- What the tests prove: the app's JavaScript bundles for release on a clean machine. This was never checked before, and the first EAS `staging` build failed in Metro (`Cannot read properties of undefined (reading 'transformFile')`) before any Sentry upload could start
-- Finding: on the author's Mac, `APP_ENV=staging npx expo export --platform android` succeeds (1983 modules), so the failure is specific to the EAS build. The Sentry plugin is on in that build only (the token exists there), and the lockfile holds two Metro versions (0.87.1 under `@expo/metro`, 0.87.3 under `@react-native/community-cli-plugin` and `@sentry/react-native`)
-- Manual or device checks: author runs `npx eas-cli build --profile staging-plain --platform android` (same as `staging`, with the Sentry plugin off). If it succeeds, the Sentry plugin is the cause; if it fails the same way, the plugin is not
-- Not verified, and why: the cause is not known yet; the `bundle` job has not run on a CI machine; the plugin's `url` option was dropped because Sentry warned that the token's own URL wins, which is not a fix for the failure
-- Spec or docs updated: none
+- What the tests prove: the app's JavaScript bundles for release on a clean machine. This was never checked before, and the first EAS `staging` build failed because of it
+- Finding: the EAS log shows the real cause above Metro's `transformFile` error: `Failed to construct transformer: Cannot find module 'babel-preset-expo'`. `apps/mobile/babel.config.js` names that preset, but `apps/mobile/package.json` never declared it. pnpm links only declared packages, so the preset resolved on the author's Mac (an older install left a copy in reach) and not on a clean EAS machine. It is not the Sentry plugin and not the two Metro versions. `expo-font`, a peer dependency of `expo-symbols` that `expo-doctor` reported missing, had the same gap and is declared too
+- Manual or device checks: author adds the two dependencies at the versions already in the lockfile (commands in the PR), runs `pnpm verify`, then `npx eas-cli build --profile staging --platform android`, installs it and sends the test report from Profile
+- Not verified, and why: the fix has not been built on EAS yet. The new `bundle` job passed on `main` before the dependencies were declared, so a clean `expo export` does not reproduce the EAS failure (EAS bundles through Gradle's `export:embed`, which resolves the preset from a different place). The `bundle` job therefore catches some bundling problems but not this one, and only an EAS build proves the fix
+- Spec or docs updated: `docs/dependencies.md` has the two new rows
