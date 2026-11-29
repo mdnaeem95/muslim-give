@@ -19,6 +19,8 @@ Every dependency needs an entry (spec 18.4): need, maintenance, New Architecture
 | @firebase/rules-unit-testing, firebase                                    | firebase dev | Security rules tests against the emulator (spec 17, 12.3)   | Apache-2.0 |
 | firebase-tools                                                            | firebase dev | Emulator suite and rules deployment (spec 12.1, 19)         | MIT        |
 | @sentry/react-native, expo-dev-client                                     | mobile       | Crash reports (spec 20.1, ADR 019) and device dev builds    | MIT        |
+| babel-preset-expo                                                         | mobile       | Preset named in babel.config.js; pnpm needs it declared     | MIT        |
+| expo-font                                                                 | mobile       | Required by expo-symbols (peer dependency)                  | MIT        |
 | prettier                                                                  | root dev     | Formatting                                                  | MIT        |
 | eslint, typescript-eslint                                                 | root dev     | Linting                                                     | MIT        |
 | @commitlint/cli, @commitlint/config-conventional                          | root dev     | Conventional Commits (18.2)                                 | MIT        |
