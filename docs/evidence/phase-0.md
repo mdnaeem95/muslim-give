@@ -279,3 +279,15 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Manual or device checks: author adds the two dependencies at the versions already in the lockfile (commands in the PR), runs `pnpm verify`, then `npx eas-cli build --profile staging --platform android`, installs it and sends the test report from Profile
 - Not verified, and why: the fix has not been built on EAS yet. The new `bundle` job passed on `main` before the dependencies were declared, so a clean `expo export` does not reproduce the EAS failure (EAS bundles through Gradle's `export:embed`, which resolves the preset from a different place). The `bundle` job therefore catches some bundling problems but not this one, and only an EAS build proves the fix
 - Spec or docs updated: `docs/dependencies.md` has the two new rows
+
+## PR #28: Readable stack traces in Sentry
+
+- Requirement or rule IDs: spec 20.1 (stack traces, scrubbing), threat T8, ADR 019
+- CI run: PR #28 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: 2 new and 1 extended in `packages/observability/src/scrub.test.ts` (the allow-list test now names `debug_meta`, `images`, `code_file` and `debug_id`), counted from the sandbox run before CI
+- Coverage: the Jest threshold enforces 100% in CI
+- What the tests prove: a source-map debug image passes the scrubber with its bundle name and UUID only, in either letter case; extra fields on the image or on `debug_meta` do not pass; images of another type, with a URL or an email as the bundle or ID, with a missing part, or that are not objects are dropped
+- Finding: the first working staging build delivered the test event with minified frames (`app:///index.android.bundle:1:1379830 in sendTestReport`) and Sentry offering "Unminify Code". Two causes: the Sentry Metro serializer was missing, so the bundle had no debug IDs and the release name did not match the upload; and the scrubber would have removed `debug_meta`
+- Manual or device checks: author builds `staging` for Android again, taps the test report, and checks that the frames show file names and lines from the source (for example `sentry.ts` and `profile.tsx`), no longer `index.android.bundle`; also checks the event has no user, IP address, request or extra data
+- Not verified, and why: `metro.config.js` was not run against the real `@sentry/react-native/metro` in the sandbox; whether the upload and the debug IDs match end to end is proved only by the next EAS build; the other privacy fields of the event (user, request, extra) were not yet reported back
+- Spec or docs updated: ADR 019 decision 7

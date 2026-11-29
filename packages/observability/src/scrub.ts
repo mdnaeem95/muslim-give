@@ -39,6 +39,9 @@ const LABEL = /^[A-Za-z0-9 _.,()+/-]{1,64}$/;
 const FILE = /^[A-Za-z0-9_@$.:/-]{1,200}$/;
 const FUNCTION_NAME = /^[A-Za-z0-9_$.<>@ ]{1,100}$/;
 const BREADCRUMB_CATEGORY = /^(navigation|sync|error|app)$/;
+/** A source-map debug ID (a UUID) and the bundle it belongs to; neither can hold data. */
+const DEBUG_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CODE_FILE = /^app:\/\/\/[A-Za-z0-9_.-]{1,100}$/;
 const EXCEPTION_TYPE = /^[A-Za-z][A-Za-z0-9_.]{0,63}$/;
 
 function frame(raw: unknown): Plain | undefined {
@@ -84,6 +87,18 @@ function breadcrumb(raw: unknown): Plain | undefined {
   });
 }
 
+/**
+ * The link between a bundle and its source map. Without it Sentry cannot show readable stack
+ * traces. Only a `sourcemap` image with a bundle name and a UUID passes.
+ */
+function debugImage(raw: unknown): Plain | undefined {
+  if (!isPlain(raw) || raw.type !== 'sourcemap') return undefined;
+  const codeFile = matching(raw.code_file, CODE_FILE);
+  const debugId = matching(raw.debug_id, DEBUG_ID);
+  if (codeFile === undefined || debugId === undefined) return undefined;
+  return { type: 'sourcemap', code_file: codeFile, debug_id: debugId };
+}
+
 function context(raw: unknown, keys: readonly string[]): Plain | undefined {
   if (!isPlain(raw)) return undefined;
   return nonEmpty(
@@ -102,6 +117,10 @@ export function scrubEvent(event: unknown): Plain | null {
   const crumbs = items(event.breadcrumbs)
     .map(breadcrumb)
     .filter((entry): entry is Plain => entry !== undefined);
+  const debugMeta = isPlain(event.debug_meta) ? event.debug_meta : {};
+  const images = items(debugMeta.images)
+    .map(debugImage)
+    .filter((entry): entry is Plain => entry !== undefined);
   const tags = isPlain(event.tags) ? sanitiseFields(event.tags).fields : {};
   return compact({
     event_id: matching(event.event_id, EVENT_ID),
@@ -113,6 +132,7 @@ export function scrubEvent(event: unknown): Plain | null {
     environment: matching(event.environment, LABEL),
     exception: nonEmpty(compact({ values: filled(values) })),
     breadcrumbs: filled(crumbs),
+    debug_meta: nonEmpty(compact({ images: filled(images) })),
     tags: nonEmpty(tags),
     contexts: nonEmpty(
       compact({

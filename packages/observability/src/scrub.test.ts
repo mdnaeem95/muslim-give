@@ -50,6 +50,15 @@ const valid = {
       data: { screen: 'dashboard' },
     },
   ],
+  debug_meta: {
+    images: [
+      {
+        type: 'sourcemap',
+        code_file: 'app:///index.android.bundle',
+        debug_id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+      },
+    ],
+  },
   tags: { os: 'ios', collection: 'donations' },
   contexts: {
     os: { name: 'iOS', version: '19.1' },
@@ -175,6 +184,10 @@ describe('scrubEvent (spec 20.1): an allow-list, not a deny-list', () => {
       'app_build',
       'collection',
       'code',
+      'debug_meta',
+      'images',
+      'code_file',
+      'debug_id',
     ]);
     for (const key of allKeys(scrubbed)) expect(allowed.has(key)).toBe(true);
   });
@@ -196,6 +209,50 @@ describe('scrubEvent (spec 20.1): an allow-list, not a deny-list', () => {
       exception: { values: [{ type: 'Error' }] },
       breadcrumbs: [{ category: 'navigation', data: { screen: 'dashboard' } }],
     });
+  });
+
+  it('keeps the source-map link and nothing else about a debug image', () => {
+    const id = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const scrubbed = scrubEvent({
+      debug_meta: {
+        sdk_info: { sdk_name: 'isa@example.com' },
+        images: [
+          {
+            type: 'sourcemap',
+            code_file: 'app:///index.android.bundle',
+            debug_id: id,
+            extra: 'S$12.50',
+          },
+          { type: 'sourcemap', code_file: 'app:///main.jsbundle', debug_id: id.toUpperCase() },
+        ],
+      },
+    });
+    expect(scrubbed).toEqual({
+      debug_meta: {
+        images: [
+          { type: 'sourcemap', code_file: 'app:///index.android.bundle', debug_id: id },
+          { type: 'sourcemap', code_file: 'app:///main.jsbundle', debug_id: id.toUpperCase() },
+        ],
+      },
+    });
+    expect(JSON.stringify(scrubbed)).not.toContain('S$12.50');
+    expect(JSON.stringify(scrubbed)).not.toContain('isa@example.com');
+  });
+
+  it('drops debug images that are not a clean source-map link', () => {
+    const id = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    for (const images of [
+      'text',
+      ['x', null, 5, {}],
+      [{ type: 'macho', code_file: 'app:///index.bundle', debug_id: id }],
+      [{ type: 'sourcemap', code_file: 'https://example.com/private', debug_id: id }],
+      [{ type: 'sourcemap', code_file: 'app:///index.bundle', debug_id: 'isa@example.com' }],
+      [{ type: 'sourcemap', code_file: 'app:///index.bundle' }],
+      [{ type: 'sourcemap', debug_id: id }],
+    ]) {
+      expect(scrubEvent({ debug_meta: { images } })).toEqual({});
+    }
+    expect(scrubEvent({ debug_meta: 'text' })).toEqual({});
   });
 
   it('drops anything that is not an object', () => {
