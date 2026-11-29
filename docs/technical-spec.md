@@ -33,7 +33,7 @@ The prototype is a behavioural reference, not code to ship. Its logic is ported 
 - **Architecture Decision Records (ADRs).** Any change to a decision in sections 4–9 or 12–15 needs an ADR in `docs/adr/NNNN-title.md` (context, options, decision, consequences). Accepted ADRs are reflected here in the same pull request.
 - **Product rule changes** need Isa's written approval, linked from the ADR or the pull request.
 - **Normative words.** MUST / MUST NOT = required for release. SHOULD = expected unless an ADR explains why not. MAY = optional.
-- The repository keeps a copy of this document as `docs/TECHNICAL_SPEC.md`, exported at each version bump, so code reviews can cite section numbers.
+- The repository keeps a copy of this document as `docs/technical-spec.md`, exported at each version bump, so code reviews can cite section numbers.
 
 ## 2. Product summary, scope and non-goals
 
@@ -230,24 +230,33 @@ muslim-give/
     mobile/                 Expo app
       app/                  Expo Router routes (thin: compose feature screens)
         (tabs)/             dashboard, log, eid, budget, profile
-        modals/             welcome, account, receipts, backfill, merge
+        modals/             welcome, account, receipts, backfill, merge     (not yet built)
+        gallery.tsx         development-only page that shows every UI component
       src/
-        features/           one folder per feature (see 6.2)
-        data/               db/ (schema, migrations, client), repositories/, sync/, files/
-        platform/           notifications/, background/, secure-store/, auth-providers/
-        ui/                 design system components, theme, icons
+        features/           one folder per feature (see 6.2)                (not yet built)
+        data/               Expo bindings for the database (provider, backup, port)
+        lib/                pure app logic with 100% test coverage (amount input, i18n,
+                            crash-reporting options, fonts)
+        platform/           SDK-touching code with no logic worth testing: system clock,
+                            fonts; later notifications/, background/, secure-store/, auth-providers/
+        clock/              clock provider
+        ui/                 design system components, theme, icons, pickers
         i18n/               en.json (+ future ms.json), formatters
-        observability/      logger (redacting), sentry, perf traces
-    admin/                  internal web console (section 12.6)
-  functions/                Cloud Functions (TypeScript)
+        observability/      logger, Sentry (the only file that imports the Sentry SDK)
+    admin/                  internal web console (section 12.6)             (not yet built)
+  functions/                Cloud Functions (TypeScript)                    (not yet built)
   packages/
     domain/                 pure rules: money, dates, hijri, budget, totals, recurring,
-                            reminders, eid, account-prompt, country-change, export
+                            reminders, eid, account-prompt, country-change, countries, currencies,
+                            sync clock and pull rules, export
+    local-db/               Drizzle schema, migrations, outbox, SQLite executor port
     schema/                 zod schemas + generated types shared by app, functions, admin
-    ui-tokens/              colours, spacing, type scale (from the prototype CSS)
-    test-fixtures/          builders and seeded datasets (5, 15, 500, 5,000 entries)
-  firebase/                 firestore.rules, storage.rules, indexes, emulator config
-  docs/                     TECHNICAL_SPEC.md, adr/, runbooks/, dependencies.md
+    observability/          redacting logger, field rules, allow-list event scrubber (no SDK)
+    ui-tokens/              colours, spacing, type scale, font families (from the prototype CSS)
+    test-fixtures/          builders and seeded datasets (5, 15, 500, 5,000 entries)  (not yet built)
+  firebase/                 firestore.rules, storage.rules, indexes, emulator config, rules tests
+  scripts/                  CI helpers
+  docs/                     technical-spec.md, adr/, evidence/, dependencies.md, setup runbooks
   .github/workflows/        CI pipelines
 ```
 
@@ -866,7 +875,7 @@ The app updates `users/{uid}.lastSeenAt` at most once a day, which `retentionSwe
 
 ### 12.3 Firestore security rules (outline)
 
-Rules are tested with `@firebase/rules-unit-testing` against the emulator; every allow and deny path has a test.
+Rules are tested with `@firebase/rules-unit-testing` against the emulator; every allow and deny path has a test. The file `firebase/firestore.rules` is the source of truth; this outline shows its shape. The real rules are stricter than the outline in three ways (ADR 018): a tombstone is checked like any other write, every record lists its allowed fields (`hasOnly`), and the budget, profile and prompt state each have their own path under `singletons/`. Every code list in the rules is kept equal to `packages/domain/src/codes.ts` by a test.
 
 ```javascript
 rules_version = '2';
@@ -886,13 +895,13 @@ service cloud.firestore {
     function str(v, max) { return v == null || (v is string && v.size() <= max); }
     function donation() {
       let d = request.resource.data;
-      return d._deleted == true || (
-        d.amountMinor is int && d.amountMinor > 0
+      return d.keys().hasOnly([ /* sync columns + the donation's own fields */ ])
+        && d.amountMinor is int && d.amountMinor > 0   // tombstones keep the last valid values
         && d.currency is string && d.currency.size() == 3
         && d.countryCode is string && d.countryCode.size() == 2
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.category in ['individual', 'mosque', 'charity']
-        && str(d.recipientName, 80) && str(d.note, 120));
+        && str(d.recipientName, 80) && str(d.note, 120);
     }
     match /users/{uid} {
       allow read: if isOwner(uid);
@@ -903,8 +912,9 @@ service cloud.firestore {
         allow create, update: if isOwner(uid) && request.resource.data.id == id
           && meta() && newer() && donation();
       }
-      // ...one block per collection, each with its own validator
-      // no client deletes anywhere: deletion is a tombstone; hard deletes are server-only
+      // one block per collection, each with its own validator: donations, receipts,
+      // recurringRules, recurringOccurrences, reminders, eidPlans, eidPeople, eidPacketGroups,
+      // and singletons/budget, singletons/profile, singletons/promptState      // no client deletes anywhere: deletion is a tombstone; hard deletes are server-only
     }
     match /reference/{listId}   { allow read: if true; }
     match /officialDates/{key}  { allow read: if true; }
@@ -931,6 +941,8 @@ service firebase.storage {
   }
 }
 ```
+
+The file `firebase/storage.rules` matches this outline. The Storage emulator checks every upload as a `create`, so it cannot prove that overwriting an existing receipt is refused (`update: false`); the rule is proved by a test that it is present, a test that a metadata update is refused, and one manual overwrite check on the first deployed project (ADR 018, `docs/firebase-setup.md`).
 
 A per-user storage quota (proposed 500 MB) is checked by `onReceiptUploaded`, which deletes over-quota uploads and flags the receipt so the app can say "Your receipt storage is full."
 
@@ -1009,7 +1021,7 @@ The app collects only an optional first name, marital status, home country, an o
 | Home country, currency, Islamic date adjustment | Totals, lists, Islamic dates | Phone; Firestore | Same | Google Cloud |
 | Email and sign-in provider IDs | Create free account | Firebase Auth (global) | Until account deletion | Google; Apple if Sign in with Apple is used |
 | Anonymous user ID, install ID | Linking a phone to its records | Phone; Firebase Auth | Account lifetime; guest inactive 365 days | Google |
-| Crash reports and performance traces | Reliability | Sentry (region chosen at setup) | 90 days | Sentry as processor |
+| Crash reports and performance traces | Reliability | Sentry (US region, chosen at setup) | 90 days | Sentry as processor |
 | Analytics events (approved list only) | Product decisions | Firebase Analytics, advertising ID off | 14 months maximum | Google |
 | Nett income in the calculator | Shown on screen only | Not stored anywhere | Cleared on leaving the screen | No one |
 
@@ -1248,6 +1260,7 @@ The PR template asks for: linked requirement or rule ID, what changed and why, s
 - [ ] Accessible: roles, labels, text scaling, touch targets
 - [ ] Both platforms checked: back behaviour, safe areas, keyboard
 - [ ] No new dependency without an entry in `docs/dependencies.md`
+- [ ] Evidence entry added to `docs/evidence/` for the current phase, saying what was checked and what was not
 
 ### 18.4 Dependencies
 
@@ -1308,8 +1321,8 @@ The team learns about problems from alerts before users report them, and it does
 
 | Signal | Tool | Contents | Never contains |
 | --- | --- | --- | --- |
-| Crashes and JS errors | Sentry (`sendDefaultPii: false`, IP address not stored, no session replay) | Stack trace, app version, OS, device model, breadcrumbs of screen names and error codes | Amounts, names, notes, emails, income, receipt names, record IDs |
-| Performance | Sentry traces (sampled 10%) | Startup, screen render, sync duration, query times | Same |
+| Crashes and JS errors | Sentry (`sendDefaultPii: false`, "Prevent Storing of IP Addresses" on in the project, no session replay) | Stack trace, app version, OS, device model, breadcrumbs of screen names and error codes | Amounts, names, notes, emails, income, receipt names, record IDs |
+| Performance | Sentry traces (target 10% sampling; off until the event scrubber handles transactions, ADR 019) | Startup, screen render, sync duration, query times | Same |
 | Sync health | Custom counters sent with traces | Outbox length buckets (0, 1–10, 10+), error codes | Record content |
 | Backend | Cloud Logging and Cloud Monitoring | Function latency, errors, rule denials, Storage and Firestore usage | Record content (functions log hashed user IDs only) |
 | Product analytics | Only the approved event list (below) | e.g. `donation_saved` (no properties), `account_prompt_shown`, `account_created` (provider), `export_done` | Any amount, recipient, occasion, type, text field |
@@ -1325,7 +1338,7 @@ The team learns about problems from alerts before users report them, and it does
 
 Rules for analytics: no user ID and no user properties are ever set (only Firebase's anonymous app-instance ID exists); no property carries an amount, recipient, occasion, type or text; automatic screen tracking is off, and the automatically collected app events (first open, session start, app update) stay on; analytics collection is on in the production build only, so test data never mixes with real counts; every event is sent through one typed function that accepts only the names above, with a unit test, as the logger does. Advertising ID collection is turned off on both platforms (Android: the analytics advertising ID and ad personalisation flags false and the `AD_ID` permission removed; iOS: no advertising identifier support linked), and that is checked in the first build that contains analytics.
 
-A `beforeSend` hook in Sentry and a unit test both assert that no event carries a field outside the allow-list.
+A `beforeSend` hook in Sentry and a unit test both assert that no event carries a field outside the allow-list. Sentry still works out a country and city from the connection when an event arrives, even with the IP address not stored; the privacy policy says so. Source maps are uploaded to Sentry at build time, so the stack trace shows source lines; the repository is private.
 
 ### 20.2 Alerts
 
