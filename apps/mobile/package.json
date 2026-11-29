@@ -3,6 +3,13 @@
   "private": true,
   "version": "0.0.0",
   "main": "expo-router/entry",
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
+  },
   "dependencies": {
     "@muslim-give/domain": "workspace:*",
     "@muslim-give/local-db": "workspace:*",
