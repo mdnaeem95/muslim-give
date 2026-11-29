@@ -4,13 +4,14 @@ Gate (spec 21): CI green on both platforms; domain at 100% branch coverage; Hijr
 
 ## Gate checklist
 
-- [ ] CI green on both platforms (Android and iOS jobs not yet built)
+- [ ] CI green on both platforms (the checks are `verify`, `rules` and a Metro `bundle` job; EAS builds for iOS and Android succeed, but there are no native build jobs in CI)
 - [x] Domain at 100% branch coverage (enforced by the Jest threshold; see PR #1 and PR #2)
 - [x] Hijri oracle test passing (PR #2)
-- [ ] Development build on one iPhone and one Android phone (Expo app not yet created)
+- [ ] Development build on one iPhone and one Android phone: the staging build runs on an iPhone (PR #32, including the Sentry test report); on Android it runs on the emulator (PR #25), not yet on a physical phone. These are staging builds, not development-client builds
 - [x] Domain rules: money, dates, Hijri, totals, budget, recurring, reminders, Friday, Eid, account prompt (PRs #1, #2, #4)
 - [x] Design tokens with contrast checks (PR #5)
-- [ ] Remaining Phase 0 scope: SQLite schema v1 with migrations; outbox; logger; Sentry; core components; Firebase projects; EAS set-up
+- [x] SQLite schema v1 with migrations, outbox, logger, Sentry, core components, Firebase projects, EAS set-up, fonts, the sync convergence property test (PRs #5 to #32)
+- [ ] Still open: the spec follow-ups (12.3/12.4 outlines, 6.1 layout, 20.1 traces until a transaction scrubber exists), decisions D-10 and D-18, and the Android physical-phone check
 
 Phase sign-off: not yet.
 
@@ -327,5 +328,6 @@ Issues found and fixed while closing the PR: three strict lint rules (`prefer-op
 - Coverage: 100% on `currencies.ts`, `countries.ts` and `fonts.ts` in the sandbox run; the Jest threshold enforces it in CI
 - What the tests prove: the currency list is exactly the set of currencies countries default to, once each, by code, every one with a known number of decimals; the Common group is the eight codes and all are in the list; search matches codes and names, starts before contains, ignoring case and accents (including "lekë" and "paʻanga"); with nothing typed the sections are Common then the rest with nothing missing or doubled; a search with no match gives no sections; the app waits for the fonts and goes on without them if loading fails
 - Manual or device checks: author installs the package (command in the PR), builds, and in the gallery: the four weights of Noto Sans look different from each other and from the system font on iPhone and Android; the Currency picker opens, lists Common first, searches by code ("myr") and by name ("ringgit"), selects and closes; the Country picker still works as before; text size at 200%; no white flash on start
+- Result (iPhone staging build, author's report): the four weights look different from each other; the Currency picker works; the author reported the rest of the gallery checklist as fine (country picker, text size, start-up), and the test report sent from Profile reached Sentry. Not recorded: Android results for these checks, and the exact text-size and start-up observations
 - Not verified, and why: the new screens and `PickerSheet`, `CurrencyPicker`, the refactored `CountryPicker`, `platform/fonts.ts` and the root layout were not typechecked or linted against the real React Native, Expo and font-package types in the sandbox; the font package's per-weight import paths (`@expo-google-fonts/noto-sans/400Regular` and so on) are from memory and could not be looked up, so a wrong path fails typecheck or bundling; `@expo-google-fonts/noto-sans` is not installed here, so its licence entry in `docs/dependencies.md` ("MIT, OFL") needs checking against the installed package; nothing was rendered, so contrast and layout of the new rows and the font look are unverified
 - Spec or docs updated: ADR 020; `docs/dependencies.md` (new row, expo-font row reworded)
