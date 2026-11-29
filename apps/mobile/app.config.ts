@@ -33,13 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const { id, name } = ENVIRONMENTS[environment];
   // Source maps are uploaded only where the token exists (the EAS staging and production builds),
   // so local builds and CI never need it and never try to upload.
-  // `SENTRY_SOURCEMAPS=off` (the `staging-plain` profile) builds without the plugin, to tell a
-  // Sentry problem from any other build problem.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
-  const uploadSourceMaps =
-    typeof sentryToken === 'string' &&
-    sentryToken !== '' &&
-    process.env.SENTRY_SOURCEMAPS !== 'off';
+  const uploadSourceMaps = typeof sentryToken === 'string' && sentryToken !== '';
   return {
     ...config,
     name,

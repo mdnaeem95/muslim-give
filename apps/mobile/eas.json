@@ -15,10 +15,6 @@
       "environment": "preview",
       "env": { "APP_ENV": "staging" }
     },
-    "staging-plain": {
-      "extends": "staging",
-      "env": { "APP_ENV": "staging", "SENTRY_SOURCEMAPS": "off" }
-    },
     "production": {
       "autoIncrement": true,
       "environment": "production",
