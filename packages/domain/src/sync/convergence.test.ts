@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { parseInstant, type Instant } from '../dates/instant.js';
+import { addMillis, parseInstant, type Instant } from '../dates/instant.js';
 import { isNewer, makeHlc, parseHlc, receive, tick, type Hlc, type HlcState } from './hlc.js';
 import { planPull, pullWindowStart } from './pull.js';
 
@@ -21,6 +21,9 @@ const DEVICES = ['dev-a', 'dev-b'] as const;
 type Side = 0 | 1;
 const RECORD_IDS = ['r0', 'r1', 'r2'] as const;
 const START_MS = Date.UTC(2027, 0, 1);
+const startInstant = parseInstant('2027-01-01T00:00:00.000Z');
+if (!startInstant.ok) throw new Error('bad start instant in the simulation');
+const START_INSTANT = startInstant.value;
 const THREE_DAYS_MS = 3 * 86_400_000;
 /** Server timestamps may trail the clock by less than the 60 second pull window. */
 const MAX_SERVER_LAG_MS = 59_000;
@@ -68,9 +71,9 @@ interface Device {
 }
 
 const instantAt = (millis: number): Instant => {
-  const parsed = parseInstant(new Date(millis).toISOString());
-  if (!parsed.ok) throw new Error('bad instant in the simulation');
-  return parsed.value;
+  const moved = addMillis(START_INSTANT, millis - START_MS);
+  if (!moved.ok) throw new Error('bad instant in the simulation');
+  return moved.value;
 };
 
 const hlcOf = (clock: HlcState, deviceId: string): Hlc => {
