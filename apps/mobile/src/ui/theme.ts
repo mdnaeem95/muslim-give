@@ -1,6 +1,6 @@
 import {
+  fontFamily,
   fontSize,
-  fontWeight,
   lightPalette,
   MAX_FONT_SCALE,
   minTouchTarget,
@@ -12,8 +12,8 @@ export function useTheme() {
   return {
     colors: lightPalette,
     space,
+    fontFamily,
     fontSize,
-    fontWeight,
     maxFontScale: MAX_FONT_SCALE,
     minTouchTarget,
   };

@@ -25,7 +25,7 @@ export function AppText({
   readonly center?: boolean;
   readonly children: ReactNode;
 }): React.JSX.Element {
-  const { colors, fontSize, fontWeight, maxFontScale } = useTheme();
+  const { colors, fontFamily, fontSize, maxFontScale } = useTheme();
   const isHeading = variant === 'title' || variant === 'heading';
   const fallbackColor = muted ? colors.textMuted : colors.text;
   return (
@@ -34,8 +34,9 @@ export function AppText({
       maxFontSizeMultiplier={maxFontScale}
       style={{
         color: color === undefined ? fallbackColor : colors[color],
+        // One bundled file per weight: a custom font ignores `fontWeight` on Android (spec 6.5).
+        fontFamily: fontFamily[weight ?? (isHeading ? 'bold' : 'regular')],
         fontSize: fontSize[variant],
-        fontWeight: fontWeight[weight ?? (isHeading ? 'bold' : 'regular')],
         textAlign: center ? 'center' : 'auto',
       }}
     >

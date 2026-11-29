@@ -12,6 +12,7 @@ import { Chip, ChipGroup } from '../src/ui/Chip';
 import { ColumnChart } from '../src/ui/ColumnChart';
 import { ConfirmButton } from '../src/ui/ConfirmButton';
 import { CountryPicker } from '../src/ui/CountryPicker';
+import { CurrencyPicker } from '../src/ui/CurrencyPicker';
 import { EmptyState } from '../src/ui/EmptyState';
 import { Kpi } from '../src/ui/Kpi';
 import { ListRow } from '../src/ui/ListRow';
@@ -91,6 +92,8 @@ export default function GalleryScreen(): React.JSX.Element {
   const [requiredText, setRequiredText] = useState('');
   const [country, setCountry] = useState<string | null>('MY');
   const [emptyCountry, setEmptyCountry] = useState<string | null>(null);
+  const [pickedCurrency, setPickedCurrency] = useState<string | null>('MYR');
+  const [emptyCurrency, setEmptyCurrency] = useState<string | null>(null);
   if (!__DEV__) return <Redirect href="/" />;
   return (
     <Screen>
@@ -281,6 +284,29 @@ export default function GalleryScreen(): React.JSX.Element {
           onChange={setEmptyCountry}
           error={t('dev.country.error')}
         />
+      </Card>
+
+      <AppText variant="heading">{t('dev.currency')}</AppText>
+      <Card>
+        <CurrencyPicker
+          label={t('dev.currency.label')}
+          value={pickedCurrency}
+          onChange={setPickedCurrency}
+        />
+        <CurrencyPicker
+          label={t('dev.currency.label')}
+          value={emptyCurrency}
+          onChange={setEmptyCurrency}
+          error={t('dev.currency.error')}
+        />
+      </Card>
+
+      <AppText variant="heading">{t('dev.fonts')}</AppText>
+      <Card>
+        <AppText weight="regular">{t('dev.fonts.sample')}</AppText>
+        <AppText weight="medium">{t('dev.fonts.sample')}</AppText>
+        <AppText weight="semibold">{t('dev.fonts.sample')}</AppText>
+        <AppText weight="bold">{t('dev.fonts.sample')}</AppText>
       </Card>
 
       {/* This page has no tab bar, so keep the last control clear of the home indicator. */}
