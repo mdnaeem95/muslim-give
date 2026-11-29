@@ -1,6 +1,8 @@
-const { getDefaultConfig } = require('expo/metro-config');
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
-const config = getDefaultConfig(__dirname);
+// Expo's default Metro config plus Sentry's serializer, which puts a debug ID in each bundle and its
+// source map so Sentry can show readable stack traces (ADR 019).
+const config = getSentryExpoConfig(__dirname);
 
 // The workspace packages are TypeScript sources whose imports end in `.js` (`./result.js` for
 // `result.ts`), as TypeScript requires for ES modules. Metro does not map that, so try the name
