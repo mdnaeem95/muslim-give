@@ -24,3 +24,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Assumptions to confirm: the queued payload leaves `_deviceId`, `_schema` and `_serverUpdatedAt` to the uploader; the id, time and clock reading are passed in, not read inside the repository
 - Decisions recorded: D-25 is SGD 50 a month; the Play account was created after 2023, so the closed-test rule applies (risk row and D-01 row updated); D-24 (production domain) stays open
 - Spec or docs updated: `docs/technical-spec.md` (22.4, risks), `docs/firebase-setup.md`, `docs/evidence/phase-1.md`
+
+## PR #40: First-open setup (device, clock, profile)
+
+- Requirement or rule IDs: spec 9.1 step 1, spec 7.2 (clock and IDs), spec 7.5 (`device`, `profile`)
+- CI run: PR #40 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: 12 new in `packages/local-db/src/device.test.ts` and `profile.test.ts` (25 with the donation tests), run in the sandbox with a Node test-runner stand-in for Jest over `node:sqlite`; Node coverage shows 100% for `device.ts`, `profile.ts`, `donations.ts`
+- What the tests prove: the install ID is kept from the first call; the change clock is later on every call, counts up inside one millisecond, never goes back when the phone clock does, is saved, and reports an install ID it cannot carry without saving anything; first open creates the device, a profile (Singapore and SGD in the test, no name or marital status, welcome not seen) and its queued upload; later launches change nothing; a profile that is deleted or has an unknown marital status is handled
+- Manual or device checks: none yet; needs a new build because `expo-crypto` is a native module
+- Not verified, and why: ESLint with typescript-eslint and the app's own type check cannot run in the sandbox (the app wiring in `DatabaseProvider.tsx`, `platform/random.ts` and `platform/system-clock.ts` was read, not compiled); Jest branch counts were not run, only Node's; the `expo-crypto` import (`getRandomBytes`) is from memory and unproved until the build
+- Assumptions to confirm: home country and currency start as Singapore and SGD (the launch market, spec 1) and are changed in Profile later; `expo-crypto` is the secure random source
+- Decisions: none new
+- Spec or docs updated: `docs/dependencies.md`, `docs/evidence/phase-1.md`

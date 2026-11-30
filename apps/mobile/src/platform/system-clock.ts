@@ -20,3 +20,8 @@ export function readSystemInstant(): Instant {
   if (!parsed.ok) throw new Error('clock.invalid_instant');
   return parsed.value;
 }
+
+/** Milliseconds since 1970 now, for the change clock and time-ordered IDs (spec 7.2). */
+export function readSystemMillis(): number {
+  return Date.now();
+}

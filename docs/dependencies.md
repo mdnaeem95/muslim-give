@@ -22,6 +22,7 @@ Every dependency needs an entry (spec 18.4): need, maintenance, New Architecture
 | babel-preset-expo                                                         | mobile       | Preset named in babel.config.js; pnpm needs it declared     | MIT        |
 | expo-font                                                                 | mobile       | Loads the bundled fonts; peer of expo-symbols               | MIT        |
 | @expo-google-fonts/noto-sans                                              | mobile       | Noto Sans files (400, 500, 600, 700) bundled in the app     | MIT, OFL   |
+| expo-crypto                                                               | mobile       | Secure random bytes for record and install IDs (spec 7.2)   | MIT        |
 | prettier                                                                  | root dev     | Formatting                                                  | MIT        |
 | eslint, typescript-eslint                                                 | root dev     | Linting                                                     | MIT        |
 | @commitlint/cli, @commitlint/config-conventional                          | root dev     | Conventional Commits (18.2)                                 | MIT        |
