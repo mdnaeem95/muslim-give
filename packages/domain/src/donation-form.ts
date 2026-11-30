@@ -90,6 +90,22 @@ export function initialDraft(context: FormContext): DonationDraft {
   };
 }
 
+/**
+ * R-LOG-03: after saving, the form starts again but keeps where the gift was made (with its
+ * country and currency) and who it was given to, so repeat entries are quick.
+ */
+export function resetAfterSave(draft: DonationDraft, context: FormContext): DonationDraft {
+  const fresh = initialDraft(context);
+  return {
+    ...fresh,
+    where: draft.where,
+    countryCode: draft.countryCode,
+    currency: draft.currency,
+    category: draft.category,
+    occasion: defaultOccasion(draft.category, draft.where),
+  };
+}
+
 /** Keeps the default occasion in step with the new choice, but never overwrites one the person chose. */
 function withOccasionFollowing(
   draft: DonationDraft,
@@ -159,18 +175,21 @@ export type FormField =
   | 'note';
 
 /** Stable codes the screen maps to plain-language copy (spec 10.1 validation column). */
-export type FormErrorCode =
-  | 'country_required'
-  | 'currency_required'
-  | 'amount_required'
-  | 'amount_invalid'
-  | 'relationship_required'
-  | 'mosque_required'
-  | 'charity_required'
-  | 'on_behalf_required'
-  | 'date_invalid'
-  | 'date_in_future'
-  | 'too_long';
+export const FORM_ERROR_CODES = [
+  'country_required',
+  'currency_required',
+  'amount_required',
+  'amount_invalid',
+  'relationship_required',
+  'mosque_required',
+  'charity_required',
+  'on_behalf_required',
+  'date_invalid',
+  'date_in_future',
+  'too_long',
+] as const;
+
+export type FormErrorCode = (typeof FORM_ERROR_CODES)[number];
 
 export type FormErrors = Partial<Record<FormField, FormErrorCode>>;
 

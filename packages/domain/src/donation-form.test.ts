@@ -7,6 +7,7 @@ import {
   chooseCurrency,
   defaultOccasion,
   initialDraft,
+  resetAfterSave,
   type CheckedDonation,
   type DonationDraft,
   type FormContext,
@@ -351,5 +352,32 @@ describe('spec 7.5 text limits', () => {
       'too_long',
     );
     expect(rejected(valid({ note: long(121) })).note).toBe('too_long');
+  });
+});
+
+describe('R-LOG-03 after saving', () => {
+  it('keeps where and who it was for, and clears the rest', () => {
+    const overseas = chooseCountry(changeWhere(valid(), 'overseas'), 'MY');
+    const mosque = changeCategory(overseas, 'mosque');
+    const filled = {
+      ...mosque,
+      amountText: '20',
+      recipientName: 'Masjid Negara',
+      note: 'for the roof',
+      date: '2026-11-01',
+    };
+    const fresh = resetAfterSave(filled, single);
+    expect(fresh).toEqual({
+      ...initialDraft(single),
+      where: 'overseas',
+      countryCode: 'MY',
+      currency: 'MYR',
+      category: 'mosque',
+    });
+  });
+
+  it('starts a home mosque gift on Friday prayer again', () => {
+    const mosque = { ...changeCategory(valid(), 'mosque'), occasion: 'ramadan' } as DonationDraft;
+    expect(resetAfterSave(mosque, single).occasion).toBe('friday_prayer');
   });
 });

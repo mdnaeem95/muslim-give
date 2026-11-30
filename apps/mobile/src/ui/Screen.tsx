@@ -16,6 +16,7 @@ export function Screen({ children }: { readonly children: ReactNode }): React.JS
     <TabErrorBoundary>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: space.md,
             paddingTop: insets.top + space.md,
