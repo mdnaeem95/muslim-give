@@ -1,5 +1,6 @@
 import {
   finishLaunch,
+  firstOpen,
   MIGRATIONS,
   runMigrations,
   type BackupPort,
@@ -12,12 +13,17 @@ import { View } from 'react-native';
 import { t } from '../i18n';
 import { createSqlExecutor } from '../lib/sql-executor';
 import { logger } from '../observability/logger';
-import { readSystemInstant } from '../platform/system-clock';
+import { newId } from '../platform/random';
+import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import { AppText } from '../ui/AppText';
 import { createFileBackup } from './expo-backup';
 import { createExpoPort } from './expo-port';
 
 const DATABASE_NAME = 'muslim-give.db';
+
+/** Launch market (spec 1): the home country and currency until the person changes them in Profile. */
+const HOME_COUNTRY = 'SG';
+const HOME_CURRENCY = 'SGD';
 
 type State =
   | { readonly status: 'opening' }
@@ -47,13 +53,26 @@ export function DatabaseProvider({
       const backup = createFileBackup(raw, MIGRATIONS.length);
       const result = runMigrations(db, MIGRATIONS, backup, readSystemInstant());
       if (cancelled) return;
-      if (result.ok) {
-        setState({ status: 'ready', db, backup });
+      if (!result.ok) {
+        const error: MigrationError = result.error;
+        logger.error('db.open_failed', { code: error.code });
+        setState({ status: 'failed', newerThanApp: error.code === 'db.newer_than_app' });
         return;
       }
-      const error: MigrationError = result.error;
-      logger.error('db.open_failed', { code: error.code });
-      setState({ status: 'failed', newerThanApp: error.code === 'db.newer_than_app' });
+      const wallMillis = readSystemMillis();
+      const opened = firstOpen(db, {
+        installId: newId(wallMillis),
+        now: readSystemInstant(),
+        wallMillis,
+        homeCountryCode: HOME_COUNTRY,
+        homeCurrency: HOME_CURRENCY,
+      });
+      if (!opened.ok) {
+        logger.error('db.open_failed', { code: opened.error.code });
+        setState({ status: 'failed', newerThanApp: false });
+        return;
+      }
+      setState({ status: 'ready', db, backup });
     };
     open().catch((error: unknown) => {
       logger.failure('db.open_failed', error);
