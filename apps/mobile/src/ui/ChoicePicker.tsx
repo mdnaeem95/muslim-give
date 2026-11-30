@@ -30,18 +30,16 @@ export function ChoicePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const chosen = groups.flatMap((group) => group.rows).find((row) => row.key === value);
-  const sections = filterGroups(groups, query).map(
-    (group): PickerSection => ({
-      title: group.title,
-      data: group.rows.map((row) => ({
-        key: row.key,
-        label: row.label,
-        detail: '',
-        accessibilityLabel: row.label,
-        selected: row.key === value,
-      })),
-    }),
-  );
+  const sections: PickerSection[] = filterGroups(groups, query).map((group) => ({
+    title: group.title,
+    data: group.rows.map((row) => ({
+      key: row.key,
+      label: row.label,
+      detail: '',
+      accessibilityLabel: row.label,
+      selected: row.key === value,
+    })),
+  }));
   const close = (): void => {
     setOpen(false);
     setQuery('');
