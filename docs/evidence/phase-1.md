@@ -12,3 +12,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox (rules most likely to fire: `no-unnecessary-condition`, `restrict-template-expressions`, `no-confusing-void-expression`); Jest's own branch counts were not run, only Node's
 - Assumptions to confirm: the line defaults to paternal and the side to mine when a relationship needs one and none was chosen; mosque and charity are free text until reference lists exist; "amount_invalid" ("Enter a valid amount") is not in the spec's message table
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #39: Donation repository, and decisions D-25 and Play account
+
+- Requirement or rule IDs: R-LOG-01, spec 7.2 (payload fields), spec 8.2 (outbox), spec 22.4 (D-25, D-01)
+- CI run: PR #39 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: 13 in `packages/local-db/src/donations.test.ts`, run in the sandbox with a Node test-runner stand-in for Jest over `node:sqlite`; Node coverage shows 100% for `donations.ts` and `row.ts`
+- What the tests prove: saving a donation writes the row and one outbox row; the queued payload is the whole record in camelCase plus `_hlc` and `_deleted`; if the outbox insert fails, or the database refuses the row (a mosque with no name), neither the row nor the upload is kept; a duplicate id is refused and the first donation and its upload stay; latest donations come back newest first (gift date, then saved time, then id), respect the limit and skip deleted rows; every field reads back; a corrupt row (wrong type, unknown code, bad date, missing field) is reported with `row.corrupt`
+- Manual or device checks: none; the app does not call the repository yet
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox (rules most likely to fire: `no-unnecessary-condition`, `no-unsafe-*`, `restrict-template-expressions`); Jest branch counts were not run, only Node's; the app's `expo-sqlite` adapter for `SqlExecutor` is not built, so this runs only over `node:sqlite`
+- Assumptions to confirm: the queued payload leaves `_deviceId`, `_schema` and `_serverUpdatedAt` to the uploader; the id, time and clock reading are passed in, not read inside the repository
+- Decisions recorded: D-25 is SGD 50 a month; the Play account was created after 2023, so the closed-test rule applies (risk row and D-01 row updated); D-24 (production domain) stays open
+- Spec or docs updated: `docs/technical-spec.md` (22.4, risks), `docs/firebase-setup.md`, `docs/evidence/phase-1.md`
