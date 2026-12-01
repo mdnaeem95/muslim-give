@@ -1,5 +1,6 @@
 import type {
   Category,
+  DonationSource,
   GivingType,
   MaritalStatus,
   Occasion,
@@ -215,7 +216,7 @@ export interface NewDonation {
   readonly onBehalf: OnBehalf;
   readonly onBehalfName: string | null;
   readonly note: string | null;
-  readonly source: 'manual';
+  readonly source: DonationSource;
 }
 
 export interface CheckedDonation {

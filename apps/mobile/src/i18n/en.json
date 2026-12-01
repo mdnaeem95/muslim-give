@@ -218,6 +218,8 @@
   "log.choice.hint": "Opens a list to choose from",
   "log.save": "Save donation",
   "log.saved": "{amount} recorded. May it be accepted.",
+  "monthly.added.one": "1 monthly donation added to your log automatically",
+  "monthly.added.other": "{count} monthly donations added to your log automatically",
   "log.saved.over": "{amount} recorded. You're now {excess} over this month's budget.",
   "log.saved.near": "{amount} recorded. Heads up: {pct}% of this month's budget used.",
   "log.saved.done": "{amount} recorded. Budget reached this month — Alhamdulillah.",
