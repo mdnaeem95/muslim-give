@@ -97,3 +97,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: "Plus {x} from your Eid Planner, counted in your Eid budget instead." (the Eid Planner does not exist yet); "{pct}% of yearly budget" on the year KPI and the yearly budget on the month chart (not asked for in this slice)
 - Assumptions to confirm: the card shows on the Dashboard even before the first entry, so a new person sees "Set a budget"; "Change budget" and "Set a budget" open the Budget tab
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #46: Donation detail and delete
+
+- Requirement or rule IDs: R-LOG-04 (delete from Latest entries, via the detail), R-LOG-06 (confirmation, delete queued for upload), spec 7.2 (delete payload carries `_deleted: true`), spec 8.2 (row and outbox change together), `/donation/[id]` route (spec 5)
+- CI run: PR #46 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: `local-db` `donations.test.ts` 21 (8 new: `readDonation` and `deleteDonation`); app `donation-detail.test.ts` 5; all run in the sandbox with a Node test-runner stand-in for Jest; Node coverage shows 100% for `donations.ts` and `donation-detail.ts`
+- What the tests prove: a delete keeps a tombstone row (with the new update time and the old creation time) and hides the entry from `readDonation`, `allDonations` and `latestDonations`; one `delete` item is queued with the whole record in camelCase, `_deleted: true`, a new clock reading, and none of the internal `hlc` and `deleted` columns; an unknown or already deleted entry is reported as `donation.not_found` and writes nothing; an unreadable clock keeps the entry; a failure to queue the delete keeps the entry; the detail shows only fields that were filled in, with the right words for relationships, countries, occasions, type of giving and on-behalf, and a typed "other" occasion
+- Manual or device checks: simulator steps are in the PR description; no iPhone check needed
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; the screens were type-checked only against stand-ins for React Native and expo-router (the dynamic route call `useLocalSearchParams<{ id: string }>()` could not be checked against the real types); the native confirmation dialog and the back swipe were not run; Jest branch counts were not run, only Node's
+- Not built, and why: Edit (R-LOG-05) is the next PR because it reuses the whole Log form; receipts on the detail screen, "unticked in your Eid Planner" and "that month becomes declined" (R-LOG-06) wait for receipts, the Eid Planner and monthly giving; "attach" on Latest entries waits for receipts
+- Assumptions to confirm: the detail screen is reached by tapping a row in Latest entries or History; it has its own Back button because the app has no top bar; "Delete this entry" asks "Delete this entry?" with "Keep it" and "Delete"
+- Spec or docs updated: `docs/evidence/phase-1.md`

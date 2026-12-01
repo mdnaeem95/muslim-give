@@ -32,7 +32,7 @@ import {
   type StoredDonation,
   type StoredProfile,
 } from '@muslim-give/local-db';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import { useToday } from '../../src/clock/ClockProvider';
@@ -96,6 +96,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const db = useDatabase();
   const today = useToday();
   const toast = useToast();
+  const router = useRouter();
   const { colors, space } = useTheme();
   const context: FormContext = {
     home: { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
@@ -130,11 +131,12 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     [db, homeCountry, homeCurrency, today],
   );
   const [monthBudget, setMonthBudget] = useState<BudgetView>(budgetNow);
-  // The tabs stay mounted, so a budget changed on the Budget tab is read again when this one shows.
+  // The tabs stay mounted, so a budget changed on the Budget tab, or an entry deleted from its detail, is read again when this tab shows.
   useFocusEffect(
     useCallback(() => {
       setMonthBudget(budgetNow());
-    }, [budgetNow]),
+      setRecent(latestDonations(db, RECENT_COUNT));
+    }, [budgetNow, db]),
   );
 
   const overseas = draft.where === 'overseas';
@@ -521,6 +523,9 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
                 subtitle={line.subtitle}
                 trailing={formatMinor(donation.amountMinor, donation.currency)}
                 trailingSpoken={spokenMinor(donation.amountMinor, donation.currency)}
+                onPress={() => {
+                  router.push({ pathname: '/donation/[id]', params: { id: donation.id } });
+                }}
                 divider={index < recent.length - 1}
               />
             );

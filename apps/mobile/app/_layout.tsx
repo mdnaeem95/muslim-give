@@ -23,6 +23,7 @@ export default function RootLayout(): React.JSX.Element | null {
         <ProfileProvider>
           <ToastProvider>
             <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="donation/[id]" />
               <Stack.Screen
                 name="modals/welcome"
                 options={{ presentation: 'fullScreenModal', gestureEnabled: false }}

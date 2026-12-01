@@ -8,6 +8,7 @@ import {
   RELATIONSHIP_LINES,
   RELATIONSHIP_SIDES,
   type Category,
+  type AppError,
   type CivilDate,
   type DonationSource,
   type GivingType,
@@ -19,8 +20,12 @@ import {
   type Relationship,
   type RelationshipLine,
   type RelationshipSide,
+  type Result,
+  err,
+  ok,
   parseCivilDate,
 } from '@muslim-give/domain';
+import { nextHlc } from './device.js';
 import type { SqlExecutor, SqlValue } from './executor.js';
 import { recordChange } from './outbox.js';
 import { choice, nullableChoice, nullableText, text, whole } from './row.js';
@@ -158,4 +163,55 @@ export function allDonations(db: SqlExecutor): StoredDonation[] {
       [],
     )
     .map(toDonation);
+}
+
+/** One saved donation, or null when there is none with this id (or it was deleted). */
+export function readDonation(db: SqlExecutor, id: string): StoredDonation | null {
+  const [raw] = db.all('select * from donations where id = ? and deleted = 0', [id]);
+  return raw === undefined ? null : toDonation(raw);
+}
+
+/** `created_at` becomes `createdAt`: the camelCase name of a SQLite column. */
+const fieldOf = (column: string): string =>
+  column.replaceAll(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+
+/**
+ * Deletes a donation (R-LOG-06): the row is kept as a tombstone and the whole record is queued
+ * with `_deleted: true`, together (spec 8.2), so other devices delete it too. A donation that is
+ * not there is reported and nothing is written.
+ */
+export function deleteDonation(
+  db: SqlExecutor,
+  id: string,
+  now: Instant,
+  wallMillis: number,
+): Result<void, AppError> {
+  return db.transaction(() => {
+    const [raw] = db.all('select * from donations where id = ? and deleted = 0', [id]);
+    if (raw === undefined) return err({ code: 'donation.not_found' });
+    const hlc = nextHlc(db, wallMillis);
+    if (!hlc.ok) return hlc;
+    const fields: Record<string, SqlValue> = {};
+    for (const [column, value] of Object.entries(raw)) {
+      if (column !== 'hlc' && column !== 'deleted') fields[fieldOf(column)] = value;
+    }
+    recordChange(
+      db,
+      {
+        collection: 'donations',
+        recordId: id,
+        op: 'delete',
+        hlc: hlc.value,
+        payload: { ...fields, updatedAt: now, _hlc: hlc.value, _deleted: true },
+      },
+      () => {
+        db.run('update donations set deleted = 1, updated_at = ?, hlc = ? where id = ?', [
+          now,
+          hlc.value,
+          id,
+        ]);
+      },
+    );
+    return ok(undefined);
+  });
 }
