@@ -256,6 +256,9 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
                     subtitle={line.subtitle}
                     trailing={formatMinor(donation.amountMinor, donation.currency)}
                     trailingSpoken={spokenMinor(donation.amountMinor, donation.currency)}
+                    onPress={() => {
+                      router.push({ pathname: '/donation/[id]', params: { id: donation.id } });
+                    }}
                     divider={index < history.length - 1}
                   />
                 );

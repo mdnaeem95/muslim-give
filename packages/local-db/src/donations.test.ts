@@ -3,10 +3,13 @@ import type { SqlExecutor, SqlValue } from './executor.js';
 import {
   allDonations,
   createDonation,
+  deleteDonation,
   latestDonations,
+  readDonation,
   type CreateDonationInput,
 } from './donations.js';
 import { pendingCount, takeBatch } from './outbox.js';
+import { firstOpen } from './profile.js';
 import {
   donationRow,
   executorFor,
@@ -254,6 +257,96 @@ describe('allDonations', () => {
 
   it('is empty before anything is saved', () => {
     expect(allDonations(executor)).toEqual([]);
+  });
+});
+
+describe('readDonation', () => {
+  it('returns one donation by id, and null for an unknown or deleted one', () => {
+    createDonation(executor, input('d1', { recipientName: 'Aisha' }));
+    expect(readDonation(executor, 'd1')).toMatchObject({ id: 'd1', recipientName: 'Aisha' });
+    expect(readDonation(executor, 'nope')).toBeNull();
+    insert(db, 'donations', donationRow('gone', { deleted: 1 }));
+    expect(readDonation(executor, 'gone')).toBeNull();
+  });
+});
+
+describe('R-LOG-06 deleting a donation', () => {
+  const LATER = '2027-03-09T00:00:00.000Z' as Instant;
+  beforeEach(() => {
+    firstOpen(executor, {
+      installId: 'install-one',
+      now: NOW,
+      wallMillis: 1000,
+      homeCountryCode: 'SG',
+      homeCurrency: 'SGD',
+    });
+  });
+
+  it('keeps a tombstone, hides the donation everywhere and queues the delete', () => {
+    createDonation(executor, input('d1', { recipientName: 'Aisha', note: 'for school' }));
+    const result = deleteDonation(executor, 'd1', LATER, 5000);
+    expect(result.ok).toBe(true);
+    expect(readDonation(executor, 'd1')).toBeNull();
+    expect(allDonations(executor)).toEqual([]);
+    expect(latestDonations(executor, 5)).toEqual([]);
+    const [row] = executor.all('select deleted, updated_at, created_at from donations');
+    expect([row?.deleted, row?.updated_at, row?.created_at]).toEqual([1, LATER, NOW]);
+    const queued = takeBatch(executor, LATER).filter((item) => item.recordId === 'd1');
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ collection: 'donations', op: 'delete' });
+    const payload = JSON.parse(queued[0]?.payload ?? '{}') as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      id: 'd1',
+      createdAt: NOW,
+      updatedAt: LATER,
+      amountMinor: 1250,
+      recipientName: 'Aisha',
+      note: 'for school',
+      recurringRuleId: null,
+      _deleted: true,
+    });
+    expect('hlc' in payload).toBe(false);
+    expect('deleted' in payload).toBe(false);
+    expect(typeof payload._hlc).toBe('string');
+  });
+
+  it('reports a donation that is not there and writes nothing', () => {
+    const before = pendingCount(executor);
+    const result = deleteDonation(executor, 'nope', LATER, 5000);
+    expect(result.ok ? '' : result.error.code).toBe('donation.not_found');
+    expect(pendingCount(executor)).toBe(before);
+  });
+
+  it('cannot delete the same donation twice', () => {
+    createDonation(executor, input('d1'));
+    deleteDonation(executor, 'd1', LATER, 5000);
+    const again = deleteDonation(executor, 'd1', LATER, 6000);
+    expect(again.ok ? '' : again.error.code).toBe('donation.not_found');
+  });
+
+  it('reports a clock that cannot be read and keeps the donation', () => {
+    createDonation(executor, input('d1'));
+    db.prepare("update device set install_id = 'not valid!'").run();
+    const result = deleteDonation(executor, 'd1', LATER, 5000);
+    expect(result.ok ? '' : result.error.code).toBe('hlc.invalid');
+    expect(readDonation(executor, 'd1') === null).toBe(false);
+  });
+
+  it('keeps the donation when the delete cannot be queued', () => {
+    createDonation(executor, input('d1'));
+    const broken: SqlExecutor = {
+      ...executorFor(db),
+      run: (sql, params = []) => {
+        if (sql.startsWith('insert into outbox')) throw new Error('disk full');
+        db.prepare(sql).run(...params);
+      },
+    };
+    expect(
+      failureOf(() => {
+        deleteDonation(broken, 'd1', LATER, 5000);
+      }),
+    ).toMatch(/disk full/);
+    expect(readDonation(executor, 'd1') === null).toBe(false);
   });
 });
 
