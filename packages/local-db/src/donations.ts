@@ -14,6 +14,7 @@ import {
   type GivingType,
   type Hlc,
   type Instant,
+  type MonthKey,
   type NewDonation,
   type Occasion,
   type OnBehalf,
@@ -27,7 +28,9 @@ import {
 } from '@muslim-give/domain';
 import { nextHlc } from './device.js';
 import type { SqlExecutor, SqlValue } from './executor.js';
+import { declineOccurrence } from './occurrences.js';
 import { recordChange } from './outbox.js';
+import { columnOf, payloadFields } from './payload.js';
 import { choice, nullableChoice, nullableText, text, whole } from './row.js';
 
 /** What the caller supplies besides the form: the id, the time and the clock reading (R-LOG-01). */
@@ -36,11 +39,9 @@ export interface CreateDonationInput {
   readonly now: Instant;
   readonly hlc: Hlc;
   readonly donation: NewDonation;
+  /** Set when a monthly rule made this donation (R-REC-03): which rule, and for which month. */
+  readonly recurring?: { readonly ruleId: string; readonly month: MonthKey };
 }
-
-/** `amountMinor` becomes `amount_minor`: the SQLite column for a camelCase field. */
-const columnOf = (field: string): string =>
-  field.replaceAll(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 /**
  * Saves a donation and queues its upload in one transaction (R-LOG-01, spec 8.2). If either step
@@ -72,8 +73,8 @@ export function createDonation(db: SqlExecutor, input: CreateDonationInput): voi
     onBehalfName: donation.onBehalfName,
     note: donation.note,
     source: donation.source,
-    recurringRuleId: null,
-    occurrenceMonth: null,
+    recurringRuleId: input.recurring?.ruleId ?? null,
+    occurrenceMonth: input.recurring?.month ?? null,
     eidPlanId: null,
     eidPersonId: null,
     eidPacketGroup: null,
@@ -119,12 +120,9 @@ export interface StoredDonation {
   readonly source: DonationSource;
 }
 
-function toDonation(raw: Record<string, SqlValue>): StoredDonation {
-  const date = parseCivilDate(text(raw.date));
-  if (!date.ok) throw new Error('row.corrupt');
+/** What a gift is, without its date and source: shared by donations and monthly rules. */
+export function readGift(raw: Record<string, SqlValue>): Omit<NewDonation, 'date' | 'source'> {
   return {
-    id: text(raw.id),
-    date: date.value,
     amountMinor: whole(raw.amount_minor),
     currency: text(raw.currency),
     countryCode: text(raw.country_code),
@@ -139,6 +137,16 @@ function toDonation(raw: Record<string, SqlValue>): StoredDonation {
     onBehalf: choice(ON_BEHALF, raw.on_behalf),
     onBehalfName: nullableText(raw.on_behalf_name),
     note: nullableText(raw.note),
+  };
+}
+
+function toDonation(raw: Record<string, SqlValue>): StoredDonation {
+  const date = parseCivilDate(text(raw.date));
+  if (!date.ok) throw new Error('row.corrupt');
+  return {
+    ...readGift(raw),
+    id: text(raw.id),
+    date: date.value,
     source: choice(DONATION_SOURCES, raw.source),
   };
 }
@@ -169,19 +177,6 @@ export function allDonations(db: SqlExecutor): StoredDonation[] {
 export function readDonation(db: SqlExecutor, id: string): StoredDonation | null {
   const [raw] = db.all('select * from donations where id = ? and deleted = 0', [id]);
   return raw === undefined ? null : toDonation(raw);
-}
-
-/** `created_at` becomes `createdAt`: the camelCase name of a SQLite column. */
-const fieldOf = (column: string): string =>
-  column.replaceAll(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
-
-/** A stored row as the upload payload's fields: camelCase, without the internal clock and flag. */
-function payloadFields(raw: Record<string, SqlValue>): Record<string, SqlValue> {
-  const fields: Record<string, SqlValue> = {};
-  for (const [column, value] of Object.entries(raw)) {
-    if (column !== 'hlc' && column !== 'deleted') fields[fieldOf(column)] = value;
-  }
-  return fields;
 }
 
 /**
@@ -218,6 +213,11 @@ export function deleteDonation(
         ]);
       },
     );
+    // R-LOG-06: an entry a monthly rule made turns its month into "declined", so it stays gone.
+    const ruleId = nullableText(raw.recurring_rule_id);
+    if (ruleId !== null) {
+      declineOccurrence(db, ruleId, text(raw.occurrence_month) as MonthKey, now, hlc.value);
+    }
     return ok(undefined);
   });
 }
