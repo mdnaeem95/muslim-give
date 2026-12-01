@@ -6,7 +6,7 @@ import {
   MAX_SHARE_STEPS,
   parseMajor,
   suggestedBudgetMinor,
-  exponentOf,
+  majorText,
   type BudgetLevel,
   type BudgetStatus,
   type CivilDate,
@@ -61,13 +61,7 @@ export function budgetMessage(view: BudgetView, currency: string, tell: Tell): s
 
 /** An amount as the Budget field shows it: "200" or "200.50", without symbol or separators. */
 export function amountFieldText(amountMinor: number, currency: string): string {
-  const exponent = exponentOf(currency);
-  const unit = 10 ** exponent;
-  const fraction = amountMinor % unit;
-  const whole = (amountMinor - fraction) / unit;
-  return fraction === 0
-    ? String(whole)
-    : `${String(whole)}.${String(fraction).padStart(exponent, '0')}`;
+  return majorText(amountMinor, currency);
 }
 
 /** The typed budget in minor units: empty means 0 (no budget); null when it is not an amount. */

@@ -80,3 +80,17 @@ export function sum<C extends string>(
 export function needsSanityConfirmation(money: Money): boolean {
   return money.amountMinor > 1_000_000 * 10 ** exponentOf(money.currency);
 }
+
+/**
+ * An amount as it is typed into a field: "200" or "200.50", with no symbol or separators, so that
+ * `parseMajor` reads it back to the same amount.
+ */
+export function majorText(amountMinor: number, currency: string): string {
+  const exponent = exponentOf(currency);
+  const unit = 10 ** exponent;
+  const fraction = amountMinor % unit;
+  const whole = (amountMinor - fraction) / unit;
+  return fraction === 0
+    ? String(whole)
+    : `${String(whole)}.${String(fraction).padStart(exponent, '0')}`;
+}

@@ -1,4 +1,11 @@
-import { exponentOf, fromMinor, needsSanityConfirmation, parseMajor, sum } from './money.js';
+import {
+  exponentOf,
+  fromMinor,
+  majorText,
+  needsSanityConfirmation,
+  parseMajor,
+  sum,
+} from './money.js';
 
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? 'ok' : r.error?.code);
 
@@ -102,5 +109,27 @@ describe('R-MON-5 sanity bound', () => {
     expect(needsSanityConfirmation({ amountMinor: 100_000_000, currency: 'SGD' })).toBe(false);
     expect(needsSanityConfirmation({ amountMinor: 100_000_001, currency: 'SGD' })).toBe(true);
     expect(needsSanityConfirmation({ amountMinor: 1_000_001, currency: 'JPY' })).toBe(true);
+  });
+});
+
+describe('majorText', () => {
+  it('writes whole amounts plainly and keeps the cents when there are some', () => {
+    expect(majorText(20000, 'SGD')).toBe('200');
+    expect(majorText(20050, 'SGD')).toBe('200.50');
+    expect(majorText(20005, 'SGD')).toBe('200.05');
+    expect(majorText(5, 'SGD')).toBe('0.05');
+    expect(majorText(500, 'JPY')).toBe('500');
+  });
+
+  it('reads back to the same amount through parseMajor', () => {
+    for (const [minor, currency] of [
+      [1250, 'SGD'],
+      [100, 'SGD'],
+      [999, 'JPY'],
+      [12345, 'KWD'],
+    ] as const) {
+      const parsed = parseMajor(majorText(minor, currency), currency);
+      expect(parsed.ok ? parsed.value.amountMinor : -1).toBe(minor);
+    }
   });
 });

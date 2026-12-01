@@ -11,7 +11,7 @@ import type {
 import { findCountry } from './countries/countries.js';
 import { parseCivilDate, type CivilDate } from './dates/civil-date.js';
 import type { HomeContext } from './ledger.js';
-import { needsSanityConfirmation, parseMajor } from './money/money.js';
+import { majorText, needsSanityConfirmation, parseMajor } from './money/money.js';
 import {
   availableRelationships,
   isMarried,
@@ -316,4 +316,37 @@ export function checkDraft(
     donation,
     confirmAmount: needsSanityConfirmation({ amountMinor, currency }),
   });
+}
+
+/**
+ * R-LOG-05: the form filled in from a saved donation, so it can be changed. A gift counts as made
+ * "at home" only when both its country and its currency are the home ones now; after a country
+ * change (R-CTY) an old home gift is shown as overseas, with its own country and currency, so
+ * saving it again does not quietly turn it into the new currency.
+ */
+export function draftFromDonation(
+  donation: Omit<NewDonation, 'source'>,
+  context: FormContext,
+): DonationDraft {
+  const home =
+    donation.countryCode === context.home.homeCountry &&
+    donation.currency === context.home.homeCurrency;
+  return {
+    where: home ? 'home' : 'overseas',
+    countryCode: home ? null : donation.countryCode,
+    currency: home ? null : donation.currency,
+    amountText: majorText(donation.amountMinor, donation.currency),
+    category: donation.category,
+    relationship: donation.relationship,
+    side: donation.relationshipSide,
+    line: donation.relationshipLine,
+    recipientName: donation.recipientName ?? '',
+    occasion: donation.occasion,
+    occasionOther: donation.occasionOther ?? '',
+    givingType: donation.givingType,
+    onBehalf: donation.onBehalf,
+    onBehalfName: donation.onBehalfName ?? '',
+    date: donation.date,
+    note: donation.note ?? '',
+  };
 }

@@ -1,6 +1,6 @@
 import { readDonation, deleteDonation } from '@muslim-give/local-db';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { t } from '../../src/i18n';
@@ -23,7 +23,13 @@ export default function DonationDetail(): React.JSX.Element {
   const router = useRouter();
   const toast = useToast();
   const { colors, space } = useTheme();
-  const [donation] = useState(() => readDonation(db, id));
+  const [donation, setDonation] = useState(() => readDonation(db, id));
+  // Coming back from Edit, the entry is read again so the details show what was saved.
+  useFocusEffect(
+    useCallback(() => {
+      setDonation(readDonation(db, id));
+    }, [db, id]),
+  );
 
   const back = (
     <Pressable
@@ -84,6 +90,23 @@ export default function DonationDetail(): React.JSX.Element {
           </View>
         ))}
       </Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('detail.edit')}
+        onPress={() => {
+          router.push({ pathname: '/donation/edit/[id]', params: { id: donation.id } });
+        }}
+        style={({ pressed }) => ({
+          minHeight: touchTarget,
+          justifyContent: 'center',
+          paddingHorizontal: space.md,
+          backgroundColor: pressed ? colors.primaryDark : colors.primary,
+        })}
+      >
+        <AppText weight="bold" color="onPrimary" center>
+          {t('detail.edit')}
+        </AppText>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('detail.delete')}
