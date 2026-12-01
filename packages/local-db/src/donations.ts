@@ -148,3 +148,14 @@ export function latestDonations(db: SqlExecutor, limit: number): StoredDonation[
     )
     .map(toDonation);
 }
+
+/** Every saved donation, newest first, for the Dashboard totals and charts (spec 10.3). */
+export function allDonations(db: SqlExecutor): StoredDonation[] {
+  return db
+    .all(
+      `select * from donations where deleted = 0
+       order by date desc, created_at desc, id desc`,
+      [],
+    )
+    .map(toDonation);
+}

@@ -1,6 +1,11 @@
 import type { CivilDate, Hlc, Instant, NewDonation } from '@muslim-give/domain';
 import type { SqlExecutor, SqlValue } from './executor.js';
-import { createDonation, latestDonations, type CreateDonationInput } from './donations.js';
+import {
+  allDonations,
+  createDonation,
+  latestDonations,
+  type CreateDonationInput,
+} from './donations.js';
 import { pendingCount, takeBatch } from './outbox.js';
 import {
   donationRow,
@@ -235,6 +240,20 @@ describe('latestDonations', () => {
 
   it('is empty before anything is saved', () => {
     expect(latestDonations(executor, 5)).toEqual([]);
+  });
+});
+
+describe('allDonations', () => {
+  it('returns everything newest first and skips deleted donations', () => {
+    createDonation(executor, input('a', { date: '2027-03-01' as CivilDate }));
+    createDonation(executor, input('b', { date: '2027-03-09' as CivilDate }));
+    createDonation(executor, input('c', { date: '2026-12-31' as CivilDate }));
+    insert(db, 'donations', donationRow('gone', { deleted: 1 }));
+    expect(allDonations(executor).map((row) => row.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('is empty before anything is saved', () => {
+    expect(allDonations(executor)).toEqual([]);
   });
 });
 
