@@ -171,3 +171,15 @@ export function nextRetryAt(db: SqlExecutor): Instant | null {
   );
   return row === undefined || row.at === null ? null : (text(row.at) as Instant);
 }
+
+/**
+ * Gives parked rows another chance. Called once when the app starts: a row is parked until a fix
+ * release handles it (spec 8.3 step 5), and a newer release may be that fix. A row that is still
+ * refused is parked again.
+ */
+export function retryParked(db: SqlExecutor): void {
+  db.run(
+    'update outbox set next_attempt_at = null, attempts = 0, last_error_code = null where next_attempt_at = ?',
+    [PARKED_UNTIL],
+  );
+}

@@ -1,3 +1,5 @@
+import { REMOTE_BOOLEAN_FIELDS } from '@muslim-give/domain';
+
 /** Local table name → Firestore collection under `users/{uid}` (spec 7.6). */
 const COLLECTIONS = new Map<string, string>([
   ['donations', 'donations'],
@@ -26,4 +28,23 @@ export function remotePath(collection: string, recordId: string): readonly strin
   if (single !== undefined) return ['singletons', single];
   const name = COLLECTIONS.get(collection);
   return name === undefined ? null : [name, recordId];
+}
+
+const FLAGS = new Map<string, readonly string[]>(Object.entries(REMOTE_BOOLEAN_FIELDS));
+
+/**
+ * The record as Firestore stores it: the 0/1 columns become true/false, which is what the rules
+ * demand. Everything else is passed through unchanged.
+ */
+export function remoteFields(
+  collection: string,
+  payload: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const names = FLAGS.get(collection);
+  if (names === undefined) return payload;
+  const fields: Record<string, unknown> = { ...payload };
+  for (const name of names) {
+    if (name in fields) fields[name] = fields[name] === 1 || fields[name] === true;
+  }
+  return fields;
 }

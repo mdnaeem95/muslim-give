@@ -1,4 +1,4 @@
-import { nextRetryAt, pushOutbox, readInstallId } from '@muslim-give/local-db';
+import { nextRetryAt, pushOutbox, readInstallId, retryParked } from '@muslim-give/local-db';
 import { useEffect, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useGuest } from '../auth/GuestProvider';
@@ -29,6 +29,7 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
       logger.error('sync.no_device', { code: 'device.missing' });
       return undefined;
     }
+    retryParked(db);
     const access = createFirestoreAccess(uid);
     const push = createFirestorePush(access, installId);
     let userReady = false;

@@ -143,6 +143,21 @@ describe('createFirestorePush.writeBatch (spec 8.3 step 2)', () => {
   });
 });
 
+describe('createFirestorePush.writeBatch: flags', () => {
+  it('sends 0/1 columns as true/false, as the rules require', async () => {
+    const { access, written } = fake();
+    const port = createFirestorePush(access, 'install-1');
+    await port.writeBatch([
+      {
+        collection: 'profile',
+        recordId: 'profile',
+        payload: { id: 'profile', fridayReminder: 0, welcomeSeen: 1 },
+      },
+    ]);
+    expect(written[0]?.data).toMatchObject({ fridayReminder: false, welcomeSeen: true });
+  });
+});
+
 describe('createFirestorePush.remoteHlc', () => {
   it('reads the stored clock, or null when there is no document', async () => {
     const stored = createFirestorePush(fake({ stored: 'h9' }).access, 'd');

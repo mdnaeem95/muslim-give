@@ -1,4 +1,5 @@
 import {
+  remoteFields,
   remotePath,
   type PushPort,
   type RemoteWrite,
@@ -50,7 +51,7 @@ export function classifyFailure(error: unknown): WriteResult {
  */
 export function createFirestorePush(access: FirestoreAccess, deviceId: string): PushPort {
   const stamp = (write: RemoteWrite): Record<string, unknown> => ({
-    ...write.payload,
+    ...remoteFields(write.collection, write.payload),
     _deviceId: deviceId,
     _schema: CLOUD_SCHEMA,
     _serverUpdatedAt: access.serverTimestamp(),
