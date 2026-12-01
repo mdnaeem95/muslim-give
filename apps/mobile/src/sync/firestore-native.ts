@@ -40,7 +40,7 @@ export function createFirestoreAccess(uid: string): FirestoreAccess {
     readHlc: async (path) => {
       const snapshot = await bounded(getDoc(doc(firestore(), 'users', uid, ...path)));
       if (!snapshot.exists()) return null;
-      const stored: unknown = snapshot.data()?._hlc;
+      const stored: unknown = snapshot.data()._hlc;
       return typeof stored === 'string' ? stored : null;
     },
     serverTimestamp: () => serverTimestamp(),

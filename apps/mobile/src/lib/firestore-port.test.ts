@@ -221,7 +221,9 @@ describe('withTimeout', () => {
     const thrown: unknown = { code: 'firestore/unavailable' };
     const failed = withTimeout(
       new Promise<string>((_resolve, reject) => {
-        reject(thrown as Error);
+        // A rejection that is not an Error is the case under test.
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+        reject(thrown);
       }),
       1000,
       timer.schedule,

@@ -140,13 +140,21 @@ describe('createSyncRunner (spec 8.5)', () => {
     const boom = (): Promise<SyncOutcome> =>
       Promise.reject(Object.assign(new Error('x'), { code: 'outbox.corrupt_row' }));
     const odd = (): Promise<SyncOutcome> => Promise.reject(new Error('secret'));
-    const { runner, live, reports } = setup([boom, odd]);
+    const blank = (): Promise<SyncOutcome> =>
+      Promise.reject(Object.assign(new Error('x'), { code: '' }));
+    const { runner, live, reports } = setup([boom, odd, blank]);
     runner.request('start');
     await settle();
     expect(live().map((t) => t.delay)).toEqual([CRASH_RETRY_MS]);
     runner.request('foreground');
     await settle();
-    expect(reports).toEqual(['sync.failed:outbox.corrupt_row', 'sync.failed:sync.unknown']);
+    runner.request('foreground');
+    await settle();
+    expect(reports).toEqual([
+      'sync.failed:outbox.corrupt_row',
+      'sync.failed:sync.unknown',
+      'sync.failed:sync.unknown',
+    ]);
   });
 
   it('does nothing after stop, and a run in flight schedules nothing', async () => {
