@@ -26,6 +26,7 @@ Every dependency needs an entry (spec 18.4): need, maintenance, New Architecture
 | @react-native-firebase/app, auth, firestore                               | mobile       | Native Firebase SDK, anonymous sign-in and cloud copy (spec 5.2, 8.3, 9.1) | Apache-2.0 |
 | expo-build-properties                                                     | mobile       | Builds iOS Firebase pods as dynamic frameworks (v27 needs it)              | MIT        |
 | expo-network                                                              | mobile       | Tells the sync when the phone is back online (spec 8.5)                    | MIT        |
+| expo-screen-capture                                                       | mobile       | Keeps the income calculator out of screenshots and the app switcher        | MIT        |
 | prettier                                                                  | root dev     | Formatting                                                                 | MIT        |
 | eslint, typescript-eslint                                                 | root dev     | Linting                                                                    | MIT        |
 | @commitlint/cli, @commitlint/config-conventional                          | root dev     | Conventional Commits (18.2)                                                | MIT        |
