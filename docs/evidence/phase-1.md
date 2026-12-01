@@ -169,3 +169,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: attaching receipts to generated entries (R-REC-11, waits for receipts); the budget line on the Dashboard card; editing a rule's recipient, day or mode (the spec only lists amount); a reminder notification for Ask me each month (notifications are a later phase)
 - Assumptions to confirm: the Monthly giving card lives on the Budget tab under "This month"; with no budget set the line reads "{amount} a month is already set as monthly giving." without a percentage; stopping shows the title "Stop this monthly gift?" and "Past entries stay."; a stopped rule disappears from the list at once; pausing keeps the waiting months of a confirm-mode rule on the Dashboard
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #52: Sync, part 1: the push engine
+
+- Requirement or rule IDs: spec 8.2 (rows leave the outbox only after Firestore acknowledges them), spec 8.3 (batches of up to 400 in order; a refused batch retried one row at a time; a row the remote copy has overtaken is dropped, any other refused row is parked; transient failures back off and stop the push), spec 8.8 (a crash at any point resends rather than loses)
+- CI run: PR #52 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: `local-db` `sync-push.test.ts` 12 (new); run in the sandbox with a Node test-runner stand-in for Jest; Node coverage shows 100% for `sync-push.ts`
+- What the tests prove: with a stand-in for Firestore, everything is sent in outbox order in one batch and the outbox is cleared only after the acknowledgement; more than 400 rows go in several batches; an offline or failing network keeps every row, records the attempt and error code, schedules a later try and the rows are sent on the next run; a retry date outside the supported years parks the row; when a batch is refused the rows are sent one by one and the accepted ones go through; a refused row is dropped when the remote copy is newer and parked (never retried, other rows unaffected) when it is not newer, when there is no remote copy and when the remote stamp is not a valid clock reading; a network failure during the one-by-one retry or the remote lookup stops the push and keeps the rows
+- Manual or device checks: none; nothing visible changes in the app yet
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; Jest branch counts were not run, only Node's; the real Firestore behaviour (how it reports a refused batch) is not tested here and belongs to the adapter PR with the emulator
+- Not built, and why: the pull engine, the Firestore adapter, anonymous sign-in and the sync schedule (next PRs); fault injection at every step and the two-device property test of spec 8.8 come with the pull engine, when there is something to converge
+- Assumptions to confirm: the adapter adds `_deviceId`, `_schema` and `_serverUpdatedAt` to each write; a refused write is told apart as "stale" or "invalid" by reading the remote `_hlc`, because Firestore does not say why the rules refused a batch
+- Spec or docs updated: `docs/evidence/phase-1.md`
