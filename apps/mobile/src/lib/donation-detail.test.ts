@@ -100,6 +100,21 @@ describe('detailRows', () => {
     expect(byLabel['Given on behalf of']).toBe('Someone else');
   });
 
+  it('leaves out the name when the gift was to a person who was not named', () => {
+    const rows = detailRows(
+      donation({ category: 'individual', recipientName: null, relationship: 'friends' }),
+      say,
+    );
+    expect(labels(rows)).toEqual([
+      'Amount',
+      'Date',
+      'Given to',
+      'Relationship',
+      'Country',
+      'Type of giving',
+    ]);
+  });
+
   it('shows an unknown country code as it is', () => {
     const rows = detailRows(donation({ countryCode: 'ZZ' }), say);
     expect(rows.find((row) => row.label === 'Country')?.value).toBe('ZZ');
