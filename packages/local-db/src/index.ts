@@ -12,3 +12,4 @@ export * from './recurring.js';
 export * from './occurrences.js';
 export * from './confirmations.js';
 export * from './rule-changes.js';
+export * from './sync-push.js';
