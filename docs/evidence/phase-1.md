@@ -230,3 +230,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: live listeners for near-instant updates between two phones (spec 8.4, 3.2: next PR); the Eid and receipt reconcile fixes, because those records cannot exist yet; a network listener; the full 10,000-run property test (this runs 300 so CI stays fast; raise `RUNS` for a long local run); fault injection inside a pull page (a page is one transaction, and the kill test covers push and the points between push and pull)
 - Assumptions to confirm: a newly installed phone keeps the profile it created at first open and ignores an older remote profile; this only matters once accounts exist (Phase 2, spec 9.5); each pull re-reads documents from the last 60 s before the cursor, as spec 8.4 says, which costs a few reads per sync
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #57: Live listeners and "network regained" sync
+
+- Requirement or rule IDs: spec 8.4 (while the app is in the foreground, listeners give a second phone near-instant updates, target 10 s or less), 8.5 (sync also when the network comes back), 3.2
+- CI run: PR #57 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: app `change-watch.test.ts` 9 (new); run in the sandbox with a Node test-runner stand-in for Jest; Node coverage 100% for the new file
+- What the tests prove: every synced table is watched (eight collections by name, the three one-row tables by their `singletons/` path); the first event of each listener is ignored because it only describes what already exists; every later event is reported; a listener failure reaches the caller; a table the cloud does not know is skipped; stopping stops all eleven listeners; the network trigger fires when a connection returns after being lost, not on repeated "connected" reports, and treats a report with no value as offline
+- Mutation checks: not done for this PR
+- Manual or device checks: two-device steps are in the PR description; the 10 s target is only measured by hand
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; `onSnapshot` and the `'desc'` order of `@react-native-firebase/firestore` and `expo-network` could not be installed, so they were checked against hand-written type stand-ins; the real timing from a change on one phone to the other was not measured; Jest branch counts were not run, only Node's
+- Not built, and why: restarting a listener after an error (the error is logged by code and the other triggers still sync); the daily background task and silent push (Phase 3, spec 11.5); the full 10,000-run property test and fault injection inside a pull page
+- Assumptions to confirm: one document per collection (the newest by server time) is enough to notice any change, because a delete is a changed document (a tombstone); a phone's own upload makes its listeners fire once, which causes one extra pull and no upload
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
