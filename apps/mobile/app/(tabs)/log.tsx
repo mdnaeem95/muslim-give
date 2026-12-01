@@ -1,15 +1,19 @@
 import {
   initialDraft,
+  initialMonthly,
   resetAfterSave,
+  turnMonthly,
   type DonationDraft,
   type FormContext,
   type FormErrors,
+  type MonthlyDraft,
 } from '@muslim-give/domain';
 import {
   allDonations,
   latestDonations,
   readBudget,
   saveDonation,
+  saveMonthly,
   type StoredDonation,
   type StoredProfile,
 } from '@muslim-give/local-db';
@@ -29,6 +33,7 @@ import {
 } from '../../src/lib/budget-view';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
 import { describeDonation } from '../../src/lib/log-view';
+import { backfillQuestion, setupMessage } from '../../src/lib/monthly-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
 import { logger } from '../../src/observability/logger';
 import { newId } from '../../src/platform/random';
@@ -66,6 +71,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     today,
   };
   const [draft, setDraft] = useState<DonationDraft>(() => initialDraft(context));
+  const [monthly, setMonthly] = useState<MonthlyDraft>(() => initialMonthly(today));
   const [errors, setErrors] = useState<FormErrors>({});
   const [recent, setRecent] = useState<readonly StoredDonation[]>(() =>
     latestDonations(db, RECENT_COUNT),
@@ -96,10 +102,11 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     }, [budgetNow, db]),
   );
 
+  const monthlyOn = monthly.on;
   const overseas = draft.where === 'overseas';
   const currency = overseas ? draft.currency : profile.homeCurrency;
   const budgetHint =
-    currency === null
+    currency === null || monthlyOn
       ? null
       : liveBudgetHint({
           view: monthBudget,
@@ -171,6 +178,77 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     }
   };
 
+  const submitMonthly = (amountConfirmed: boolean, backfill: boolean | null): void => {
+    try {
+      const wallMillis = readSystemMillis();
+      const outcome = saveMonthly(db, {
+        draft,
+        monthly,
+        context,
+        id: newId(wallMillis),
+        now: readSystemInstant(),
+        wallMillis,
+        amountConfirmed,
+        backfill,
+      });
+      switch (outcome.status) {
+        case 'invalid':
+          setErrors(outcome.errors);
+          return;
+        case 'confirm_amount':
+          NativeAlert.alert(
+            t('log.confirm.title'),
+            t('log.confirm.message', {
+              amount: formatMinor(outcome.amountMinor, outcome.currency),
+            }),
+            [
+              { text: t('log.confirm.no'), style: 'cancel' },
+              {
+                text: t('log.confirm.yes'),
+                onPress: () => {
+                  submitMonthly(true, backfill);
+                },
+              },
+            ],
+          );
+          return;
+        case 'ask_backfill': {
+          const question = backfillQuestion(outcome.startMonth, outcome.months, t);
+          NativeAlert.alert(question.title, question.message, [
+            {
+              text: t('monthly.backfill.no'),
+              onPress: () => {
+                submitMonthly(amountConfirmed, false);
+              },
+            },
+            {
+              text: t('monthly.backfill.yes'),
+              onPress: () => {
+                submitMonthly(amountConfirmed, true);
+              },
+            },
+          ]);
+          return;
+        }
+        case 'failed':
+          logger.error('log.save_failed', { code: outcome.code });
+          toast(t('log.failed'), 'over');
+          return;
+        case 'saved':
+          setDraft(resetAfterSave(draft, context));
+          setMonthly(initialMonthly(today));
+          setErrors({});
+          setRecent(latestDonations(db, RECENT_COUNT));
+          setMonthBudget(budgetNow());
+          toast(setupMessage(outcome, t));
+          return;
+      }
+    } catch (error: unknown) {
+      logger.failure('log.save_failed', error);
+      toast(t('log.failed'), 'over');
+    }
+  };
+
   return (
     <Screen>
       <AppText variant="title">{t('tabs.log.label')}</AppText>
@@ -181,10 +259,24 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
         errors={errors}
         today={today}
         amountHint={budgetHint}
-        submitLabel={t('log.save')}
+        submitLabel={monthlyOn ? t('monthly.save') : t('log.save')}
+        monthly={{
+          value: monthly,
+          onToggle: (on) => {
+            const next = turnMonthly(draft, monthly, on);
+            setDraft(next.draft);
+            setMonthly(next.monthly);
+            setErrors({});
+          },
+          onChange: (next) => {
+            setMonthly(next);
+            setErrors({});
+          },
+        }}
         onChange={update}
         onSubmit={() => {
-          submit(false);
+          if (monthlyOn) submitMonthly(false, null);
+          else submit(false);
         }}
       />
 

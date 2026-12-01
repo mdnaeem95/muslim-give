@@ -1,20 +1,26 @@
 import {
   changeCategory,
   initialDraft,
+  initialMonthly,
   type CivilDate,
   type DonationDraft,
   type FormContext,
   type Instant,
+  type MonthKey,
+  type MonthlyDraft,
 } from '@muslim-give/domain';
 import type { SqlExecutor } from './executor.js';
 import { ensureDevice } from './device.js';
 import { latestDonations, readDonation } from './donations.js';
 import { pendingCount, takeBatch } from './outbox.js';
+import { readRules } from './recurring.js';
 import {
   editDonation,
   saveDonation,
+  saveMonthly,
   type EditDonationInput,
   type SaveDonationInput,
+  type SaveMonthlyInput,
 } from './save.js';
 import { donationRow, insert, openExecutor, ruleRow, type TestDb } from './test-support.js';
 
@@ -200,5 +206,156 @@ describe('R-LOG-05 saving an edit', () => {
       code: 'device.missing',
     });
     expect(readDonation(executor, 'd1')?.amountMinor).toBe(1250);
+  });
+});
+
+describe('R-REC-01 and R-REC-05 saving a monthly donation', () => {
+  const mosque: DonationDraft = {
+    ...initialDraft(context),
+    amountText: '50',
+    category: 'mosque',
+    recipientName: 'Masjid Sultan',
+  };
+  const monthly = (over: Partial<MonthlyDraft> = {}): MonthlyDraft => ({
+    ...initialMonthly(context.today),
+    on: true,
+    day: 15,
+    ...over,
+  });
+  const monthlyInput = (over: Partial<SaveMonthlyInput> = {}): SaveMonthlyInput => ({
+    draft: mosque,
+    monthly: monthly(),
+    context,
+    id: 'r1',
+    now: '2027-03-05T00:00:00.000Z' as Instant,
+    wallMillis: 1000,
+    amountConfirmed: false,
+    backfill: null,
+    ...over,
+  });
+  const started = (month: string): Partial<SaveMonthlyInput> => ({
+    monthly: monthly({ startMonth: month as MonthKey }),
+  });
+
+  it('saves a rule starting this month; nothing is due yet, so it names the first date', () => {
+    const outcome = saveMonthly(executor, monthlyInput());
+    expect(outcome).toEqual({
+      status: 'saved',
+      id: 'r1',
+      logged: 0,
+      pending: 0,
+      firstDate: '2027-03-15',
+    });
+    expect(readRules(executor)).toHaveLength(1);
+    expect(readRules(executor)[0]).toMatchObject({ backfillDecided: false, resumeFromMonth: null });
+    expect(latestDonations(executor, 5)).toEqual([]);
+  });
+
+  it('logs this month straight away when its day has already passed', () => {
+    const outcome = saveMonthly(executor, monthlyInput({ monthly: monthly({ day: 2 }) }));
+    expect(outcome).toMatchObject({ status: 'saved', logged: 1, firstDate: '2027-04-02' });
+    expect(latestDonations(executor, 5).map((entry) => entry.date)).toEqual(['2027-03-02']);
+  });
+
+  it('asks about earlier months before writing anything', () => {
+    const before = pendingCount(executor);
+    const outcome = saveMonthly(executor, monthlyInput(started('2027-01')));
+    expect(outcome).toEqual({ status: 'ask_backfill', startMonth: '2027-01', months: 2 });
+    expect(readRules(executor)).toEqual([]);
+    expect(pendingCount(executor)).toBe(before);
+  });
+
+  it('adds the earlier months when the answer is yes', () => {
+    const outcome = saveMonthly(executor, monthlyInput({ ...started('2027-01'), backfill: true }));
+    expect(outcome).toMatchObject({ status: 'saved', logged: 2 });
+    expect(latestDonations(executor, 5).map((entry) => entry.date)).toEqual([
+      '2027-02-15',
+      '2027-01-15',
+    ]);
+    expect(readRules(executor)[0]).toMatchObject({ backfillDecided: true, resumeFromMonth: null });
+  });
+
+  it('starts from this month when the answer is no, and never asks again', () => {
+    const outcome = saveMonthly(
+      executor,
+      monthlyInput({
+        monthly: monthly({ startMonth: '2027-01' as MonthKey, day: 2 }),
+        backfill: false,
+      }),
+    );
+    expect(outcome).toMatchObject({ status: 'saved', logged: 1 });
+    expect(latestDonations(executor, 5).map((entry) => entry.date)).toEqual(['2027-03-02']);
+    expect(readRules(executor)[0]).toMatchObject({
+      backfillDecided: true,
+      resumeFromMonth: '2027-03',
+    });
+  });
+
+  it('keeps confirm months waiting instead of logging them', () => {
+    const outcome = saveMonthly(
+      executor,
+      monthlyInput({
+        monthly: monthly({ startMonth: '2027-01' as MonthKey, mode: 'confirm' }),
+        backfill: true,
+      }),
+    );
+    expect(outcome).toMatchObject({ status: 'saved', logged: 0, pending: 2 });
+    expect(latestDonations(executor, 5)).toEqual([]);
+  });
+
+  it('queues the rule and what it made for upload together', () => {
+    saveMonthly(executor, monthlyInput({ ...started('2027-02'), backfill: true }));
+    const collections = takeBatch(executor, '2027-03-06T00:00:00.000Z' as Instant).map(
+      (item) => item.collection,
+    );
+    expect(collections).toContain('recurring_rules');
+    expect(collections).toContain('donations');
+    expect(collections).toContain('recurring_occurrences');
+  });
+
+  it('reports form problems, including a start month that has not come', () => {
+    const outcome = saveMonthly(
+      executor,
+      monthlyInput({ monthly: monthly({ startMonth: '2027-04' as MonthKey }) }),
+    );
+    expect(outcome).toEqual({ status: 'invalid', errors: { startMonth: 'start_in_future' } });
+    expect(readRules(executor)).toEqual([]);
+  });
+
+  it('asks for a very large amount to be confirmed, then saves it', () => {
+    const large = { ...mosque, amountText: '2000000' };
+    expect(saveMonthly(executor, monthlyInput({ draft: large }))).toEqual({
+      status: 'confirm_amount',
+      amountMinor: 200000000,
+      currency: 'SGD',
+    });
+    expect(readRules(executor)).toEqual([]);
+    expect(
+      saveMonthly(executor, monthlyInput({ draft: large, amountConfirmed: true })).status,
+    ).toBe('saved');
+  });
+
+  it('fails without writing when the install has no clock yet', () => {
+    db.prepare('delete from device').run();
+    expect(saveMonthly(executor, monthlyInput())).toEqual({
+      status: 'failed',
+      code: 'device.missing',
+    });
+    expect(readRules(executor)).toEqual([]);
+  });
+
+  it('undoes the whole save if adding the due months fails after the rule is written', () => {
+    const breaking: SqlExecutor = {
+      ...executor,
+      run: (sql, params) => {
+        executor.run(sql, params);
+        if (sql.startsWith('update device set hlc_millis')) executor.run('delete from device');
+      },
+    };
+    expect(() => saveMonthly(breaking, monthlyInput({ monthly: monthly({ day: 2 }) }))).toThrow(
+      'device.missing',
+    );
+    expect(readRules(executor)).toEqual([]);
+    expect(latestDonations(executor, 5)).toEqual([]);
   });
 });

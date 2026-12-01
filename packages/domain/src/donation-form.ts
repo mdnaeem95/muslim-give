@@ -178,6 +178,7 @@ export type FormField =
   | 'onBehalf'
   | 'occasionOther'
   | 'date'
+  | 'startMonth'
   | 'note';
 
 /** Stable codes the screen maps to plain-language copy (spec 10.1 validation column). */
@@ -192,6 +193,7 @@ export const FORM_ERROR_CODES = [
   'on_behalf_required',
   'date_invalid',
   'date_in_future',
+  'start_in_future',
   'too_long',
 ] as const;
 
