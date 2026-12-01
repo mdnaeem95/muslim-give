@@ -9,7 +9,7 @@ export const PULL_RETRY_MS = 30_000;
 /** Never wake sooner than this, so a due-now row cannot spin the app. */
 const MIN_RETRY_MS = 1_000;
 
-export type SyncReason = 'start' | 'foreground' | 'write' | 'network';
+export type SyncReason = 'start' | 'foreground' | 'write' | 'network' | 'remote';
 
 export interface SyncOutcome {
   /** Run again after this many milliseconds (a back-off is running), or null when nothing waits. */

@@ -7,6 +7,7 @@ import {
   getDocs,
   initializeFirestore,
   limit as limitTo,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -16,6 +17,7 @@ import {
   where,
   writeBatch,
 } from '@react-native-firebase/firestore';
+import type { ChangeSource } from '../lib/change-watch';
 import {
   COMMIT_TIMEOUT_MS,
   serverMillisOf,
@@ -103,5 +105,35 @@ export function createFirestoreAccess(uid: string): FirestoreAccess {
         : { schemaVersion, createdAt: now, lastSeenAt: now };
       await bounded(setDoc(reference, fields, { merge: true }));
     },
+  };
+}
+
+/**
+ * Live listeners for one user (spec 8.4). A collection is watched through its newest document by
+ * server time: any new or changed document (a delete is a changed document, spec 7.2) becomes the
+ * newest, so one document per collection is enough and the listener stays cheap.
+ */
+export function createFirestoreWatch(uid: string): ChangeSource {
+  return {
+    watchCollection: (name, onChange, onError) =>
+      onSnapshot(
+        query(
+          collection(firestore(), 'users', uid, name),
+          orderBy('_serverUpdatedAt', 'desc'),
+          limitTo(1),
+        ),
+        () => {
+          onChange();
+        },
+        onError,
+      ),
+    watchDocument: (path, onChange, onError) =>
+      onSnapshot(
+        doc(firestore(), 'users', uid, ...path),
+        () => {
+          onChange();
+        },
+        onError,
+      ),
   };
 }
