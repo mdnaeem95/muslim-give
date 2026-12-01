@@ -159,3 +159,15 @@ export function markPermanentFailure(db: SqlExecutor, seq: number, errorCode: st
 export function pendingCount(db: SqlExecutor): number {
   return db.all('select count(*) as n from outbox').reduce((total, row) => total + whole(row.n), 0);
 }
+
+/**
+ * When the earliest row waiting out a back-off is due again, or null when none is waiting. Parked
+ * rows never come due, so they are left out.
+ */
+export function nextRetryAt(db: SqlExecutor): Instant | null {
+  const [row] = db.all(
+    'select min(next_attempt_at) as at from outbox where next_attempt_at is not null and next_attempt_at < ?',
+    [PARKED_UNTIL],
+  );
+  return row === undefined || row.at === null ? null : (text(row.at) as Instant);
+}

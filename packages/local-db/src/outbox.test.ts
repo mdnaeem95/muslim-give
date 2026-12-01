@@ -6,6 +6,7 @@ import {
   enqueue,
   markFailed,
   markPermanentFailure,
+  nextRetryAt,
   pendingCount,
   PARKED_UNTIL,
   recordChange,
@@ -275,5 +276,26 @@ describe('corrupt rows are reported, never guessed at', () => {
   it('leaves unrelated tables alone', () => {
     insert(db, 'profile', { ...syncRow('profile'), home_country_code: 'SG', home_currency: 'SGD' });
     expect(pendingCount(executor)).toBe(0);
+  });
+});
+
+describe('nextRetryAt: when the earliest waiting row is due', () => {
+  it('is null with nothing waiting', () => {
+    expect(nextRetryAt(executor)).toBeNull();
+    enqueue(executor, entry('a'));
+    expect(nextRetryAt(executor)).toBeNull();
+  });
+
+  it('is the earliest back-off, ignoring parked rows', () => {
+    enqueue(executor, entry('a'));
+    enqueue(executor, entry('b'));
+    enqueue(executor, entry('c'));
+    const [a, b, c] = takeBatch(executor, NOW);
+    markFailed(executor, a?.seq ?? 0, 'unavailable', NOW, 0.5);
+    markFailed(executor, b?.seq ?? 0, 'unavailable', NOW, 0.5);
+    markFailed(executor, b?.seq ?? 0, 'unavailable', NOW, 0.5);
+    markPermanentFailure(executor, c?.seq ?? 0, 'sync.rejected');
+    const first = executor.all('select next_attempt_at from outbox where seq = ?', [a?.seq ?? 0]);
+    expect(nextRetryAt(executor)).toBe(first[0]?.next_attempt_at);
   });
 });

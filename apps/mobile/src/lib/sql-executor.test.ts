@@ -90,3 +90,56 @@ describe('createSqlExecutor', () => {
     expect(log).toEqual(['BEGIN IMMEDIATE', 'ROLLBACK', 'BEGIN IMMEDIATE', 'COMMIT']);
   });
 });
+
+describe('createSqlExecutor: telling the sync that something was queued', () => {
+  const queueing = (onWrite: () => void): ReturnType<typeof createSqlExecutor> =>
+    createSqlExecutor(fakePort().port, onWrite);
+
+  it('calls back once, after the outermost commit, when a record was queued', () => {
+    const calls: string[] = [];
+    const db = queueing(() => calls.push('queued'));
+    db.transaction(() => {
+      db.transaction(() => {
+        db.run('insert into outbox (collection) values (?)', ['donations']);
+        db.run('  INSERT   INTO outbox (collection) values (?)', ['donations']);
+      });
+      calls.push('inner done');
+    });
+    expect(calls).toEqual(['inner done', 'queued']);
+  });
+
+  it('stays quiet for other writes, including the sync deleting what it sent', () => {
+    const calls: string[] = [];
+    const db = queueing(() => calls.push('queued'));
+    db.transaction(() => {
+      db.run('delete from outbox where seq = ?', [1]);
+      db.run('insert into donations values (?)', ['x']);
+      db.run('insert into outbox_archive values (?)', ['x']);
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it('does not call back for a rolled-back change, nor carry it to the next one', () => {
+    const calls: string[] = [];
+    const db = queueing(() => calls.push('queued'));
+    expect(() =>
+      db.transaction(() => {
+        db.run('insert into outbox (collection) values (?)', ['donations']);
+        throw new Error('boom');
+      }),
+    ).toThrow('boom');
+    db.transaction(() => {
+      db.run('update donations set note = ?', ['x']);
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it('works without a listener', () => {
+    const db = createSqlExecutor(fakePort().port);
+    expect(() => {
+      db.transaction(() => {
+        db.run('insert into outbox (collection) values (?)', ['donations']);
+      });
+    }).not.toThrow();
+  });
+});

@@ -19,6 +19,7 @@ import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import { AppText } from '../ui/AppText';
 import { createFileBackup } from './expo-backup';
 import { createExpoPort } from './expo-port';
+import { outboxSignal } from './outbox-signal';
 
 const DATABASE_NAME = 'muslim-give.db';
 
@@ -57,7 +58,7 @@ export function DatabaseProvider({
     const open = async (): Promise<void> => {
       const raw = await openDatabaseAsync(DATABASE_NAME);
       await raw.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-      const db = createSqlExecutor(createExpoPort(raw));
+      const db = createSqlExecutor(createExpoPort(raw), outboxSignal.emit);
       const backup = createFileBackup(raw, MIGRATIONS.length);
       const result = runMigrations(db, MIGRATIONS, backup, readSystemInstant());
       if (cancelled) return;
