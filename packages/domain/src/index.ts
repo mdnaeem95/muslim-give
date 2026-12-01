@@ -22,3 +22,4 @@ export * from './sync/pull.js';
 export * from './countries/countries.js';
 export * from './countries/currencies.js';
 export * from './donation-form.js';
+export * from './profile-form.js';

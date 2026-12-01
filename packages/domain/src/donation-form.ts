@@ -12,7 +12,12 @@ import { findCountry } from './countries/countries.js';
 import { parseCivilDate, type CivilDate } from './dates/civil-date.js';
 import type { HomeContext } from './ledger.js';
 import { needsSanityConfirmation, parseMajor } from './money/money.js';
-import { isMarried, relationshipUsesLine, relationshipUsesSide } from './relationship.js';
+import {
+  availableRelationships,
+  isMarried,
+  relationshipUsesLine,
+  relationshipUsesSide,
+} from './relationship.js';
 import { err, ok, type Result } from './result.js';
 
 /** Where the gift was made: in the person's home country, or overseas (spec 10.1). */
@@ -252,7 +257,14 @@ export function checkDraft(
 
   const recipient = draft.recipientName.trim();
   const married = isMarried(context.maritalStatus);
-  const relationship = draft.category === 'individual' ? draft.relationship : null;
+  // A relationship that is no longer offered (Spouse, after the person says they are single) is
+  // treated as not chosen, so the form asks again rather than saving it silently.
+  const relationship =
+    draft.category === 'individual' &&
+    draft.relationship !== null &&
+    availableRelationships(context.maritalStatus).includes(draft.relationship)
+      ? draft.relationship
+      : null;
   if (draft.category === 'individual') {
     if (relationship === null) errors.relationship = 'relationship_required';
     if (recipient.length > FIELD_LIMITS.individualName) errors.recipient = 'too_long';

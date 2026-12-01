@@ -48,3 +48,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the budget level in the toast (no budget exists yet, so every save shows the plain toast); mosque and charity lists (free text until the reference lists exist); receipts, monthly giving, yearly reminder, edit and delete of entries; a calendar date picker (the date moves a day at a time with two buttons, and needs a native module for a calendar)
 - Assumptions to confirm: the message for a missing mosque is "Type the mosque name" (the spec says "Choose a mosque", which fits a list that does not exist yet); the quick amounts show for every currency; the labels for occasions and giving types are my wording and need a read-through
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #42: Welcome card and Profile
+
+- Requirement or rule IDs: F-02, spec 9.1 step 3, spec 10.12, R-REL-01 (spouse choices hidden for single), spec 7.5 `profile`
+- CI run: PR #42 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: `local-db` `profile.test.ts` 13 (7 new for `saveProfile`); domain `profile-form.test.ts` 3 and `donation-form.test.ts` 39 (1 new); app `profile-view.test.ts` 6 (30 in the app lib); all run in the sandbox with a Node test-runner stand-in for Jest; Node coverage shows 100% for `profile.ts`, `profile-form.ts`, `donation-form.ts` and `profile-view.ts`
+- What the tests prove: a profile change writes the row and queues the whole record in one step (neither if the upload cannot be queued), later changes replace the waiting upload with the newest, a missing profile or unreadable clock is reported and saves nothing; names are trimmed and limited to 30; the three Welcome toasts are the spec's words; changing home country picks that country's currency; a relationship that is no longer offered (Spouse, once single) is asked for again
+- Manual or device checks: simulator steps are in the PR description; no iPhone check needed
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; the screens were type-checked only against stand-ins for React Native; Jest branch counts were not run, only Node's; the Welcome modal's presentation (full screen, no swipe to close) and the Android back button are unproved
+- Not built, and why: Islamic date adjustment, reminders, account and data cards of Profile (later phases); the one-line privacy notice in the Welcome flow (it needs the privacy policy link, which does not exist yet); Android back button on the Welcome card does not mark it seen, so it shows again on the next cold start
+- Assumptions to confirm: Welcome shows after the Dashboard renders (the Dashboard tab runs the check); a home country change sets that country's currency, which can then be changed on its own
+- Spec or docs updated: `docs/evidence/phase-1.md`

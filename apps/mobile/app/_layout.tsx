@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ClockProvider } from '../src/clock/ClockProvider';
 import { DatabaseProvider } from '../src/data/DatabaseProvider';
+import { ProfileProvider } from '../src/data/ProfileProvider';
 import { createClock } from '../src/lib/clock';
 import { startCrashReporting } from '../src/observability/sentry';
 import { useAppFonts } from '../src/platform/fonts';
@@ -19,9 +20,16 @@ export default function RootLayout(): React.JSX.Element | null {
     <ClockProvider clock={systemClock}>
       <StatusBar style="dark" />
       <DatabaseProvider>
-        <ToastProvider>
-          <Stack screenOptions={{ headerShown: false }} />
-        </ToastProvider>
+        <ProfileProvider>
+          <ToastProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen
+                name="modals/welcome"
+                options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+              />
+            </Stack>
+          </ToastProvider>
+        </ProfileProvider>
       </DatabaseProvider>
     </ClockProvider>
   );
