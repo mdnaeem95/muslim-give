@@ -92,7 +92,7 @@ export function createRule(db: SqlExecutor, input: CreateRuleInput): void {
   );
 }
 
-function toRule(raw: Record<string, SqlValue>): StoredRule {
+export function toRule(raw: Record<string, SqlValue>): StoredRule {
   return {
     ...readGift(raw),
     id: text(raw.id),
@@ -103,6 +103,12 @@ function toRule(raw: Record<string, SqlValue>): StoredRule {
     resumeFromMonth: nullableText(raw.resume_from_month) as MonthKey | null,
     backfillDecided: whole(raw.backfill_decided) === 1,
   };
+}
+
+/** One monthly rule, or null when there is none with this ID or it was deleted. */
+export function readRule(db: SqlExecutor, id: string): StoredRule | null {
+  const [raw] = db.all('select * from recurring_rules where id = ? and deleted = 0', [id]);
+  return raw === undefined ? null : toRule(raw);
 }
 
 /** Every monthly rule that has not been deleted, oldest first. */
@@ -126,7 +132,10 @@ function asDomainRule(rule: StoredRule): RecurringRule {
 }
 
 /** The donation an automatic occurrence logs: the rule's gift, dated the due date (R-REC-03). */
-function donationFor(rule: StoredRule, occurrence: OccurrenceToCreate): NewDonation {
+export function donationFor(
+  rule: StoredRule,
+  occurrence: Pick<OccurrenceToCreate, 'dueDate' | 'amountMinor' | 'currency'>,
+): NewDonation {
   return {
     date: occurrence.dueDate,
     amountMinor: occurrence.amountMinor,

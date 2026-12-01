@@ -2,7 +2,7 @@ import type { Hlc, Instant, MonthKey, OccurrenceToCreate } from '@muslim-give/do
 import type { SqlExecutor, SqlValue } from './executor.js';
 import { recordChange } from './outbox.js';
 import { payloadFields } from './payload.js';
-import { text } from './row.js';
+import { nullableText, text } from './row.js';
 
 /** The upload payload of an occurrence row: camelCase fields plus `_hlc` and `_deleted` (spec 7.2). */
 function payload(
@@ -69,6 +69,38 @@ export function insertOccurrence(
 }
 
 /**
+ * Moves an occurrence to a new state and queues the change, in the caller's transaction. The
+ * linked donation is kept, or set when a confirm-mode month is logged (R-REC-06).
+ */
+export function settleOccurrence(
+  db: SqlExecutor,
+  row: Record<string, SqlValue>,
+  status: 'logged' | 'declined',
+  donationId: string | null,
+  now: Instant,
+  hlc: Hlc,
+): void {
+  const id = text(row.id);
+  recordChange(
+    db,
+    {
+      collection: 'recurring_occurrences',
+      recordId: id,
+      op: 'upsert',
+      hlc,
+      payload: payload({ ...payloadFields(row), updatedAt: now, status, donationId }, hlc, false),
+    },
+    () => {
+      db.run(
+        `update recurring_occurrences set status = ?, donation_id = ?, updated_at = ?, hlc = ?
+         where id = ?`,
+        [status, donationId, now, hlc, id],
+      );
+    },
+  );
+}
+
+/**
  * R-LOG-06: deleting an entry that a monthly rule made turns that month into `declined`, so it is
  * never made again. Does nothing when the month has no live occurrence still waiting or logged.
  * It shares the clock reading of the delete that caused it, in the caller's transaction.
@@ -86,22 +118,5 @@ export function declineOccurrence(
     [ruleId, month],
   );
   if (row === undefined) return;
-  const id = text(row.id);
-  recordChange(
-    db,
-    {
-      collection: 'recurring_occurrences',
-      recordId: id,
-      op: 'upsert',
-      hlc,
-      payload: payload({ ...payloadFields(row), updatedAt: now, status: 'declined' }, hlc, false),
-    },
-    () => {
-      db.run(
-        `update recurring_occurrences set status = 'declined', updated_at = ?, hlc = ?
-         where id = ?`,
-        [now, hlc, id],
-      );
-    },
-  );
+  settleOccurrence(db, row, 'declined', nullableText(row.donation_id), now, hlc);
 }

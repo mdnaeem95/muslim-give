@@ -1,7 +1,9 @@
 import type { CivilDate, MonthKey } from '@muslim-give/domain';
+import type { StoredDonation } from '@muslim-give/local-db';
 import { monthNameKey, type Tell } from './dashboard-view';
 import { formatCivilDate } from './format';
-import type { CopyKey } from './log-view';
+import { describeDonation, type CopyKey } from './log-view';
+import { formatMinor, spokenMinor } from './money-format';
 
 /** R-REC-04: what the toast says after automatic months were added; nothing when none were. */
 export function monthlyAddedMessage(logged: number, tell: Tell): string | null {
@@ -48,4 +50,22 @@ export function setupMessage(
     return tell(key, { count: saved.pending });
   }
   return tell('monthly.setup.first', { date: formatCivilDate(saved.firstDate) });
+}
+
+/** R-REC-06: "Did your S$50 to Masjid Sultan go out on 15 Jan 2027?" */
+export function confirmQuestion(donation: StoredDonation, tell: Tell): string {
+  return tell('monthly.confirm.question', {
+    amount: formatMinor(donation.amountMinor, donation.currency),
+    recipient: describeDonation(donation, tell).title,
+    date: formatCivilDate(donation.date),
+  });
+}
+
+/** The spoken form of the question, so amounts are read as money (spec 6.5). */
+export function confirmSpoken(donation: StoredDonation, tell: Tell): string {
+  return tell('monthly.confirm.question', {
+    amount: spokenMinor(donation.amountMinor, donation.currency),
+    recipient: describeDonation(donation, tell).title,
+    date: formatCivilDate(donation.date),
+  });
 }

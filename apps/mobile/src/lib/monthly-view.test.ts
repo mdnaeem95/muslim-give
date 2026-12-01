@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CivilDate, MonthKey } from '@muslim-give/domain';
+import type { StoredDonation } from '@muslim-give/local-db';
 import {
   backfillQuestion,
+  confirmQuestion,
+  confirmSpoken,
   dayText,
   monthYearText,
   monthlyAddedMessage,
@@ -83,6 +86,50 @@ describe('R-REC-05 the back-fill question and the setup message', () => {
   it('names the first entry when nothing is due yet', () => {
     expect(setupMessage({ logged: 0, pending: 0, firstDate: date('2027-04-15') }, tell)).toBe(
       'Monthly giving set up. First entry on 15 Apr 2027.',
+    );
+  });
+});
+
+const gift = (over: Partial<StoredDonation> = {}): StoredDonation => ({
+  id: 'don_occ_r1_2027-01',
+  date: date('2027-01-15'),
+  amountMinor: 5000,
+  currency: 'SGD',
+  countryCode: 'SG',
+  category: 'mosque',
+  recipientName: 'Masjid Sultan',
+  relationship: null,
+  relationshipSide: null,
+  relationshipLine: null,
+  occasion: 'none',
+  occasionOther: null,
+  givingType: 'sadaqah',
+  onBehalf: 'self',
+  onBehalfName: null,
+  note: null,
+  source: 'recurring',
+  ...over,
+});
+
+describe('R-REC-06 the confirm question', () => {
+  it('names the amount, the recipient and the due date', () => {
+    expect(confirmQuestion(gift(), tell)).toBe(
+      'Did your S$50.00 to Masjid Sultan go out on 15 Jan 2027?',
+    );
+  });
+
+  it('names a person by relationship when no name was given', () => {
+    expect(
+      confirmQuestion(
+        gift({ category: 'individual', recipientName: null, relationship: 'friends' }),
+        tell,
+      ),
+    ).toBe('Did your S$50.00 to Friends go out on 15 Jan 2027?');
+  });
+
+  it('reads the amount as money for screen readers', () => {
+    expect(confirmSpoken(gift(), tell)).toBe(
+      'Did your 50.00 Singapore dollars to Masjid Sultan go out on 15 Jan 2027?',
     );
   });
 });
