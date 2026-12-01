@@ -12,8 +12,7 @@ export interface AuthPort {
 
 /** "Local only" until an anonymous user exists, then "guest" (spec 8.1). */
 export type GuestState =
-  | { readonly status: 'local_only' }
-  | { readonly status: 'guest'; readonly uid: string };
+  { readonly status: 'local_only' } | { readonly status: 'guest'; readonly uid: string };
 
 export interface GuestDeps {
   readonly port: AuthPort;
