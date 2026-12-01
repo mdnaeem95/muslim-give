@@ -1,7 +1,7 @@
 import type { Instant } from '@muslim-give/domain';
-import type { SqlExecutor } from './executor.js';
+import type { SqlExecutor, SqlValue } from './executor.js';
 import { pendingCount, takeBatch } from './outbox.js';
-import { firstOpen, readProfile, type FirstOpenInput } from './profile.js';
+import { firstOpen, readProfile, saveProfile, type FirstOpenInput } from './profile.js';
 import { openExecutor, type TestDb } from './test-support.js';
 
 const NOW = '2027-03-05T00:00:00.000Z' as Instant;
@@ -11,6 +11,18 @@ const input: FirstOpenInput = {
   wallMillis: 1000,
   homeCountryCode: 'SG',
   homeCurrency: 'SGD',
+};
+
+const storedRow: Record<string, SqlValue> = {
+  created_at: NOW,
+  name: '',
+  marital_status: null,
+  home_country_code: 'SG',
+  home_currency: 'SGD',
+  hijri_adjust: 0,
+  friday_reminder: 0,
+  friday_dismissed_date: null,
+  welcome_seen: 0,
 };
 
 let db: TestDb;
@@ -31,6 +43,7 @@ describe('spec 9.1 first open', () => {
       maritalStatus: null,
       homeCountryCode: 'SG',
       homeCurrency: 'SGD',
+      welcomeSeen: false,
     });
     const [queued] = takeBatch(executor, NOW);
     expect(queued).toMatchObject({
@@ -87,11 +100,101 @@ describe('spec 9.1 first open', () => {
   it('reports a profile with an unknown marital status', () => {
     const corrupt: SqlExecutor = {
       run: () => undefined,
-      all: () => [
-        { name: '', marital_status: 'widowed', home_country_code: 'SG', home_currency: 'SGD' },
-      ],
+      all: () => [{ ...storedRow, marital_status: 'widowed' }],
       transaction: (work) => work(),
     };
     expect(() => readProfile(corrupt)).toThrow('row.corrupt');
+  });
+});
+
+describe('saveProfile (spec 10.12)', () => {
+  const later = '2027-03-06T00:00:00.000Z' as Instant;
+
+  beforeEach(() => {
+    firstOpen(executor, input);
+  });
+
+  it('saves the named fields and leaves the rest', () => {
+    const result = saveProfile(
+      executor,
+      { name: 'Isa', maritalStatus: 'married', welcomeSeen: true },
+      later,
+      2000,
+    );
+    expect(result.ok).toBe(true);
+    expect(readProfile(executor)).toEqual({
+      name: 'Isa',
+      maritalStatus: 'married',
+      homeCountryCode: 'SG',
+      homeCurrency: 'SGD',
+      welcomeSeen: true,
+    });
+  });
+
+  it('changes the home country and currency', () => {
+    saveProfile(executor, { homeCountryCode: 'MY', homeCurrency: 'MYR' }, later, 2000);
+    expect(readProfile(executor)).toMatchObject({ homeCountryCode: 'MY', homeCurrency: 'MYR' });
+  });
+
+  it('can clear the marital status again', () => {
+    saveProfile(executor, { maritalStatus: 'single' }, later, 2000);
+    saveProfile(executor, { maritalStatus: null }, later, 3000);
+    expect(readProfile(executor)?.maritalStatus).toBeNull();
+  });
+
+  it('queues the whole record with a later clock reading, replacing the waiting one', () => {
+    saveProfile(executor, { name: 'Isa' }, later, 2000);
+    const batch = takeBatch(executor, later);
+    expect(batch).toHaveLength(1);
+    expect(batch[0]).toMatchObject({
+      collection: 'profile',
+      recordId: 'profile',
+      op: 'upsert',
+      hlc: '000000000002000-00000-install-one',
+    });
+    const payload: unknown = JSON.parse(batch[0]?.payload ?? '{}');
+    expect(payload).toEqual({
+      id: 'profile',
+      createdAt: NOW,
+      updatedAt: later,
+      name: 'Isa',
+      maritalStatus: null,
+      homeCountryCode: 'SG',
+      homeCurrency: 'SGD',
+      hijriAdjust: 0,
+      fridayReminder: false,
+      fridayDismissedDate: null,
+      welcomeSeen: false,
+      _hlc: '000000000002000-00000-install-one',
+      _deleted: false,
+    });
+  });
+
+  it('keeps neither the change nor the upload when the upload cannot be queued', () => {
+    const broken: SqlExecutor = {
+      ...executor,
+      run: (sql, params) => {
+        if (sql.startsWith('insert into outbox')) throw new Error('disk full');
+        executor.run(sql, params);
+      },
+    };
+    expect(() => saveProfile(broken, { name: 'Isa' }, later, 2000)).toThrow('disk full');
+    expect(readProfile(executor)?.name).toBe('');
+    expect(pendingCount(executor)).toBe(1);
+  });
+
+  it('reports a missing profile', () => {
+    ({ db, executor } = openExecutor());
+    const result = saveProfile(executor, { name: 'Isa' }, later, 2000);
+    expect(result.ok).toBe(false);
+    expect(result.ok ? '' : result.error.code).toBe('profile.missing');
+  });
+
+  it('reports a clock that cannot be read, and saves nothing', () => {
+    db.prepare("update device set install_id = 'not valid!'").run();
+    const result = saveProfile(executor, { name: 'Isa' }, later, 2000);
+    expect(result.ok).toBe(false);
+    expect(result.ok ? '' : result.error.code).toBe('hlc.invalid');
+    expect(readProfile(executor)?.name).toBe('');
   });
 });

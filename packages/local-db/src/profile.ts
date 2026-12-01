@@ -1,5 +1,6 @@
 import {
   MARITAL_STATUSES,
+  err,
   ok,
   type AppError,
   type Hlc,
@@ -10,7 +11,7 @@ import {
 import { ensureDevice, nextHlc } from './device.js';
 import type { SqlExecutor } from './executor.js';
 import { recordChange } from './outbox.js';
-import { nullableChoice, text } from './row.js';
+import { nullableChoice, nullableText, text, whole } from './row.js';
 
 /** What the rest of the app needs to know about the person (spec 7.5 `profile`). */
 export interface StoredProfile {
@@ -18,19 +19,63 @@ export interface StoredProfile {
   readonly maritalStatus: MaritalStatus | null;
   readonly homeCountryCode: string;
   readonly homeCurrency: string;
+  /** False until the Welcome card has been answered or skipped (spec 9.1). */
+  readonly welcomeSeen: boolean;
 }
 
-/** The profile, or null before the first open has created it. */
-export function readProfile(db: SqlExecutor): StoredProfile | null {
-  const [row] = db.all(
-    "select name, marital_status, home_country_code, home_currency from profile where id = 'profile' and deleted = 0",
-  );
+/** Every column of the profile row, which is what is queued for upload. */
+interface FullProfile extends StoredProfile {
+  readonly createdAt: string;
+  readonly hijriAdjust: number;
+  readonly fridayReminder: boolean;
+  readonly fridayDismissedDate: string | null;
+}
+
+function readFull(db: SqlExecutor): FullProfile | null {
+  const [row] = db.all("select * from profile where id = 'profile' and deleted = 0");
   if (row === undefined) return null;
   return {
+    createdAt: text(row.created_at),
     name: text(row.name),
     maritalStatus: nullableChoice(MARITAL_STATUSES, row.marital_status),
     homeCountryCode: text(row.home_country_code),
     homeCurrency: text(row.home_currency),
+    hijriAdjust: whole(row.hijri_adjust),
+    fridayReminder: whole(row.friday_reminder) === 1,
+    fridayDismissedDate: nullableText(row.friday_dismissed_date),
+    welcomeSeen: whole(row.welcome_seen) === 1,
+  };
+}
+
+/** The profile, or null before the first open has created it. */
+export function readProfile(db: SqlExecutor): StoredProfile | null {
+  const full = readFull(db);
+  if (full === null) return null;
+  return {
+    name: full.name,
+    maritalStatus: full.maritalStatus,
+    homeCountryCode: full.homeCountryCode,
+    homeCurrency: full.homeCurrency,
+    welcomeSeen: full.welcomeSeen,
+  };
+}
+
+/** The record as queued for upload: the whole profile in camelCase plus `_hlc` and `_deleted`. */
+function payloadOf(profile: FullProfile, updatedAt: Instant, hlc: Hlc): Record<string, unknown> {
+  return {
+    id: 'profile',
+    createdAt: profile.createdAt,
+    updatedAt,
+    name: profile.name,
+    maritalStatus: profile.maritalStatus,
+    homeCountryCode: profile.homeCountryCode,
+    homeCurrency: profile.homeCurrency,
+    hijriAdjust: profile.hijriAdjust,
+    fridayReminder: profile.fridayReminder,
+    fridayDismissedDate: profile.fridayDismissedDate,
+    welcomeSeen: profile.welcomeSeen,
+    _hlc: hlc,
+    _deleted: false,
   };
 }
 
@@ -61,10 +106,8 @@ export function firstOpen(db: SqlExecutor, input: FirstOpenInput): Result<void, 
 }
 
 function insertProfile(db: SqlExecutor, input: FirstOpenInput, hlc: Hlc): void {
-  const record = {
-    id: 'profile',
+  const profile: FullProfile = {
     createdAt: input.now,
-    updatedAt: input.now,
     name: '',
     maritalStatus: null,
     homeCountryCode: input.homeCountryCode,
@@ -81,7 +124,7 @@ function insertProfile(db: SqlExecutor, input: FirstOpenInput, hlc: Hlc): void {
       recordId: 'profile',
       op: 'upsert',
       hlc,
-      payload: { ...record, _hlc: hlc, _deleted: false },
+      payload: payloadOf(profile, input.now, hlc),
     },
     () => {
       db.run(
@@ -91,4 +134,58 @@ function insertProfile(db: SqlExecutor, input: FirstOpenInput, hlc: Hlc): void {
       );
     },
   );
+}
+
+/** The fields a person can change. Anything left out stays as it is. */
+export interface ProfileChange {
+  readonly name?: string;
+  readonly maritalStatus?: MaritalStatus | null;
+  readonly homeCountryCode?: string;
+  readonly homeCurrency?: string;
+  readonly welcomeSeen?: boolean;
+}
+
+/**
+ * Saves a change to the profile and queues the whole record for upload, together (spec 8.2). Past
+ * donations are never touched: changing marital status or home country affects only new entries.
+ */
+export function saveProfile(
+  db: SqlExecutor,
+  change: ProfileChange,
+  now: Instant,
+  wallMillis: number,
+): Result<void, AppError> {
+  return db.transaction(() => {
+    const current = readFull(db);
+    if (current === null) return err({ code: 'profile.missing' });
+    const hlc = nextHlc(db, wallMillis);
+    if (!hlc.ok) return hlc;
+    const next: FullProfile = { ...current, ...change };
+    recordChange(
+      db,
+      {
+        collection: 'profile',
+        recordId: 'profile',
+        op: 'upsert',
+        hlc: hlc.value,
+        payload: payloadOf(next, now, hlc.value),
+      },
+      () => {
+        db.run(
+          `update profile set updated_at = ?, hlc = ?, name = ?, marital_status = ?,
+             home_country_code = ?, home_currency = ?, welcome_seen = ? where id = 'profile'`,
+          [
+            now,
+            hlc.value,
+            next.name,
+            next.maritalStatus,
+            next.homeCountryCode,
+            next.homeCurrency,
+            next.welcomeSeen ? 1 : 0,
+          ],
+        );
+      },
+    );
+    return ok(undefined);
+  });
 }

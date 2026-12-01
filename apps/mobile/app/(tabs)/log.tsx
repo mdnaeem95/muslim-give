@@ -26,7 +26,6 @@ import {
 } from '@muslim-give/domain';
 import {
   latestDonations,
-  readProfile,
   saveDonation,
   type StoredDonation,
   type StoredProfile,
@@ -35,6 +34,7 @@ import { useState } from 'react';
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
+import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
 import { formatCivilDate } from '../../src/lib/format';
 import {
@@ -70,8 +70,7 @@ import { useTheme } from '../../src/ui/theme';
 const RECENT_COUNT = 5;
 
 export default function LogScreen(): React.JSX.Element {
-  const db = useDatabase();
-  const [profile] = useState(() => readProfile(db));
+  const { profile } = useProfile();
   if (profile === null) {
     return (
       <Screen>

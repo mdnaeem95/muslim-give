@@ -381,3 +381,11 @@ describe('R-LOG-03 after saving', () => {
     expect(resetAfterSave(mosque, single).occasion).toBe('friday_prayer');
   });
 });
+
+describe('relationships that are no longer offered', () => {
+  it('asks again for Spouse once the person is single', () => {
+    const draft = valid({ relationship: 'spouse' });
+    expect(rejected(draft).relationship).toBe('relationship_required');
+    expect(accepted(draft, married).donation.relationship).toBe('spouse');
+  });
+});
