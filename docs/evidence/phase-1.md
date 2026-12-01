@@ -181,3 +181,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the pull engine, the Firestore adapter, anonymous sign-in and the sync schedule (next PRs); fault injection at every step and the two-device property test of spec 8.8 come with the pull engine, when there is something to converge
 - Assumptions to confirm: the adapter adds `_deviceId`, `_schema` and `_serverUpdatedAt` to each write; a refused write is told apart as "stale" or "invalid" by reading the remote `_hlc`, because Firestore does not say why the rules refused a batch
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #53: Firebase app config files for each build
+
+- Requirement or rule IDs: spec 9.1 (guest sign-in needs the app registered with Firebase), spec 13.3 (configuration out of the repository), spec 19.1 (one app and one Firebase project per environment)
+- CI run: PR #53 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none added; `app.config.ts` and `eas.json` have no tests, and the change does nothing until the Firebase packages are added in the next PR
+- What the tests prove: nothing new; the config keeps building without the files (the paths are added only when EAS sets them), so CI and local runs are unaffected
+- Manual or device checks: the author ran the registration of all six apps and has the six files; the commands in `docs/firebase-setup.md` section 7 upload them to EAS; `eas env:list` per environment is the check
+- Not verified, and why: that an EAS build picks the right file for each profile cannot be run in the sandbox; it is proved by the first development build in the next PR
+- Not built, and why: the Firebase packages, the config plugins and the connection (next PR)
+- Assumptions to confirm: the three EAS environments (`development`, `preview`, `production`) match the three Firebase projects; the `development` profile now names its environment explicitly so development builds read the development variables; the files are stored with visibility `sensitive`, because a config plugin cannot read a `secret` one
+- Spec or docs updated: `docs/firebase-setup.md` (new section 7), `docs/evidence/phase-1.md`
