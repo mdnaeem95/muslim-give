@@ -1,7 +1,10 @@
 import { CATEGORIES, buildDashboard, toHijri } from '@muslim-give/domain';
 import {
   allDonations,
+  answerPending,
+  pendingMonths,
   readBudget,
+  type PendingMonth,
   type StoredDonation,
   type StoredProfile,
 } from '@muslim-give/local-db';
@@ -32,6 +35,9 @@ import {
 import { formatCivilDate, formatHijriDate } from '../../src/lib/format';
 import { describeDonation } from '../../src/lib/log-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
+import { confirmQuestion, confirmSpoken } from '../../src/lib/monthly-view';
+import { logger } from '../../src/observability/logger';
+import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import type { ChartRow } from '../../src/lib/chart';
 import { AppText } from '../../src/ui/AppText';
 import { BarChart } from '../../src/ui/BarChart';
@@ -43,6 +49,7 @@ import { Kpi } from '../../src/ui/Kpi';
 import { ListRow } from '../../src/ui/ListRow';
 import { Meter } from '../../src/ui/Meter';
 import { Screen } from '../../src/ui/Screen';
+import { useToast } from '../../src/ui/Toast';
 import { touchTarget } from '../../src/ui/touch';
 import { useTheme } from '../../src/ui/theme';
 
@@ -71,9 +78,11 @@ export default function DashboardScreen(): React.JSX.Element {
 function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.Element {
   const db = useDatabase();
   const today = useToday();
-  const { space } = useTheme();
+  const { colors, space } = useTheme();
   const [donations, setDonations] = useState<readonly StoredDonation[]>(() => allDonations(db));
   const [budget, setBudget] = useState(() => readBudget(db));
+  const [pending, setPending] = useState<readonly PendingMonth[]>(() => pendingMonths(db));
+  const toast = useToast();
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
   const [filter, setFilter] = useState<HistoryFilter>('all');
   // The tabs stay mounted, so entries saved on the Log tab are read again whenever this one shows.
@@ -81,6 +90,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
     useCallback(() => {
       setDonations(allDonations(db));
       setBudget(readBudget(db));
+      setPending(pendingMonths(db));
     }, [db]),
   );
   const currency = profile.homeCurrency;
@@ -110,11 +120,82 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const greeting = t(greetingKey(profile.name), { name: profile.name });
   const history = historyRows(donations, filter, HISTORY_COUNT);
 
+  // R-REC-06: "Yes, log it" and "It didn't" for a month of an Ask-me-each-month rule.
+  const answer = (item: PendingMonth, wentOut: boolean): void => {
+    try {
+      const outcome = answerPending(
+        db,
+        item.occurrenceId,
+        wentOut,
+        readSystemInstant(),
+        readSystemMillis(),
+      );
+      setDonations(allDonations(db));
+      setPending(pendingMonths(db));
+      switch (outcome.status) {
+        case 'logged':
+          toast(t('log.saved', { amount: formatMinor(outcome.amountMinor, outcome.currency) }));
+          return;
+        case 'declined':
+          toast(t('monthly.confirm.skipped'));
+          return;
+        case 'not_found':
+          return;
+        case 'failed':
+          logger.error('monthly.answer_failed', { code: outcome.code });
+          toast(t('monthly.confirm.failed'), 'over');
+          return;
+      }
+    } catch (error: unknown) {
+      logger.failure('monthly.answer_failed', error);
+      toast(t('monthly.confirm.failed'), 'over');
+    }
+  };
+
   return (
     <Screen>
       <AppText variant="title">{greeting}</AppText>
       <AppText>{formatCivilDate(today)}</AppText>
       {hijri === null ? null : <AppText muted>{formatHijriDate(hijri)}</AppText>}
+
+      {pending.map((item) => (
+        <Card key={item.occurrenceId}>
+          <View accessible accessibilityLabel={confirmSpoken(item.donation, t)}>
+            <AppText weight="semibold">{confirmQuestion(item.donation, t)}</AppText>
+          </View>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('monthly.confirm.yes')}
+              onPress={() => {
+                answer(item, true);
+              }}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: touchTarget,
+                justifyContent: 'center',
+                backgroundColor: pressed ? colors.primaryDark : colors.primary,
+              })}
+            >
+              <AppText weight="bold" color="onPrimary" center>
+                {t('monthly.confirm.yes')}
+              </AppText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('monthly.confirm.no')}
+              onPress={() => {
+                answer(item, false);
+              }}
+              style={{ flex: 1, minHeight: touchTarget, justifyContent: 'center' }}
+            >
+              <AppText weight="bold" color="primaryText" center>
+                {t('monthly.confirm.no')}
+              </AppText>
+            </Pressable>
+          </View>
+        </Card>
+      ))}
 
       <Card>
         <AppText variant="heading">
