@@ -66,6 +66,13 @@ describe('sanitiseFields (spec 18.1, threat T8)', () => {
     expect(result.fields).toEqual({});
     expect(result.dropped).toBe(11);
   });
+  it('never lets an income figure through as a code (E-23)', () => {
+    for (const figure of ['5000', '5,000.50', '4800.00', 'S$4800', 'income5000', '4800 a month']) {
+      const result = sanitiseFields({ code: figure, screen: figure });
+      expect(result.fields).toEqual({});
+      expect(result.dropped).toBe(2);
+    }
+  });
   it('drops an allowed field whose value is not allowed', () => {
     const result = sanitiseFields({
       code: 'Paid S$12.50',

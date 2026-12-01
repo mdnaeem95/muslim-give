@@ -27,6 +27,7 @@ import {
   sharePercentText,
   suggestedBudget,
 } from '../../src/lib/budget-view';
+import { protectScreen } from '../../src/platform/screen-privacy';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
 import { committedLine } from '../../src/lib/monthly-view';
@@ -82,7 +83,11 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
     useCallback(() => {
       setDonations(allDonations(db));
       setRules(readRules(db));
+      // The calculator shows an income, so the screen stays out of screenshots, recordings and the
+      // app switcher while it is in front (spec 20.1, R-BUD-05).
+      const release = protectScreen('budget-calculator');
       return () => {
+        release();
         setIncome('');
         setShareSteps(DEFAULT_SHARE_STEPS);
       };

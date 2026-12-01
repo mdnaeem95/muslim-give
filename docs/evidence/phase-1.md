@@ -243,3 +243,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: restarting a listener after an error (the error is logged by code and the other triggers still sync); the daily background task and silent push (Phase 3, spec 11.5); the full 10,000-run property test and fault injection inside a pull page
 - Assumptions to confirm: one document per collection (the newest by server time) is enough to notice any change, because a delete is a changed document (a tombstone); a phone's own upload makes its listeners fire once, which causes one extra pull and no upload
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
+
+## PR #58: Phase 1 acceptance tests E-10, E-11, E-12, E-15, E-23
+
+- Requirement or rule IDs: R-BUD-05 and spec 20.1 (income never stored or logged, screen protected), E-10, E-11, E-12, E-15, E-23 (spec 17.2)
+- CI run: PR #58 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: observability `fields.test.ts` +1 (E-23 income figures refused as a log code)
+- What was checked (E-23): the income lives only in the Budget screen's component state; no logger call on that screen or anywhere else takes the income; the logger accepts only fixed field names with fixed value rules (an income figure, a currency string or free text is dropped and counted); thrown errors are logged as a code, never the message; no analytics exists in the app; the field and the share slider reset when the tab loses focus; the field turns off autofill, spelling, correction and keyboard learning (`MoneyInput private`). Added in this PR: while the Budget screen is in front, screenshots and recordings are blocked and the app switcher shows no content (Android FLAG_SECURE, iOS blur), through `expo-screen-capture`
+- Mutation checks: not done for this PR
+- Manual or device checks: steps are in the PR description (E-23 needs the phone; E-10, E-11, E-12 and E-15 are device walk-throughs of behaviour the domain and convergence tests already cover)
+- Not verified, and why: ESLint with typescript-eslint and the real `expo-screen-capture` types cannot run in the sandbox; the screen protection and the focus clearing are native and cannot run under Jest; the debug-log capture for E-23 is a device step
+- Not built, and why: nothing for E-01 (covered by the Phase 1 device checks)
+- Assumptions to confirm: SDK 58's `preventScreenCaptureAsync` blurs the iOS app switcher as its documentation says
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
