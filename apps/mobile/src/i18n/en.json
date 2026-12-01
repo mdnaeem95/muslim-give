@@ -331,5 +331,13 @@
   "budget.calc.percent": "{percent}%",
   "budget.calc.result": "About {amount} a month",
   "budget.calc.use": "Use as budget",
-  "budget.calc.note": "We do not store this entry. It is merely a calculator — your income stays on this screen and is cleared as soon as you leave this page. Only a budget you choose to save is kept."
+  "budget.calc.note": "We do not store this entry. It is merely a calculator — your income stays on this screen and is cleared as soon as you leave this page. Only a budget you choose to save is kept.",
+  "dashboard.month.title": "Given in {month}",
+  "dashboard.month.of": "of {budget} budget",
+  "dashboard.month.change": "Change budget",
+  "dashboard.month.set": "Set a budget",
+  "log.hint.left": "{left} left of this month's budget.",
+  "log.hint.after": "{left} left this month after this gift.",
+  "log.hint.over": "This gift takes you {excess} over this month's budget.",
+  "log.hint.other": "Gifts in {currency} are kept separately and don't count towards your budget."
 }

@@ -42,6 +42,26 @@ export function countKey(count: number): CopyKey {
   return count === 1 ? 'dashboard.count.one' : 'dashboard.count.other';
 }
 
+const MONTH_NAME_KEYS = {
+  '01': 'month.01',
+  '02': 'month.02',
+  '03': 'month.03',
+  '04': 'month.04',
+  '05': 'month.05',
+  '06': 'month.06',
+  '07': 'month.07',
+  '08': 'month.08',
+  '09': 'month.09',
+  '10': 'month.10',
+  '11': 'month.11',
+  '12': 'month.12',
+} as const satisfies Readonly<Record<string, CopyKey>>;
+
+/** The copy key for the name of the month a date falls in. */
+export function monthNameKey(date: CivilDate): CopyKey {
+  return MONTH_NAME_KEYS[date.slice(5, 7) as keyof typeof MONTH_NAME_KEYS];
+}
+
 const MONTHS = [
   { name: 'month.01', letter: 'month.short.01' },
   { name: 'month.02', letter: 'month.short.02' },

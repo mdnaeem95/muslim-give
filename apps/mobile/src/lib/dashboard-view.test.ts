@@ -8,6 +8,7 @@ import {
   currentMonthIndex,
   greetingKey,
   historyRows,
+  monthNameKey,
   monthRows,
   occasionRows,
   overseasDetail,
@@ -186,5 +187,12 @@ describe('yearTotalKey (R-TOT-04)', () => {
   it('adds the currency code when other currencies are in the year', () => {
     expect(tell(yearTotalKey(false), { year: 2027, currency: 'SGD' })).toBe('2027 total');
     expect(tell(yearTotalKey(true), { year: 2027, currency: 'SGD' })).toBe('2027 total (SGD)');
+  });
+});
+
+describe('monthNameKey', () => {
+  it('names the month a date falls in', () => {
+    expect(say(monthNameKey('2027-01-31' as CivilDate))).toBe('January');
+    expect(say(monthNameKey('2027-12-01' as CivilDate))).toBe('December');
   });
 });

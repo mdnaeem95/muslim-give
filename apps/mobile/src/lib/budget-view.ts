@@ -130,3 +130,32 @@ export function savedToast(
   }
   return { message: tell('log.saved', { amount }), tone: 'default' };
 }
+
+/**
+ * The live hint under the Log amount (R-LOG-02): what is left of this month's budget, or how far
+ * over this gift takes it. Gifts that do not count (another currency or country, or dated outside
+ * this month) get no hint, except that another currency says it is kept apart. No budget, no hint.
+ */
+export function liveBudgetHint(input: {
+  readonly view: BudgetView;
+  readonly amountText: string;
+  readonly currency: string;
+  /** True for a home-currency gift in the home country; only those count towards the budget. */
+  readonly countsTowardsBudget: boolean;
+  readonly date: string;
+  readonly today: CivilDate;
+  readonly tell: Tell;
+}): string | null {
+  const { view, currency, tell } = input;
+  if (view.budgetMinor === 0) return null;
+  if (!input.countsTowardsBudget) return tell('log.hint.other', { currency });
+  if (input.date.slice(0, 7) !== input.today.slice(0, 7)) return null;
+  const typed = parseMajor(input.amountText, currency);
+  const amountMinor = typed.ok ? typed.value.amountMinor : 0;
+  const status = budgetStatus(view.spentMinor + amountMinor, view.budgetMinor);
+  if (status.level === 'over') {
+    return tell('log.hint.over', { excess: formatMinor(status.excessMinor, currency) });
+  }
+  const left = formatMinor(status.leftMinor, currency);
+  return tell(amountMinor === 0 ? 'log.hint.left' : 'log.hint.after', { left });
+}

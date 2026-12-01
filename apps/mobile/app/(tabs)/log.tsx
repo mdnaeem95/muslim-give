@@ -32,13 +32,19 @@ import {
   type StoredDonation,
   type StoredProfile,
 } from '@muslim-give/local-db';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
-import { buildBudgetView, savedToast, type BudgetView } from '../../src/lib/budget-view';
+import {
+  buildBudgetView,
+  liveBudgetHint,
+  savedToast,
+  type BudgetView,
+} from '../../src/lib/budget-view';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
 import { formatCivilDate } from '../../src/lib/format';
 import {
@@ -111,8 +117,40 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     return code === undefined ? undefined : t(errorKey(code));
   };
 
+  const homeCountry = profile.homeCountryCode;
+  const homeCurrency = profile.homeCurrency;
+  const budgetNow = useCallback(
+    (): BudgetView =>
+      buildBudgetView(
+        allDonations(db).map(toDashboardEntry),
+        readBudget(db),
+        { homeCountry, homeCurrency },
+        today,
+      ),
+    [db, homeCountry, homeCurrency, today],
+  );
+  const [monthBudget, setMonthBudget] = useState<BudgetView>(budgetNow);
+  // The tabs stay mounted, so a budget changed on the Budget tab is read again when this one shows.
+  useFocusEffect(
+    useCallback(() => {
+      setMonthBudget(budgetNow());
+    }, [budgetNow]),
+  );
+
   const overseas = draft.where === 'overseas';
   const currency = overseas ? draft.currency : profile.homeCurrency;
+  const budgetHint =
+    currency === null
+      ? null
+      : liveBudgetHint({
+          view: monthBudget,
+          amountText: draft.amountText,
+          currency,
+          countsTowardsBudget: !overseas,
+          date: draft.date,
+          today,
+          tell: t,
+        });
   const homeName = findCountry(profile.homeCountryCode)?.name ?? profile.homeCountryCode;
   const married = isMarried(profile.maritalStatus);
   const usesSide =
@@ -130,13 +168,9 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           t,
         );
 
-  // This month's budget as it stands now, so the save toast can say what the new gift changed.
-  const budgetNow = (): BudgetView =>
-    buildBudgetView(allDonations(db).map(toDashboardEntry), readBudget(db), context.home, today);
-
   const submit = (amountConfirmed: boolean): void => {
     try {
-      const before = budgetNow();
+      const before = monthBudget;
       const wallMillis = readSystemMillis();
       const outcome = saveDonation(db, {
         draft,
@@ -175,10 +209,12 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           setDraft(resetAfterSave(draft, context));
           setErrors({});
           setRecent(latestDonations(db, RECENT_COUNT));
+          const after = budgetNow();
+          setMonthBudget(after);
           const savedMessage = savedToast(
             formatMinor(outcome.amountMinor, outcome.currency),
             before,
-            budgetNow(),
+            after,
             profile.homeCurrency,
             t,
           );
@@ -245,6 +281,11 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
                 update({ ...draft, amountText });
               }}
             />
+            {budgetHint === null ? null : (
+              <AppText variant="caption" muted>
+                {budgetHint}
+              </AppText>
+            )}
             <ChipGroup
               accessibilityLabel={t('log.amount.chips')}
               value={draft.amountText}
