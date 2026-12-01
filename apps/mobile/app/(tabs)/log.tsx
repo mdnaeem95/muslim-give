@@ -25,7 +25,9 @@ import {
   type FormField,
 } from '@muslim-give/domain';
 import {
+  allDonations,
   latestDonations,
+  readBudget,
   saveDonation,
   type StoredDonation,
   type StoredProfile,
@@ -36,6 +38,8 @@ import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
+import { buildBudgetView, savedToast, type BudgetView } from '../../src/lib/budget-view';
+import { toDashboardEntry } from '../../src/lib/dashboard-view';
 import { formatCivilDate } from '../../src/lib/format';
 import {
   AMOUNT_CHIPS,
@@ -126,8 +130,13 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           t,
         );
 
+  // This month's budget as it stands now, so the save toast can say what the new gift changed.
+  const budgetNow = (): BudgetView =>
+    buildBudgetView(allDonations(db).map(toDashboardEntry), readBudget(db), context.home, today);
+
   const submit = (amountConfirmed: boolean): void => {
     try {
+      const before = budgetNow();
       const wallMillis = readSystemMillis();
       const outcome = saveDonation(db, {
         draft,
@@ -162,12 +171,20 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           logger.error('log.save_failed', { code: outcome.code });
           toast(t('log.failed'), 'over');
           return;
-        case 'saved':
+        case 'saved': {
           setDraft(resetAfterSave(draft, context));
           setErrors({});
           setRecent(latestDonations(db, RECENT_COUNT));
-          toast(t('log.saved', { amount: formatMinor(outcome.amountMinor, outcome.currency) }));
+          const savedMessage = savedToast(
+            formatMinor(outcome.amountMinor, outcome.currency),
+            before,
+            budgetNow(),
+            profile.homeCurrency,
+            t,
+          );
+          toast(savedMessage.message, savedMessage.tone);
           return;
+        }
       }
     } catch (error: unknown) {
       logger.failure('log.save_failed', error);
