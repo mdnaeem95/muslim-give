@@ -1,11 +1,14 @@
-import type { RemoteWrite } from '@muslim-give/local-db';
+import type { PullWindow, RemoteDoc, RemoteWrite } from '@muslim-give/local-db';
 import {
   classifyFailure,
   CLOUD_SCHEMA,
+  createFirestorePull,
   createFirestorePush,
   firestoreCode,
   withTimeout,
   prepareUser,
+  serverMillisOf,
+  timestampParts,
   type FirestoreAccess,
 } from './firestore-port';
 
@@ -20,10 +23,21 @@ function fake(
     readonly readFails?: Error;
     readonly touchFails?: Error;
     readonly stored?: string | null;
+    readonly page?: readonly RemoteDoc[];
+    readonly single?: RemoteDoc | null;
+    readonly queryFails?: Error;
   } = {},
-): { readonly access: FirestoreAccess; readonly written: Written[]; readonly commits: number[] } {
+): {
+  readonly access: FirestoreAccess;
+  readonly written: Written[];
+  readonly commits: number[];
+  readonly asked: { collection: string; window: PullWindow }[];
+  readonly readPaths: (readonly string[])[];
+} {
   const written: Written[] = [];
   const commits: number[] = [];
+  const asked: { collection: string; window: PullWindow }[] = [];
+  const readPaths: (readonly string[])[] = [];
   const access: FirestoreAccess = {
     batch: () => {
       const pending: Written[] = [];
@@ -43,11 +57,21 @@ function fake(
       options.readFails === undefined
         ? Promise.resolve(options.stored ?? null)
         : Promise.reject(options.readFails),
+    queryPage: (collection, window) => {
+      asked.push({ collection, window });
+      return options.queryFails === undefined
+        ? Promise.resolve(options.page ?? [])
+        : Promise.reject(options.queryFails);
+    },
+    readDocument: (path) => {
+      readPaths.push(path);
+      return Promise.resolve(options.single ?? null);
+    },
     serverTimestamp: () => 'SERVER_TIME',
     touchUser: () =>
       options.touchFails === undefined ? Promise.resolve() : Promise.reject(options.touchFails),
   };
-  return { access, written, commits };
+  return { access, written, commits, asked, readPaths };
 }
 
 const failure = (code: string): Error => Object.assign(new Error('x'), { code });
@@ -251,5 +275,74 @@ describe('withTimeout', () => {
     const hanging = withTimeout(new Promise<string>(() => undefined), 1000, timer.schedule);
     timer.fire();
     await expect(hanging).rejects.toMatchObject({ code: 'firestore/deadline-exceeded' });
+  });
+});
+
+describe('serverMillisOf and timestampParts', () => {
+  it('reads a Firestore timestamp as milliseconds with the microseconds kept', () => {
+    expect(serverMillisOf({ seconds: 1_800_000_000, nanoseconds: 123_456_000 })).toBe(
+      1_800_000_000_123.456,
+    );
+    expect(serverMillisOf({ seconds: 1, nanoseconds: 0 })).toBe(1000);
+  });
+
+  it('is 0 for anything else', () => {
+    expect(serverMillisOf(null)).toBe(0);
+    expect(serverMillisOf('2027')).toBe(0);
+    expect(serverMillisOf({ seconds: 1 })).toBe(0);
+    expect(serverMillisOf({ seconds: '1', nanoseconds: 0 })).toBe(0);
+    expect(serverMillisOf({ seconds: 1, nanoseconds: '0' })).toBe(0);
+  });
+
+  it('turns milliseconds back into the same timestamp', () => {
+    const original = { seconds: 1_800_000_000, nanoseconds: 123_456_000 };
+    expect(timestampParts(serverMillisOf(original))).toEqual(original);
+    expect(timestampParts(2500)).toEqual({ seconds: 2, nanoseconds: 500_000_000 });
+  });
+});
+
+describe('createFirestorePull (spec 8.4)', () => {
+  const doc = (id: string): RemoteDoc => ({ docId: id, fields: { id }, serverMillis: 1 });
+  const window: PullWindow = { sinceMillis: 5, after: null };
+
+  it('queries a collection by its Firestore name', async () => {
+    const { access, asked } = fake({ page: [doc('a'), doc('b')] });
+    const result = await createFirestorePull(access).fetchPage('recurring_rules', window, 500);
+    expect(result).toEqual({ status: 'ok', docs: [doc('a'), doc('b')] });
+    expect(asked).toEqual([{ collection: 'recurringRules', window }]);
+  });
+
+  it('reads a one-row table as one document, or none', async () => {
+    const present = fake({ single: doc('profile') });
+    expect(await createFirestorePull(present.access).fetchPage('profile', window, 500)).toEqual({
+      status: 'ok',
+      docs: [doc('profile')],
+    });
+    expect(present.readPaths).toEqual([['singletons', 'profile']]);
+    const absent = fake();
+    expect(await createFirestorePull(absent.access).fetchPage('prompt_state', window, 500)).toEqual(
+      {
+        status: 'ok',
+        docs: [],
+      },
+    );
+    expect(absent.readPaths).toEqual([['singletons', 'promptState']]);
+  });
+
+  it('finds nothing in a table the cloud does not know', async () => {
+    const { access, asked } = fake();
+    expect(await createFirestorePull(access).fetchPage('mystery', window, 500)).toEqual({
+      status: 'ok',
+      docs: [],
+    });
+    expect(asked).toEqual([]);
+  });
+
+  it('reports a failure by code only, as worth another try', async () => {
+    const { access } = fake({ queryFails: failure('firestore/unavailable') });
+    expect(await createFirestorePull(access).fetchPage('donations', window, 500)).toEqual({
+      status: 'transient',
+      code: 'unavailable',
+    });
   });
 });

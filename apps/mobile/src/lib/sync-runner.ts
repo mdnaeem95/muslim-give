@@ -4,6 +4,8 @@ import { instantMillis, type Instant } from '@muslim-give/domain';
 export const WRITE_DEBOUNCE_MS = 2_000;
 /** When a whole sync run itself fails unexpectedly, try again after this long. */
 export const CRASH_RETRY_MS = 30_000;
+/** After a pull stopped early (offline, a server hiccup), try again after this long. */
+export const PULL_RETRY_MS = 30_000;
 /** Never wake sooner than this, so a due-now row cannot spin the app. */
 const MIN_RETRY_MS = 1_000;
 
@@ -105,4 +107,10 @@ function codeOf(error: unknown): string {
     if (typeof code === 'string' && code !== '') return code;
   }
   return 'sync.unknown';
+}
+
+/** Spec 8.5: when to run again, from the push's back-off and whether the pull had to stop early. */
+export function nextRetryMs(pushRetryMs: number | null, pullFailed: boolean): number | null {
+  if (!pullFailed) return pushRetryMs;
+  return pushRetryMs === null ? PULL_RETRY_MS : Math.min(pushRetryMs, PULL_RETRY_MS);
 }

@@ -14,3 +14,5 @@ export * from './confirmations.js';
 export * from './rule-changes.js';
 export * from './sync-push.js';
 export * from './sync-paths.js';
+export * from './sync-pull.js';
+export * from './reconcile-local.js';

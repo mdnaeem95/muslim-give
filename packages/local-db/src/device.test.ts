@@ -1,6 +1,6 @@
 import { compareHlc, type Hlc } from '@muslim-give/domain';
 import type { SqlExecutor } from './executor.js';
-import { ensureDevice, nextHlc, readInstallId } from './device.js';
+import { ensureDevice, nextHlc, observeHlc, readInstallId } from './device.js';
 import { openExecutor, type TestDb } from './test-support.js';
 
 let executor: SqlExecutor;
@@ -69,5 +69,34 @@ describe('readInstallId', () => {
     expect(readInstallId(executor)).toBeNull();
     ensureDevice(executor, 'install-one');
     expect(readInstallId(executor)).toBe('install-one');
+  });
+});
+
+describe('observeHlc (spec 7.2: the clock follows what was pulled)', () => {
+  it('makes the next reading later than a remote clock that runs far ahead', () => {
+    ensureDevice(executor, 'install-one');
+    const remote = '000009000000000-00007-other' as Hlc;
+    expect(observeHlc(executor, remote, 1000).ok).toBe(true);
+    expect(compareHlc(reading(1000), remote)).toBe(1);
+  });
+
+  it('never moves the clock back for an older remote clock', () => {
+    ensureDevice(executor, 'install-one');
+    const mine = reading(5000);
+    observeHlc(executor, '000000000001000-00000-other' as Hlc, 1000);
+    expect(compareHlc(reading(1000), mine)).toBe(1);
+  });
+
+  it('rejects an unreadable clock and a missing device', () => {
+    ensureDevice(executor, 'install-one');
+    expect(observeHlc(executor, 'junk' as Hlc, 1000)).toEqual({
+      ok: false,
+      error: { code: 'hlc.invalid' },
+    });
+    const bare = openExecutor().executor;
+    expect(observeHlc(bare, '000009000000000-00007-other' as Hlc, 1000)).toEqual({
+      ok: false,
+      error: { code: 'device.missing' },
+    });
   });
 });

@@ -1,11 +1,18 @@
-import { nextRetryAt, pushOutbox, readInstallId, retryParked } from '@muslim-give/local-db';
+import {
+  nextRetryAt,
+  pullAll,
+  pushOutbox,
+  readInstallId,
+  reconcileLocal,
+  retryParked,
+} from '@muslim-give/local-db';
 import { useEffect, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useGuest } from '../auth/GuestProvider';
 import { outboxSignal } from '../data/outbox-signal';
 import { useDatabase } from '../data/DatabaseProvider';
-import { createFirestorePush, prepareUser } from '../lib/firestore-port';
-import { CRASH_RETRY_MS, createSyncRunner, retryDelayMs } from '../lib/sync-runner';
+import { createFirestorePull, createFirestorePush, prepareUser } from '../lib/firestore-port';
+import { CRASH_RETRY_MS, createSyncRunner, nextRetryMs, retryDelayMs } from '../lib/sync-runner';
 import { logger } from '../observability/logger';
 import { randomUnit } from '../platform/random';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
@@ -32,6 +39,7 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
     retryParked(db);
     const access = createFirestoreAccess(uid);
     const push = createFirestorePush(access, installId);
+    const pull = createFirestorePull(access);
     let userReady = false;
     const runner = createSyncRunner({
       sync: async () => {
@@ -43,9 +51,19 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
           }
           userReady = true;
         }
-        const summary = await pushOutbox(db, push, { now: readSystemInstant, random: randomUnit });
-        if (summary.parked > 0) logger.error('sync.rejected', { code: 'sync.rejected' });
-        return { retryInMs: retryDelayMs(nextRetryAt(db), readSystemMillis()) };
+        const pushed = await pushOutbox(db, push, { now: readSystemInstant, random: randomUnit });
+        if (pushed.parked > 0) logger.error('sync.rejected', { code: 'sync.rejected' });
+        const pulled = await pullAll(db, pull, { wallMillis: readSystemMillis });
+        if (pulled.invalid > 0)
+          logger.error('sync.invalid_remote', { code: 'sync.invalid_remote' });
+        const repaired = reconcileLocal(db, readSystemInstant(), readSystemMillis());
+        if (!repaired.ok) logger.error('sync.reconcile_failed', { code: repaired.error.code });
+        return {
+          retryInMs: nextRetryMs(
+            retryDelayMs(nextRetryAt(db), readSystemMillis()),
+            pulled.retryLater,
+          ),
+        };
       },
       schedule,
       report: (event, code) => {
