@@ -1,4 +1,4 @@
-import { remoteFields, remotePath } from './sync-paths.js';
+import { remoteFields, remotePath, remoteTable } from './sync-paths.js';
 
 describe('remotePath (spec 7.6)', () => {
   it('puts each collection under its camelCase name, keyed by record ID', () => {
@@ -45,5 +45,18 @@ describe('remoteFields (the rules want true and false, SQLite keeps 0 and 1)', (
   it('does not touch a collection without flags', () => {
     const payload = { id: 'd', amountMinor: 1 };
     expect(remoteFields('donations', payload)).toBe(payload);
+  });
+});
+
+describe('remoteTable (what the pull reads)', () => {
+  it('names the collection to query, or the singleton to read', () => {
+    expect(remoteTable('recurring_rules')).toEqual({ name: 'recurringRules', single: false });
+    expect(remoteTable('donations')).toEqual({ name: 'donations', single: false });
+    expect(remoteTable('prompt_state')).toEqual({ name: 'promptState', single: true });
+    expect(remoteTable('profile')).toEqual({ name: 'profile', single: true });
+  });
+
+  it('knows nothing of other names', () => {
+    expect(remoteTable('mystery')).toBeNull();
   });
 });

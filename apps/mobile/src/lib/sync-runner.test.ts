@@ -2,6 +2,8 @@ import type { Instant } from '@muslim-give/domain';
 import {
   CRASH_RETRY_MS,
   createSyncRunner,
+  nextRetryMs,
+  PULL_RETRY_MS,
   retryDelayMs,
   WRITE_DEBOUNCE_MS,
   type SyncOutcome,
@@ -194,5 +196,15 @@ describe('createSyncRunner (spec 8.5)', () => {
     release();
     await settle();
     expect(calls()).toBe(1);
+  });
+});
+
+describe('nextRetryMs', () => {
+  it('follows the push back-off, or a fixed wait when the pull stopped early', () => {
+    expect(nextRetryMs(null, false)).toBeNull();
+    expect(nextRetryMs(4_000, false)).toBe(4_000);
+    expect(nextRetryMs(null, true)).toBe(PULL_RETRY_MS);
+    expect(nextRetryMs(4_000, true)).toBe(4_000);
+    expect(nextRetryMs(900_000, true)).toBe(PULL_RETRY_MS);
   });
 });

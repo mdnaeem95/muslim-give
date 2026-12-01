@@ -48,3 +48,16 @@ export function remoteFields(
   }
   return fields;
 }
+
+/**
+ * Where a table is read from when pulling: the Firestore collection to query, or, for the three
+ * one-row tables, the document under `singletons/` to read directly. Null for an unknown table.
+ */
+export function remoteTable(
+  collection: string,
+): { readonly name: string; readonly single: boolean } | null {
+  const single = SINGLETONS.get(collection);
+  if (single !== undefined) return { name: single, single: true };
+  const name = COLLECTIONS.get(collection);
+  return name === undefined ? null : { name, single: false };
+}

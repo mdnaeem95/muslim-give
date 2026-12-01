@@ -1,13 +1,28 @@
 import { getApp } from '@react-native-firebase/app';
 import {
+  collection,
   doc,
+  documentId,
   getDoc,
+  getDocs,
   initializeFirestore,
+  limit as limitTo,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
+  startAfter,
+  Timestamp,
+  where,
   writeBatch,
 } from '@react-native-firebase/firestore';
-import { COMMIT_TIMEOUT_MS, withTimeout, type FirestoreAccess } from '../lib/firestore-port';
+import {
+  COMMIT_TIMEOUT_MS,
+  serverMillisOf,
+  timestampParts,
+  withTimeout,
+  type FirestoreAccess,
+} from '../lib/firestore-port';
 import { readSystemInstant } from '../platform/system-clock';
 import { schedule } from '../platform/timer';
 
@@ -22,6 +37,11 @@ function firestore(): ReturnType<typeof initializeFirestore> {
   database ??= initializeFirestore(getApp(), { persistence: false });
   return database;
 }
+
+const timestampAt = (millis: number): Timestamp => {
+  const { seconds, nanoseconds } = timestampParts(millis);
+  return new Timestamp(seconds, nanoseconds);
+};
 
 const bounded = <T>(work: Promise<T>): Promise<T> => withTimeout(work, COMMIT_TIMEOUT_MS, schedule);
 
@@ -42,6 +62,36 @@ export function createFirestoreAccess(uid: string): FirestoreAccess {
       if (!snapshot.exists()) return null;
       const stored: unknown = snapshot.data()._hlc;
       return typeof stored === 'string' ? stored : null;
+    },
+    queryPage: async (name, window, limit) => {
+      const constraints = [
+        orderBy('_serverUpdatedAt'),
+        orderBy(documentId()),
+        limitTo(limit),
+        ...(window.sinceMillis === null
+          ? []
+          : [where('_serverUpdatedAt', '>=', timestampAt(window.sinceMillis))]),
+        ...(window.after === null
+          ? []
+          : [startAfter(timestampAt(window.after.serverMillis), window.after.docId)]),
+      ];
+      const snapshot = await bounded(
+        getDocs(query(collection(firestore(), 'users', uid, name), ...constraints)),
+      );
+      return snapshot.docs.map((found) => {
+        const fields = found.data();
+        return {
+          docId: found.id,
+          fields,
+          serverMillis: serverMillisOf(fields._serverUpdatedAt),
+        };
+      });
+    },
+    readDocument: async (path) => {
+      const found = await bounded(getDoc(doc(firestore(), 'users', uid, ...path)));
+      if (!found.exists()) return null;
+      const fields = found.data();
+      return { docId: found.id, fields, serverMillis: serverMillisOf(fields._serverUpdatedAt) };
     },
     serverTimestamp: () => serverTimestamp(),
     touchUser: async (schemaVersion) => {

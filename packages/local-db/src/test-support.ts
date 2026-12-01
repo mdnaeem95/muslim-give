@@ -1,4 +1,7 @@
 import type { SqlExecutor } from './executor.js';
+import { remoteFields } from './sync-paths.js';
+import type { PageResult, PullPort, PullWindow, RemoteDoc } from './sync-pull.js';
+import type { PushPort, RemoteWrite, StampResult, WriteResult } from './sync-push.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -135,4 +138,72 @@ export function openRawDb(): TestDb {
 export function openExecutor(): { readonly db: TestDb; readonly executor: SqlExecutor } {
   const db = openMigratedDb();
   return { db, executor: executorFor(db) };
+}
+
+interface CloudDoc {
+  readonly fields: Record<string, unknown>;
+  readonly serverMillis: number;
+}
+
+/**
+ * A stand-in for Firestore shared by simulated devices: the rules' last-writer-wins check (an
+ * incoming `_hlc` must be greater than the stored one, a batch is all or nothing), a server clock
+ * that only moves forward (one value for a whole batch), and ordered, resumable pages. Each device
+ * reaches it through `client`, which can be switched offline.
+ */
+export class FakeCloud {
+  /** Documents by table, then by document ID. */
+  readonly tables = new Map<string, Map<string, CloudDoc>>();
+  private clock = 0;
+
+  client(isOnline: () => boolean): PushPort & PullPort {
+    const down = { status: 'transient', code: 'unavailable' } as const;
+    return {
+      writeBatch: (writes: readonly RemoteWrite[]): Promise<WriteResult> => {
+        if (!isOnline()) return Promise.resolve(down);
+        const refused = writes.some((write) => {
+          const stored = this.tables.get(write.collection)?.get(write.recordId);
+          return stored !== undefined && !(String(write.payload._hlc) > String(stored.fields._hlc));
+        });
+        if (refused) return Promise.resolve({ status: 'rejected' });
+        this.clock += 1;
+        for (const write of writes) {
+          const table = this.tables.get(write.collection) ?? new Map<string, CloudDoc>();
+          this.tables.set(write.collection, table);
+          table.set(write.recordId, {
+            fields: {
+              ...remoteFields(write.collection, write.payload),
+              _deviceId: 'device',
+              _schema: 1,
+            },
+            serverMillis: this.clock * 1000,
+          });
+        }
+        return Promise.resolve({ status: 'ok' });
+      },
+      remoteHlc: (collection: string, recordId: string): Promise<StampResult> => {
+        if (!isOnline()) return Promise.resolve(down);
+        const stored = this.tables.get(collection)?.get(recordId);
+        return Promise.resolve({
+          status: 'ok',
+          hlc: stored === undefined ? null : String(stored.fields._hlc),
+        });
+      },
+      fetchPage: (collection: string, window: PullWindow, limit: number): Promise<PageResult> => {
+        if (!isOnline()) return Promise.resolve(down);
+        const docs: RemoteDoc[] = [...(this.tables.get(collection)?.entries() ?? [])]
+          .map(([docId, doc]) => ({ docId, fields: doc.fields, serverMillis: doc.serverMillis }))
+          .filter((doc) => window.sinceMillis === null || doc.serverMillis >= window.sinceMillis)
+          .filter(
+            (doc) =>
+              window.after === null ||
+              doc.serverMillis > window.after.serverMillis ||
+              (doc.serverMillis === window.after.serverMillis && doc.docId > window.after.docId),
+          )
+          .sort((a, b) => a.serverMillis - b.serverMillis || a.docId.localeCompare(b.docId))
+          .slice(0, limit);
+        return Promise.resolve({ status: 'ok', docs });
+      },
+    };
+  }
 }
