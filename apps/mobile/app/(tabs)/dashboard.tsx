@@ -29,7 +29,6 @@ import type { ChartRow } from '../../src/lib/chart';
 import { AppText } from '../../src/ui/AppText';
 import { BarChart } from '../../src/ui/BarChart';
 import { Card } from '../../src/ui/Card';
-import { ChartFrame } from '../../src/ui/ChartFrame';
 import { ChipGroup } from '../../src/ui/Chip';
 import { ColumnChart } from '../../src/ui/ColumnChart';
 import { EmptyState } from '../../src/ui/EmptyState';
@@ -142,12 +141,10 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
 
           <Card>
             <AppText variant="heading">{t('dashboard.months.title')}</AppText>
-            <ChartFrame rows={monthRows(view.months, currency, t)}>
-              <ColumnChart
-                rows={monthRows(view.months, currency, t)}
-                highlightIndex={currentMonthIndex(today, year)}
-              />
-            </ChartFrame>
+            <ColumnChart
+              rows={monthRows(view.months, currency, t)}
+              highlightIndex={currentMonthIndex(today, year)}
+            />
           </Card>
 
           <Breakdown
@@ -217,9 +214,7 @@ function Breakdown({
   return (
     <Card>
       <AppText variant="heading">{title}</AppText>
-      <ChartFrame rows={rows}>
-        <BarChart rows={rows} />
-      </ChartFrame>
+      <BarChart rows={rows} />
     </Card>
   );
 }
