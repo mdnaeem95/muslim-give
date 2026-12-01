@@ -35,6 +35,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // so local builds and CI never need it and never try to upload.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
   const uploadSourceMaps = typeof sentryToken === 'string' && sentryToken !== '';
+  // Firebase's per-app config files are not secrets, but they differ by environment and stay out of
+  // the repository. EAS stores each as a file variable and sets these to the file's path on the
+  // build machine; they are unset on a machine without them, and the config then has no path.
+  const iosFirebaseFile: unknown = process.env.GOOGLE_SERVICE_INFO_PLIST;
+  const androidFirebaseFile: unknown = process.env.GOOGLE_SERVICES_JSON;
   return {
     ...config,
     name,
@@ -43,8 +48,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: '0.1.0',
     orientation: 'portrait',
     userInterfaceStyle: 'light',
-    ios: { bundleIdentifier: id, supportsTablet: false },
-    android: { package: id },
+    ios: {
+      bundleIdentifier: id,
+      supportsTablet: false,
+      ...(typeof iosFirebaseFile === 'string' && iosFirebaseFile !== ''
+        ? { googleServicesFile: iosFirebaseFile }
+        : {}),
+    },
+    android: {
+      package: id,
+      ...(typeof androidFirebaseFile === 'string' && androidFirebaseFile !== ''
+        ? { googleServicesFile: androidFirebaseFile }
+        : {}),
+    },
     plugins: [
       'expo-router',
       'expo-status-bar',
