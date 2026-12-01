@@ -12,7 +12,8 @@ export interface AuthPort {
 
 /** "Local only" until an anonymous user exists, then "guest" (spec 8.1). */
 export type GuestState =
-  { readonly status: 'local_only' } | { readonly status: 'guest'; readonly uid: string };
+  | { readonly status: 'local_only' }
+  | { readonly status: 'guest'; readonly uid: string };
 
 export interface GuestDeps {
   readonly port: AuthPort;
@@ -57,6 +58,10 @@ export function createGuestSession(deps: GuestDeps): GuestSession {
     deps.onChange({ status: 'guest', uid });
   };
 
+  // Read through a function: TypeScript would otherwise keep the `false` it
+  // learned at the top of attempt() across the awaits below.
+  const isStopped = (): boolean => stopped;
+
   const attempt = async (): Promise<void> => {
     if (attempting || signedIn || stopped) return;
     attempting = true;
@@ -70,13 +75,13 @@ export function createGuestSession(deps: GuestDeps): GuestSession {
     try {
       const uid = await deps.port.signInAnonymously();
       attempting = false;
-      if (!stopped) settle(uid);
+      if (!isStopped()) settle(uid);
     } catch (error: unknown) {
       attempting = false;
       failures += 1;
       deps.report('auth.signin_failed', errorCode(error));
       const delay = GUEST_RETRY_DELAYS_MS[failures - 1];
-      if (delay !== undefined && !stopped) {
+      if (delay !== undefined && !isStopped()) {
         cancelRetry = deps.schedule(() => {
           void attempt();
         }, delay);

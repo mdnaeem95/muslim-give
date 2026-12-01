@@ -42,7 +42,8 @@ function harness(options: {
       calls.push('signIn');
       if (remainingFailures > 0) {
         remainingFailures -= 1;
-        return Promise.reject(options.failWith ?? { code: 'auth/network-request-failed' });
+        const reason: unknown = options.failWith ?? { code: 'auth/network-request-failed' };
+        return Promise.reject(reason);
       }
       user = 'uid-new';
       return Promise.resolve('uid-new');
