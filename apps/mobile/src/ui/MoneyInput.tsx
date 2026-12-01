@@ -19,6 +19,7 @@ export function MoneyInput({
   onChangeText,
   currency,
   error,
+  private: isPrivate = false,
 }: {
   readonly label: string;
   readonly value: string;
@@ -26,6 +27,8 @@ export function MoneyInput({
   /** ISO 4217 code. It decides the prefix and how many decimals can be typed. */
   readonly currency: string;
   readonly error?: string | undefined;
+  /** For figures that must not be remembered: no autofill, suggestions or keyboard learning. */
+  readonly private?: boolean;
 }): React.JSX.Element {
   const { colors, space, fontFamily, fontSize, maxFontScale } = useTheme();
   return (
@@ -56,6 +59,11 @@ export function MoneyInput({
             onChangeText(sanitizeAmount(text, currency));
           }}
           keyboardType="decimal-pad"
+          autoComplete={isPrivate ? 'off' : undefined}
+          autoCorrect={isPrivate ? false : undefined}
+          spellCheck={isPrivate ? false : undefined}
+          importantForAutofill={isPrivate ? 'no' : undefined}
+          textContentType={isPrivate ? 'none' : undefined}
           selectTextOnFocus
           placeholder="0"
           placeholderTextColor={colors.textMuted}
