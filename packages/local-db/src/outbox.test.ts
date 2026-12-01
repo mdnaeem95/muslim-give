@@ -6,9 +6,11 @@ import {
   enqueue,
   markFailed,
   markPermanentFailure,
+  nextRetryAt,
   pendingCount,
   PARKED_UNTIL,
   recordChange,
+  retryParked,
   takeBatch,
   type OutboxEntry,
 } from './outbox.js';
@@ -275,5 +277,46 @@ describe('corrupt rows are reported, never guessed at', () => {
   it('leaves unrelated tables alone', () => {
     insert(db, 'profile', { ...syncRow('profile'), home_country_code: 'SG', home_currency: 'SGD' });
     expect(pendingCount(executor)).toBe(0);
+  });
+});
+
+describe('nextRetryAt: when the earliest waiting row is due', () => {
+  it('is null with nothing waiting', () => {
+    expect(nextRetryAt(executor)).toBeNull();
+    enqueue(executor, entry('a'));
+    expect(nextRetryAt(executor)).toBeNull();
+  });
+
+  it('is the earliest back-off, ignoring parked rows', () => {
+    enqueue(executor, entry('a'));
+    enqueue(executor, entry('b'));
+    enqueue(executor, entry('c'));
+    const [a, b, c] = takeBatch(executor, NOW);
+    markFailed(executor, a?.seq ?? 0, 'unavailable', NOW, 0.5);
+    markFailed(executor, b?.seq ?? 0, 'unavailable', NOW, 0.5);
+    markFailed(executor, b?.seq ?? 0, 'unavailable', NOW, 0.5);
+    markPermanentFailure(executor, c?.seq ?? 0, 'sync.rejected');
+    const first = executor.all('select next_attempt_at from outbox where seq = ?', [a?.seq ?? 0]);
+    expect(nextRetryAt(executor)).toBe(first[0]?.next_attempt_at);
+  });
+});
+
+describe('retryParked: a new release gets to try the parked rows again', () => {
+  it('makes parked rows due again and leaves rows that are merely waiting alone', () => {
+    enqueue(executor, entry('a'));
+    enqueue(executor, entry('b'));
+    const [a, b] = takeBatch(executor, NOW);
+    markPermanentFailure(executor, a?.seq ?? 0, 'sync.rejected');
+    markFailed(executor, b?.seq ?? 0, 'unavailable', NOW, 0.5);
+    const waiting = executor.all('select next_attempt_at from outbox where seq = ?', [b?.seq ?? 0]);
+    retryParked(executor);
+    expect(takeBatch(executor, NOW).map((row) => row.recordId)).toEqual(['a']);
+    const [again] = executor.all('select attempts, last_error_code from outbox where seq = ?', [
+      a?.seq ?? 0,
+    ]);
+    expect([again?.attempts, again?.last_error_code]).toEqual([0, null]);
+    expect(executor.all('select next_attempt_at from outbox where seq = ?', [b?.seq ?? 0])).toEqual(
+      waiting,
+    );
   });
 });

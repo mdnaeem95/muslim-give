@@ -25,3 +25,4 @@ export * from './donation-form.js';
 export * from './monthly-form.js';
 export * from './profile-form.js';
 export * from './dashboard.js';
+export * from './sync/remote-flags.js';

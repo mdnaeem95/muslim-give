@@ -116,6 +116,13 @@ export async function pushOutbox(
           scheduleRetry(db, [row], remote.code, context);
           return { sent, stale, parked, retryLater: true };
         }
+        // The rules refuse an equal clock too, so a write that landed after its first try timed out
+        // comes back refused: when the remote copy is this very change, it is already saved.
+        if (remote.hlc === row.hlc) {
+          acknowledge(db, [row.seq]);
+          sent += 1;
+          continue;
+        }
         const remoteIsNewer =
           remote.hlc !== null &&
           parseHlc(remote.hlc).ok &&

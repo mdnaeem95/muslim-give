@@ -1,6 +1,6 @@
 import { compareHlc, type Hlc } from '@muslim-give/domain';
 import type { SqlExecutor } from './executor.js';
-import { ensureDevice, nextHlc } from './device.js';
+import { ensureDevice, nextHlc, readInstallId } from './device.js';
 import { openExecutor, type TestDb } from './test-support.js';
 
 let executor: SqlExecutor;
@@ -61,5 +61,13 @@ describe('nextHlc (spec 7.2)', () => {
     expect(result.ok ? '' : result.error.code).toBe('hlc.invalid');
     const rows = db.prepare('select hlc_millis from device').all();
     expect(rows.map((row) => row.hlc_millis)).toEqual([0]);
+  });
+});
+
+describe('readInstallId', () => {
+  it('is null before the device exists, then the install ID', () => {
+    expect(readInstallId(executor)).toBeNull();
+    ensureDevice(executor, 'install-one');
+    expect(readInstallId(executor)).toBe('install-one');
   });
 });

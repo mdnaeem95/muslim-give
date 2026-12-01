@@ -7,3 +7,10 @@ export function newId(wallMillis: number): string {
   if (!id.ok) throw new Error(id.error.code);
   return id.value;
 }
+
+/** A number in [0, 1) from the secure random source, for retry jitter (spec 8.3). */
+export function randomUnit(): number {
+  return (
+    Array.from(getRandomBytes(4)).reduce((total, byte) => total * 256 + byte, 0) / 4_294_967_296
+  );
+}

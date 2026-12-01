@@ -11,6 +11,7 @@ import {
   RECURRING_MODES,
   RECURRING_STATUSES,
   RELATIONSHIPS,
+  REMOTE_BOOLEAN_FIELDS,
   RELATIONSHIP_LINES,
   RELATIONSHIP_SIDES,
 } from '@muslim-give/domain';
@@ -48,6 +49,17 @@ describe('firestore.rules code lists (spec 7.4)', () => {
       expect(listInRules(name)).toEqual([...expected]);
     });
   }
+});
+
+describe('firestore.rules flags (spec 7.6)', () => {
+  it('requires true/false for exactly the fields the app converts from 0/1', () => {
+    const inRules = [...firestoreRules.matchAll(/flag\(d, '(\w+)'\)/g)]
+      .map((match) => match[1] ?? '')
+      .filter((name) => name !== '_deleted')
+      .sort();
+    const converted = Object.values(REMOTE_BOOLEAN_FIELDS).flat().sort();
+    expect(converted).toEqual(inRules);
+  });
 });
 
 describe('firestore.rules structure', () => {

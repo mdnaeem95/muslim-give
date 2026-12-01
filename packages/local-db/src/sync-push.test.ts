@@ -154,10 +154,23 @@ describe('spec 8.3 steps 4 and 5 a refused batch', () => {
     expect(pendingCount(executor)).toBe(0);
   });
 
-  it('parks a row the rules refuse although nothing newer exists', async () => {
+  it('counts a row as sent when the remote copy is this very change (an earlier try landed late)', async () => {
     queue('d1', hlc(5));
     queue('d2', hlc(6));
     const port = fakePort({ refuse: ['d1'], remote: { d1: hlc(5) } });
+    expect(await pushOutbox(executor, port, context)).toEqual({
+      sent: 2,
+      stale: 0,
+      parked: 0,
+      retryLater: false,
+    });
+    expect(pendingCount(executor)).toBe(0);
+  });
+
+  it('parks a row the rules refuse although nothing newer exists', async () => {
+    queue('d1', hlc(5));
+    queue('d2', hlc(6));
+    const port = fakePort({ refuse: ['d1'], remote: { d1: hlc(4) } });
     expect(await pushOutbox(executor, port, context)).toMatchObject({ sent: 1, parked: 1 });
     const [row] = executor.all('select next_attempt_at, last_error_code from outbox');
     expect([row?.next_attempt_at, row?.last_error_code]).toEqual([PARKED_UNTIL, 'sync.rejected']);

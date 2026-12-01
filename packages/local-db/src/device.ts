@@ -33,3 +33,9 @@ export function nextHlc(db: SqlExecutor, wallMillis: number): Result<Hlc, AppErr
     return hlc;
   });
 }
+
+/** This install's ID (the `_deviceId` of every upload), or null before the device exists. */
+export function readInstallId(db: SqlExecutor): string | null {
+  const [row] = db.all("select install_id from device where id = 'device'");
+  return row === undefined ? null : text(row.install_id);
+}

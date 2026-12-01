@@ -9,6 +9,7 @@ import { createClock } from '../src/lib/clock';
 import { startCrashReporting } from '../src/observability/sentry';
 import { useAppFonts } from '../src/platform/fonts';
 import { readSystemDay } from '../src/platform/system-clock';
+import { SyncProvider } from '../src/sync/SyncProvider';
 import { ToastProvider } from '../src/ui/Toast';
 
 startCrashReporting();
@@ -23,20 +24,22 @@ export default function RootLayout(): React.JSX.Element | null {
       <StatusBar style="dark" />
       <DatabaseProvider>
         <GuestProvider>
-          <ProfileProvider>
-            <ToastProvider>
-              <MonthlyGiving>
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="donation/[id]" />
-                  <Stack.Screen name="donation/edit/[id]" />
-                  <Stack.Screen
-                    name="modals/welcome"
-                    options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-                  />
-                </Stack>
-              </MonthlyGiving>
-            </ToastProvider>
-          </ProfileProvider>
+          <SyncProvider>
+            <ProfileProvider>
+              <ToastProvider>
+                <MonthlyGiving>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="donation/[id]" />
+                    <Stack.Screen name="donation/edit/[id]" />
+                    <Stack.Screen
+                      name="modals/welcome"
+                      options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                    />
+                  </Stack>
+                </MonthlyGiving>
+              </ToastProvider>
+            </ProfileProvider>
+          </SyncProvider>
         </GuestProvider>
       </DatabaseProvider>
     </ClockProvider>
