@@ -36,3 +36,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Assumptions to confirm: home country and currency start as Singapore and SGD (the launch market, spec 1) and are changed in Profile later; `expo-crypto` is the secure random source
 - Decisions: none new
 - Spec or docs updated: `docs/dependencies.md`, `docs/evidence/phase-1.md`
+
+## PR #41: Log screen
+
+- Requirement or rule IDs: R-LOG-01, R-LOG-03, R-LOG-04 (display only), R-MON-5, R-REL-01 to R-REL-04, spec 10.1, spec 6.6 (spoken amounts)
+- CI run: PR #41 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: domain `donation-form.test.ts` 38 (2 new, reset after save); `local-db` `save.test.ts` 5; app `log-view.test.ts` 18 and `money-format.test.ts` 6 (copy exists for every code; money text; relationship text; list filtering; recent-entry lines; date stepping); all run in the sandbox with a Node test-runner stand-in for Jest; Node coverage shows 100% for `donation-form.ts`, `save.ts`, `log-view.ts` and `money-format.ts`
+- What the tests prove: saving checks the form, asks to confirm an amount above 1,000,000 and then saves, reports every field error, and writes nothing unless it saves; after a save the form keeps Where and Given to; every relationship, occasion, giving type, on-behalf choice and error code has copy; amounts show as "S$12.50" and are spoken as "12.50 Singapore dollars"
+- Manual or device checks: none yet. The screen was type-checked in the sandbox against stand-ins for React Native, so its own calls to the app code are checked, not its React Native props. It needs a build (`expo-crypto` from PR #40 is also not in a build yet)
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; the screen has never been rendered, so layout, keyboard behaviour, the date buttons and the "Is this amount right?" dialog are unproved; Jest branch counts were not run, only Node's
+- Not built, and why: the budget level in the toast (no budget exists yet, so every save shows the plain toast); mosque and charity lists (free text until the reference lists exist); receipts, monthly giving, yearly reminder, edit and delete of entries; a calendar date picker (the date moves a day at a time with two buttons, and needs a native module for a calendar)
+- Assumptions to confirm: the message for a missing mosque is "Type the mosque name" (the spec says "Choose a mosque", which fits a list that does not exist yet); the quick amounts show for every currency; the labels for occasions and giving types are my wording and need a read-through
+- Spec or docs updated: `docs/evidence/phase-1.md`
