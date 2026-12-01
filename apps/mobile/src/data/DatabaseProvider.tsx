@@ -2,6 +2,7 @@ import {
   finishLaunch,
   firstOpen,
   MIGRATIONS,
+  readProfile,
   runMigrations,
   type BackupPort,
   type MigrationError,
@@ -27,10 +28,17 @@ const HOME_CURRENCY = 'SGD';
 
 type State =
   | { readonly status: 'opening' }
-  | { readonly status: 'ready'; readonly db: SqlExecutor; readonly backup: BackupPort }
+  | {
+      readonly status: 'ready';
+      readonly db: SqlExecutor;
+      readonly backup: BackupPort;
+      /** The database was created by this launch: a new install, not a restart (spec 9.1 step 2). */
+      readonly freshInstall: boolean;
+    }
   | { readonly status: 'failed'; readonly newerThanApp: boolean };
 
 const DatabaseContext = createContext<SqlExecutor | null>(null);
+const FreshInstallContext = createContext(false);
 
 /**
  * Opens the local database and migrates it before any screen that needs data renders (spec 7.7).
@@ -59,6 +67,7 @@ export function DatabaseProvider({
         setState({ status: 'failed', newerThanApp: error.code === 'db.newer_than_app' });
         return;
       }
+      const freshInstall = readProfile(db) === null;
       const wallMillis = readSystemMillis();
       const opened = firstOpen(db, {
         installId: newId(wallMillis),
@@ -72,7 +81,7 @@ export function DatabaseProvider({
         setState({ status: 'failed', newerThanApp: false });
         return;
       }
-      setState({ status: 'ready', db, backup });
+      setState({ status: 'ready', db, backup, freshInstall });
     };
     open().catch((error: unknown) => {
       logger.failure('db.open_failed', error);
@@ -90,7 +99,13 @@ export function DatabaseProvider({
   }, [readyBackup]);
 
   if (state.status === 'ready') {
-    return <DatabaseContext.Provider value={state.db}>{children}</DatabaseContext.Provider>;
+    return (
+      <DatabaseContext.Provider value={state.db}>
+        <FreshInstallContext.Provider value={state.freshInstall}>
+          {children}
+        </FreshInstallContext.Provider>
+      </DatabaseContext.Provider>
+    );
   }
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
@@ -112,4 +127,9 @@ export function useDatabase(): SqlExecutor {
   const db = useContext(DatabaseContext);
   if (db === null) throw new Error('db.missing_provider');
   return db;
+}
+
+/** True for the launch that created the database, so a Keychain user from an old install is dropped. */
+export function useFreshInstall(): boolean {
+  return useContext(FreshInstallContext);
 }

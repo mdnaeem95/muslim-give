@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GuestProvider } from '../src/auth/GuestProvider';
 import { ClockProvider } from '../src/clock/ClockProvider';
 import { DatabaseProvider } from '../src/data/DatabaseProvider';
 import { MonthlyGiving } from '../src/data/MonthlyGiving';
@@ -21,20 +22,22 @@ export default function RootLayout(): React.JSX.Element | null {
     <ClockProvider clock={systemClock}>
       <StatusBar style="dark" />
       <DatabaseProvider>
-        <ProfileProvider>
-          <ToastProvider>
-            <MonthlyGiving>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="donation/[id]" />
-                <Stack.Screen name="donation/edit/[id]" />
-                <Stack.Screen
-                  name="modals/welcome"
-                  options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-                />
-              </Stack>
-            </MonthlyGiving>
-          </ToastProvider>
-        </ProfileProvider>
+        <GuestProvider>
+          <ProfileProvider>
+            <ToastProvider>
+              <MonthlyGiving>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="donation/[id]" />
+                  <Stack.Screen name="donation/edit/[id]" />
+                  <Stack.Screen
+                    name="modals/welcome"
+                    options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                  />
+                </Stack>
+              </MonthlyGiving>
+            </ToastProvider>
+          </ProfileProvider>
+        </GuestProvider>
       </DatabaseProvider>
     </ClockProvider>
   );

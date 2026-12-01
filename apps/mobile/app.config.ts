@@ -65,6 +65,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-router',
       'expo-status-bar',
       'expo-sqlite',
+      '@react-native-firebase/app',
+      ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
       ...(uploadSourceMaps ? [SENTRY_PLUGIN] : []),
     ],
     owner: EAS_OWNER,
