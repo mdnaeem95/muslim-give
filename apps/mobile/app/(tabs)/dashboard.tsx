@@ -1,18 +1,25 @@
 import { CATEGORIES, buildDashboard, toHijri } from '@muslim-give/domain';
-import { allDonations, type StoredDonation, type StoredProfile } from '@muslim-give/local-db';
+import {
+  allDonations,
+  readBudget,
+  type StoredDonation,
+  type StoredProfile,
+} from '@muslim-give/local-db';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
+import { budgetMessage, buildBudgetView } from '../../src/lib/budget-view';
 import {
   categoryRows,
   countKey,
   currentMonthIndex,
   greetingKey,
   historyRows,
+  monthNameKey,
   monthRows,
   occasionRows,
   overseasDetail,
@@ -34,7 +41,9 @@ import { ColumnChart } from '../../src/ui/ColumnChart';
 import { EmptyState } from '../../src/ui/EmptyState';
 import { Kpi } from '../../src/ui/Kpi';
 import { ListRow } from '../../src/ui/ListRow';
+import { Meter } from '../../src/ui/Meter';
 import { Screen } from '../../src/ui/Screen';
+import { touchTarget } from '../../src/ui/touch';
 import { useTheme } from '../../src/ui/theme';
 
 /** How many entries the History list shows (spec 10.3). */
@@ -64,12 +73,14 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const today = useToday();
   const { space } = useTheme();
   const [donations, setDonations] = useState<readonly StoredDonation[]>(() => allDonations(db));
+  const [budget, setBudget] = useState(() => readBudget(db));
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
   const [filter, setFilter] = useState<HistoryFilter>('all');
   // The tabs stay mounted, so entries saved on the Log tab are read again whenever this one shows.
   useFocusEffect(
     useCallback(() => {
       setDonations(allDonations(db));
+      setBudget(readBudget(db));
     }, [db]),
   );
   const currency = profile.homeCurrency;
@@ -83,6 +94,17 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
       ),
     [donations, profile.homeCountryCode, profile.homeCurrency, today, year],
   );
+  const month = useMemo(
+    () =>
+      buildBudgetView(
+        donations.map(toDashboardEntry),
+        budget,
+        { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
+        today,
+      ),
+    [donations, budget, profile.homeCountryCode, profile.homeCurrency, today],
+  );
+  const router = useRouter();
   // Rule R-HIJ-06: outside the table there is no Hijri date, never a wrong one.
   const hijri = toHijri(today, 0);
   const greeting = t(greetingKey(profile.name), { name: profile.name });
@@ -93,6 +115,48 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
       <AppText variant="title">{greeting}</AppText>
       <AppText>{formatCivilDate(today)}</AppText>
       {hijri === null ? null : <AppText muted>{formatHijriDate(hijri)}</AppText>}
+
+      <Card>
+        <AppText variant="heading">
+          {t('dashboard.month.title', { month: t(monthNameKey(today)) })}
+        </AppText>
+        <View
+          accessible
+          accessibilityLabel={t('budget.month.given', {
+            spent: spokenMinor(month.spentMinor, currency),
+          })}
+        >
+          <AppText>
+            {t('budget.month.given', { spent: formatMinor(month.spentMinor, currency) })}
+          </AppText>
+        </View>
+        {month.budgetMinor > 0 ? (
+          <AppText muted>
+            {t('dashboard.month.of', { budget: formatMinor(month.budgetMinor, currency) })}
+          </AppText>
+        ) : null}
+        <Meter
+          level={month.status.level}
+          usedPercent={month.status.usedPercent}
+          greenPercent={month.status.meterGreenPercent}
+          redPercent={month.status.meterRedPercent}
+        />
+        <AppText>{budgetMessage(month, currency, t)}</AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t(
+            month.budgetMinor > 0 ? 'dashboard.month.change' : 'dashboard.month.set',
+          )}
+          onPress={() => {
+            router.navigate('/budget');
+          }}
+          style={{ minHeight: touchTarget, justifyContent: 'center' }}
+        >
+          <AppText color="primaryText" weight="semibold">
+            {t(month.budgetMinor > 0 ? 'dashboard.month.change' : 'dashboard.month.set')}
+          </AppText>
+        </Pressable>
+      </Card>
 
       {donations.length === 0 ? (
         <Card>

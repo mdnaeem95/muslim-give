@@ -85,3 +85,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: "{amount} a month is already set as monthly giving" (R-BUD-04) and the live budget hint under the Log amount (R-LOG-02) wait for monthly giving and a later Log change; the Dashboard "This month" card; a slider (the share moves with minus and plus buttons in half-percent steps, plus quick chips for 0, 2.5, 5, 10, 15 and 20 percent, because there is no slider component yet); the "confirm" step of R-BUD-06 (the paused notice asks the person to enter the budget again in the new currency)
 - Assumptions to confirm: the paused-budget wording ("Your budget was set in {old}, but your home currency is now {home}, so it isn't being counted. Enter your budget again in {home}."); the budget field stays empty while paused; saving 0 or an empty box removes the budget ("Budget removed")
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #45: Dashboard "This month" card and the live budget hint on Log
+
+- Requirement or rule IDs: spec 10.3 item 4 ("This month"), R-LOG-02, R-BUD-02, R-BUD-03, R-TOT-03
+- CI run: PR #45 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: app `budget-view.test.ts` 25 (5 new for the hint) and `dashboard-view.test.ts` 14 (1 new for the month name); all run in the sandbox with a Node test-runner stand-in for Jest; Node coverage shows 100% for `budget-view.ts` and `dashboard-view.ts`
+- What the tests prove: before an amount is typed the hint says what is left of this month's budget; with an amount it says what is left after the gift, or how far over the gift takes the month; a gift in another currency or country says it is kept separately; a gift dated outside this month and a missing budget give no hint; the month name for any date is the right one
+- Manual or device checks: simulator steps are in the PR description; no iPhone check needed
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; the screens were type-checked only against stand-ins for React Native; Jest branch counts were not run, only Node's
+- Not built, and why: "Plus {x} from your Eid Planner, counted in your Eid budget instead." (the Eid Planner does not exist yet); "{pct}% of yearly budget" on the year KPI and the yearly budget on the month chart (not asked for in this slice)
+- Assumptions to confirm: the card shows on the Dashboard even before the first entry, so a new person sees "Set a budget"; "Change budget" and "Set a budget" open the Budget tab
+- Spec or docs updated: `docs/evidence/phase-1.md`

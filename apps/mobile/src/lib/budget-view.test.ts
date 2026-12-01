@@ -6,6 +6,7 @@ import {
   SHARE_PRESET_STEPS,
   amountFieldText,
   budgetMessage,
+  liveBudgetHint,
   buildBudgetView,
   moveShare,
   parseBudgetText,
@@ -214,5 +215,57 @@ describe('savedToast (R-LOG-01)', () => {
   it('says only thanks when the gift does not count towards the budget or there is no budget', () => {
     expect(toast(9000, 9000).message).toBe('S$10.00 recorded. May it be accepted.');
     expect(toast(9000, 12000, 0).message).toBe('S$10.00 recorded. May it be accepted.');
+  });
+});
+
+describe('liveBudgetHint (R-LOG-02)', () => {
+  const view = buildBudgetView(
+    [entry({ money: { amountMinor: 8000, currency: 'SGD' } })],
+    { monthlyAmountMinor: 10000, currency: 'SGD' },
+    home,
+    today,
+  );
+  const base = {
+    view,
+    amountText: '',
+    currency: 'SGD',
+    countsTowardsBudget: true,
+    date: '2027-03-10',
+    today,
+    tell,
+  };
+
+  it('shows what is left before an amount is typed', () => {
+    expect(liveBudgetHint(base)).toBe("S$20.00 left of this month's budget.");
+    expect(liveBudgetHint({ ...base, amountText: 'abc' })).toBe(
+      "S$20.00 left of this month's budget.",
+    );
+  });
+
+  it('shows what is left after the typed amount', () => {
+    expect(liveBudgetHint({ ...base, amountText: '5' })).toBe(
+      'S$15.00 left this month after this gift.',
+    );
+    expect(liveBudgetHint({ ...base, amountText: '20' })).toBe(
+      'S$0.00 left this month after this gift.',
+    );
+  });
+
+  it('shows how far over the gift takes the month', () => {
+    expect(liveBudgetHint({ ...base, amountText: '25.50' })).toBe(
+      "This gift takes you S$5.50 over this month's budget.",
+    );
+  });
+
+  it('says other currencies are kept separately', () => {
+    expect(liveBudgetHint({ ...base, currency: 'SAR', countsTowardsBudget: false })).toBe(
+      "Gifts in SAR are kept separately and don't count towards your budget.",
+    );
+  });
+
+  it('says nothing for a gift dated outside this month, or when there is no budget', () => {
+    expect(liveBudgetHint({ ...base, date: '2027-02-27' })).toBeNull();
+    const none = buildBudgetView([], null, home, today);
+    expect(liveBudgetHint({ ...base, view: none })).toBeNull();
   });
 });
