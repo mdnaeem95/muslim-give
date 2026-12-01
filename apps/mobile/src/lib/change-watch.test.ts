@@ -1,6 +1,15 @@
 import { PULL_ORDER } from '@muslim-give/local-db';
 import { createNetworkTrigger, startChangeWatch, type ChangeSource } from './change-watch';
 
+/** A function that records how it was called; plain code, so no Jest mock API is needed. */
+function spy(): { (...args: unknown[]): void; readonly calls: unknown[][] } {
+  const calls: unknown[][] = [];
+  const record = (...args: unknown[]): void => {
+    calls.push(args);
+  };
+  return Object.assign(record, { calls });
+}
+
 interface Listener {
   readonly kind: 'collection' | 'document';
   readonly target: string;
@@ -36,7 +45,7 @@ function fakeSource(): { readonly source: ChangeSource; readonly listeners: List
 describe('startChangeWatch', () => {
   it('watches every synced table: collections by name, the three singletons by path', () => {
     const { source, listeners } = fakeSource();
-    startChangeWatch(source, PULL_ORDER, jest.fn(), jest.fn());
+    startChangeWatch(source, PULL_ORDER, spy(), spy());
     expect(listeners).toHaveLength(PULL_ORDER.length);
     expect(listeners.filter((l) => l.kind === 'collection').map((l) => l.target)).toEqual([
       'eidPlans',
@@ -57,43 +66,43 @@ describe('startChangeWatch', () => {
 
   it('ignores the first event of each listener, which only describes what exists', () => {
     const { source, listeners } = fakeSource();
-    const onChange = jest.fn();
-    startChangeWatch(source, ['donations', 'profile'], onChange, jest.fn());
+    const onChange = spy();
+    startChangeWatch(source, ['donations', 'profile'], onChange, spy());
     for (const listener of listeners) listener.fire();
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange.calls).toHaveLength(0);
   });
 
   it('reports every later event, from a collection and from a singleton', () => {
     const { source, listeners } = fakeSource();
-    const onChange = jest.fn();
-    startChangeWatch(source, ['donations', 'profile'], onChange, jest.fn());
+    const onChange = spy();
+    startChangeWatch(source, ['donations', 'profile'], onChange, spy());
     const [donations, profile] = listeners;
     donations?.fire();
     donations?.fire();
-    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.calls).toHaveLength(1);
     profile?.fire();
     profile?.fire();
-    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange.calls).toHaveLength(2);
   });
 
   it('passes a listener failure to the caller', () => {
     const { source, listeners } = fakeSource();
-    const onError = jest.fn();
-    startChangeWatch(source, ['donations'], jest.fn(), onError);
+    const onError = spy();
+    startChangeWatch(source, ['donations'], spy(), onError);
     const failure = { code: 'firestore/permission-denied' };
     listeners[0]?.fail(failure);
-    expect(onError).toHaveBeenCalledWith(failure);
+    expect(onError.calls).toEqual([[failure]]);
   });
 
   it('skips a table the cloud does not know', () => {
     const { source, listeners } = fakeSource();
-    startChangeWatch(source, ['not_a_table', 'donations'], jest.fn(), jest.fn());
+    startChangeWatch(source, ['not_a_table', 'donations'], spy(), spy());
     expect(listeners.map((l) => l.target)).toEqual(['donations']);
   });
 
   it('stops every listener when stopped', () => {
     const { source, listeners } = fakeSource();
-    const stop = startChangeWatch(source, PULL_ORDER, jest.fn(), jest.fn());
+    const stop = startChangeWatch(source, PULL_ORDER, spy(), spy());
     expect(listeners.every((l) => !l.stopped)).toBe(true);
     stop();
     expect(listeners.every((l) => l.stopped)).toBe(true);
@@ -102,33 +111,33 @@ describe('startChangeWatch', () => {
 
 describe('createNetworkTrigger', () => {
   it('fires when the connection comes back after being lost', () => {
-    const onRegained = jest.fn();
+    const onRegained = spy();
     const report = createNetworkTrigger(onRegained);
     report({ isConnected: true });
-    expect(onRegained).toHaveBeenCalledTimes(1);
+    expect(onRegained.calls).toHaveLength(1);
     report({ isConnected: false });
-    expect(onRegained).toHaveBeenCalledTimes(1);
+    expect(onRegained.calls).toHaveLength(1);
     report({ isConnected: true });
-    expect(onRegained).toHaveBeenCalledTimes(2);
+    expect(onRegained.calls).toHaveLength(2);
   });
 
   it('does not fire again while the connection stays up (Wi-Fi to mobile data)', () => {
-    const onRegained = jest.fn();
+    const onRegained = spy();
     const report = createNetworkTrigger(onRegained);
     report({ isConnected: true });
     report({ isConnected: true });
     report({ isConnected: true });
-    expect(onRegained).toHaveBeenCalledTimes(1);
+    expect(onRegained.calls).toHaveLength(1);
   });
 
   it('treats a report without a connection value as offline', () => {
-    const onRegained = jest.fn();
+    const onRegained = spy();
     const report = createNetworkTrigger(onRegained);
     report({});
-    expect(onRegained).not.toHaveBeenCalled();
+    expect(onRegained.calls).toHaveLength(0);
     report({ isConnected: false });
-    expect(onRegained).not.toHaveBeenCalled();
+    expect(onRegained.calls).toHaveLength(0);
     report({ isConnected: true });
-    expect(onRegained).toHaveBeenCalledTimes(1);
+    expect(onRegained.calls).toHaveLength(1);
   });
 });
