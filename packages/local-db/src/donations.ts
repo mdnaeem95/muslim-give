@@ -175,6 +175,15 @@ export function readDonation(db: SqlExecutor, id: string): StoredDonation | null
 const fieldOf = (column: string): string =>
   column.replaceAll(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
 
+/** A stored row as the upload payload's fields: camelCase, without the internal clock and flag. */
+function payloadFields(raw: Record<string, SqlValue>): Record<string, SqlValue> {
+  const fields: Record<string, SqlValue> = {};
+  for (const [column, value] of Object.entries(raw)) {
+    if (column !== 'hlc' && column !== 'deleted') fields[fieldOf(column)] = value;
+  }
+  return fields;
+}
+
 /**
  * Deletes a donation (R-LOG-06): the row is kept as a tombstone and the whole record is queued
  * with `_deleted: true`, together (spec 8.2), so other devices delete it too. A donation that is
@@ -191,10 +200,7 @@ export function deleteDonation(
     if (raw === undefined) return err({ code: 'donation.not_found' });
     const hlc = nextHlc(db, wallMillis);
     if (!hlc.ok) return hlc;
-    const fields: Record<string, SqlValue> = {};
-    for (const [column, value] of Object.entries(raw)) {
-      if (column !== 'hlc' && column !== 'deleted') fields[fieldOf(column)] = value;
-    }
+    const fields = payloadFields(raw);
     recordChange(
       db,
       {
@@ -214,4 +220,60 @@ export function deleteDonation(
     );
     return ok(undefined);
   });
+}
+
+export interface UpdateDonationInput {
+  readonly id: string;
+  readonly now: Instant;
+  readonly hlc: Hlc;
+  readonly donation: NewDonation;
+}
+
+/**
+ * Changes what the person can edit on a saved donation (R-LOG-05) and queues the whole record for
+ * upload, together (spec 8.2). The id, the creation time, where it came from and every link to an
+ * Eid plan, monthly rule or receipt stay as they were. Returns false when there is no such
+ * donation (or it was deleted) and writes nothing.
+ */
+export function updateDonation(db: SqlExecutor, input: UpdateDonationInput): boolean {
+  const [raw] = db.all('select * from donations where id = ? and deleted = 0', [input.id]);
+  if (raw === undefined) return false;
+  const { donation } = input;
+  const edited: Record<string, SqlValue> = {
+    updatedAt: input.now,
+    date: donation.date,
+    amountMinor: donation.amountMinor,
+    currency: donation.currency,
+    countryCode: donation.countryCode,
+    category: donation.category,
+    recipientName: donation.recipientName,
+    relationship: donation.relationship,
+    relationshipSide: donation.relationshipSide,
+    relationshipLine: donation.relationshipLine,
+    occasion: donation.occasion,
+    occasionOther: donation.occasionOther,
+    givingType: donation.givingType,
+    onBehalf: donation.onBehalf,
+    onBehalfName: donation.onBehalfName,
+    note: donation.note,
+  };
+  recordChange(
+    db,
+    {
+      collection: 'donations',
+      recordId: input.id,
+      op: 'upsert',
+      hlc: input.hlc,
+      payload: { ...payloadFields(raw), ...edited, _hlc: input.hlc, _deleted: false },
+    },
+    () => {
+      const assignments = Object.keys(edited).map((field) => `${columnOf(field)} = ?`);
+      db.run(`update donations set hlc = ?, ${assignments.join(', ')} where id = ?`, [
+        input.hlc,
+        ...Object.values(edited),
+        input.id,
+      ]);
+    },
+  );
+  return true;
 }

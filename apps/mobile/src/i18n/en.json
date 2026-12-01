@@ -359,5 +359,10 @@
   "detail.delete.cancel": "Keep it",
   "detail.deleted": "Entry deleted",
   "detail.delete.failed": "Couldn't delete this entry",
-  "detail.missing": "This entry isn't there any more."
+  "detail.missing": "This entry isn't there any more.",
+  "detail.edit": "Edit this entry",
+  "edit.title": "Edit donation",
+  "edit.save": "Save changes",
+  "edit.updated": "Entry updated",
+  "edit.failed": "Couldn't save your changes"
 }

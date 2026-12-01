@@ -6,6 +6,7 @@ import {
   chooseCountry,
   chooseCurrency,
   defaultOccasion,
+  draftFromDonation,
   initialDraft,
   resetAfterSave,
   type CheckedDonation,
@@ -387,5 +388,95 @@ describe('relationships that are no longer offered', () => {
     const draft = valid({ relationship: 'spouse' });
     expect(rejected(draft).relationship).toBe('relationship_required');
     expect(accepted(draft, married).donation.relationship).toBe('spouse');
+  });
+});
+
+describe('R-LOG-05 editing starts from the saved entry', () => {
+  it('gives back the same donation when it is checked again', () => {
+    const original = accepted(
+      valid({
+        amountText: '12.50',
+        category: 'individual',
+        relationship: 'uncle',
+        line: 'maternal',
+        recipientName: 'Aisha',
+        occasion: 'wedding',
+        givingType: 'zakat_harta',
+        onBehalf: 'other',
+        onBehalfName: 'Ahmad',
+        note: 'for school',
+        date: '2026-11-01',
+      }),
+    ).donation;
+    const draft = draftFromDonation(original, single);
+    expect(draft).toMatchObject({
+      where: 'home',
+      countryCode: null,
+      currency: null,
+      amountText: '12.50',
+      recipientName: 'Aisha',
+      line: 'maternal',
+      date: '2026-11-01',
+    });
+    expect(accepted(draft).donation).toEqual(original);
+  });
+
+  it('fills empty text for the fields a donation leaves out', () => {
+    const original = accepted(valid()).donation;
+    expect(draftFromDonation(original, single)).toMatchObject({
+      recipientName: '',
+      occasionOther: '',
+      onBehalfName: '',
+      note: '',
+    });
+  });
+
+  it('shows a mosque gift with its name and an "other" occasion with its text', () => {
+    const original = accepted(
+      valid({
+        category: 'mosque',
+        relationship: null,
+        recipientName: 'Masjid Sultan',
+        occasion: 'other',
+        occasionOther: 'Flood relief',
+      }),
+    ).donation;
+    const draft = draftFromDonation(original, single);
+    expect(draft).toMatchObject({ category: 'mosque', occasionOther: 'Flood relief' });
+    expect(accepted(draft).donation).toEqual(original);
+  });
+
+  it('shows an overseas gift as overseas, with its own country and currency', () => {
+    const original = accepted(
+      valid({ where: 'overseas', countryCode: 'SA', currency: 'SAR', amountText: '50' }),
+    ).donation;
+    const draft = draftFromDonation(original, single);
+    expect(draft).toMatchObject({
+      where: 'overseas',
+      countryCode: 'SA',
+      currency: 'SAR',
+      amountText: '50',
+    });
+    expect(accepted(draft).donation).toEqual(original);
+  });
+
+  it('shows an old home gift as overseas after the home country changes', () => {
+    const original = accepted(valid({ amountText: '10' })).donation;
+    const afterMove: FormContext = {
+      ...single,
+      home: { homeCountry: 'MY', homeCurrency: 'MYR' },
+    };
+    const draft = draftFromDonation(original, afterMove);
+    expect(draft).toMatchObject({ where: 'overseas', countryCode: 'SG', currency: 'SGD' });
+    expect(accepted(draft, afterMove).donation).toEqual(original);
+  });
+
+  it('keeps the home country but not the currency when only the currency changed', () => {
+    const original = accepted(valid({ amountText: '10' })).donation;
+    const draft = draftFromDonation(original, {
+      ...single,
+      home: { homeCountry: 'SG', homeCurrency: 'USD' },
+    });
+    expect(draft).toMatchObject({ where: 'overseas', countryCode: 'SG', currency: 'SGD' });
   });
 });
