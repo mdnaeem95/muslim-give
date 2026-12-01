@@ -1,13 +1,21 @@
 import {
+  backfillMonths,
   checkDraft,
+  checkMonthly,
+  firstDueDate,
+  monthKeyOf,
+  type CivilDate,
   type DonationDraft,
   type FormContext,
   type FormErrors,
   type Instant,
+  type MonthKey,
+  type MonthlyDraft,
 } from '@muslim-give/domain';
 import { createDonation, updateDonation } from './donations.js';
 import { nextHlc } from './device.js';
 import type { SqlExecutor } from './executor.js';
+import { createRule, generateDue } from './recurring.js';
 
 export interface SaveDonationInput {
   readonly draft: DonationDraft;
@@ -114,6 +122,85 @@ export function editDonation(db: SqlExecutor, input: EditDonationInput): EditOut
       id: input.id,
       amountMinor: donation.amountMinor,
       currency: donation.currency,
+    };
+  });
+}
+
+export interface SaveMonthlyInput {
+  readonly draft: DonationDraft;
+  readonly monthly: MonthlyDraft;
+  readonly context: FormContext;
+  /** The new rule's ID, made by the caller from a secure random source. */
+  readonly id: string;
+  readonly now: Instant;
+  readonly wallMillis: number;
+  readonly amountConfirmed: boolean;
+  /** The answer to the back-fill question (R-REC-05), or null when it has not been asked. */
+  readonly backfill: boolean | null;
+}
+
+export type SaveMonthlyOutcome =
+  | {
+      readonly status: 'saved';
+      readonly id: string;
+      /** Automatic months added to the log, counting the earlier ones back-filled. */
+      readonly logged: number;
+      /** Confirm-mode months waiting for the person. */
+      readonly pending: number;
+      /** When nothing was due yet, the date of the first entry. */
+      readonly firstDate: CivilDate;
+    }
+  | { readonly status: 'invalid'; readonly errors: FormErrors }
+  | {
+      readonly status: 'confirm_amount';
+      readonly amountMinor: number;
+      readonly currency: string;
+    }
+  | {
+      /** R-REC-05: earlier months are due, so ask whether to add them. Nothing was written. */
+      readonly status: 'ask_backfill';
+      readonly startMonth: MonthKey;
+      readonly months: number;
+    }
+  | { readonly status: 'failed'; readonly code: string };
+
+/**
+ * The Log form's "Save monthly donation" (R-REC-01, R-REC-05): checks the form, asks for a very
+ * large amount to be confirmed and the back-fill question to be answered, then writes the rule and
+ * adds the months that are already due, all in one transaction. A failure after the rule is
+ * written throws, so the whole save is undone.
+ */
+export function saveMonthly(db: SqlExecutor, input: SaveMonthlyInput): SaveMonthlyOutcome {
+  const checked = checkMonthly(input.draft, input.monthly, input.context);
+  if (!checked.ok) return { status: 'invalid', errors: checked.error };
+  const { rule } = checked.value;
+  if (checked.value.confirmAmount && !input.amountConfirmed) {
+    return { status: 'confirm_amount', amountMinor: rule.amountMinor, currency: rule.currency };
+  }
+  const { today } = input.context;
+  const earlier = backfillMonths(rule.startMonth, today).length;
+  if (earlier > 0 && input.backfill === null) {
+    return { status: 'ask_backfill', startMonth: rule.startMonth, months: earlier };
+  }
+  return db.transaction((): SaveMonthlyOutcome => {
+    const hlc = nextHlc(db, input.wallMillis);
+    if (!hlc.ok) return { status: 'failed', code: hlc.error.code };
+    createRule(db, {
+      id: input.id,
+      now: input.now,
+      hlc: hlc.value,
+      rule,
+      resumeFromMonth: input.backfill === false ? monthKeyOf(today) : null,
+      backfillDecided: earlier > 0,
+    });
+    const generated = generateDue(db, today, input.now, input.wallMillis);
+    if (!generated.ok) throw new Error(generated.error.code);
+    return {
+      status: 'saved',
+      id: input.id,
+      logged: generated.value.logged,
+      pending: generated.value.pending,
+      firstDate: firstDueDate(rule.dayOfMonth, today),
     };
   });
 }

@@ -13,6 +13,8 @@ import {
   findCountry,
   FIELD_LIMITS,
   isMarried,
+  shiftDay,
+  shiftStartMonth,
   parseCivilDate,
   relationshipLabel,
   relationshipUsesLine,
@@ -21,9 +23,10 @@ import {
   type DonationDraft,
   type FormErrors,
   type FormField,
+  type MonthlyDraft,
 } from '@muslim-give/domain';
 import type { StoredProfile } from '@muslim-give/local-db';
-import { Pressable, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import { t } from '../i18n';
 import { formatCivilDate } from '../lib/format';
 import {
@@ -35,6 +38,7 @@ import {
   relationshipText,
   shiftDate,
 } from '../lib/log-view';
+import { dayText, monthYearText } from '../lib/monthly-view';
 import { AppText } from '../ui/AppText';
 import { Card } from '../ui/Card';
 import { ChipGroup } from '../ui/Chip';
@@ -43,6 +47,7 @@ import { CountryPicker } from '../ui/CountryPicker';
 import { CurrencyPicker } from '../ui/CurrencyPicker';
 import { MoneyInput } from '../ui/MoneyInput';
 import { Segmented } from '../ui/Segmented';
+import { Stepper } from '../ui/Stepper';
 import { TextField } from '../ui/TextField';
 import { touchTarget } from '../ui/touch';
 import { useTheme } from '../ui/theme';
@@ -59,6 +64,7 @@ export function DonationForm({
   today,
   amountHint,
   submitLabel,
+  monthly,
   onChange,
   onSubmit,
 }: {
@@ -69,6 +75,12 @@ export function DonationForm({
   /** The live budget line under the amount (R-LOG-02), or null for none. */
   readonly amountHint: string | null;
   readonly submitLabel: string;
+  /** "Repeats every month" (R-REC-01); only the Log screen offers it. */
+  readonly monthly?: {
+    readonly value: MonthlyDraft;
+    readonly onToggle: (on: boolean) => void;
+    readonly onChange: (next: MonthlyDraft) => void;
+  };
   readonly onChange: (next: DonationDraft) => void;
   readonly onSubmit: () => void;
 }): React.JSX.Element {
@@ -95,6 +107,7 @@ export function DonationForm({
     const code = errors[field];
     return code === undefined ? undefined : t(errorKey(code));
   };
+  const repeats = monthly?.value.on === true;
   const dateText = ((): string => {
     const parsed = parseCivilDate(draft.date);
     return parsed.ok ? formatCivilDate(parsed.value) : draft.date;
@@ -301,48 +314,123 @@ export function DonationForm({
             }}
           />
         ) : null}
-        <View style={{ gap: space.xxs }}>
-          <AppText variant="caption" color="textSecondary" weight="semibold">
-            {t('log.date.label')}
-          </AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('log.date.previous')}
-              onPress={() => {
-                onChange({ ...draft, date: shiftDate(draft.date, -1, today) });
-              }}
-              style={{ minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center' }}
-            >
-              <AppText weight="bold" color="primaryText" center>
-                {'‹'}
-              </AppText>
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <AppText weight="semibold" center>
-                {dateText}
-              </AppText>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('log.date.next')}
-              accessibilityState={{ disabled: draft.date >= today }}
-              onPress={() => {
-                onChange({ ...draft, date: shiftDate(draft.date, 1, today) });
-              }}
-              style={{ minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center' }}
-            >
-              <AppText weight="bold" color="primaryText" center>
-                {'›'}
-              </AppText>
-            </Pressable>
-          </View>
-          {message('date') === undefined ? null : (
-            <AppText variant="caption" color="dangerText">
-              {message('date')}
+        {repeats ? null : (
+          <View style={{ gap: space.xxs }}>
+            <AppText variant="caption" color="textSecondary" weight="semibold">
+              {t('log.date.label')}
             </AppText>
-          )}
-        </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('log.date.previous')}
+                onPress={() => {
+                  onChange({ ...draft, date: shiftDate(draft.date, -1, today) });
+                }}
+                style={{ minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center' }}
+              >
+                <AppText weight="bold" color="primaryText" center>
+                  {'‹'}
+                </AppText>
+              </Pressable>
+              <View style={{ flex: 1 }}>
+                <AppText weight="semibold" center>
+                  {dateText}
+                </AppText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('log.date.next')}
+                accessibilityState={{ disabled: draft.date >= today }}
+                onPress={() => {
+                  onChange({ ...draft, date: shiftDate(draft.date, 1, today) });
+                }}
+                style={{ minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center' }}
+              >
+                <AppText weight="bold" color="primaryText" center>
+                  {'›'}
+                </AppText>
+              </Pressable>
+            </View>
+            {message('date') === undefined ? null : (
+              <AppText variant="caption" color="dangerText">
+                {message('date')}
+              </AppText>
+            )}
+          </View>
+        )}
+        {monthly === undefined ? null : (
+          <>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: space.sm,
+                minHeight: touchTarget,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText weight="semibold">{t('monthly.toggle')}</AppText>
+              </View>
+              <Switch
+                accessibilityLabel={t('monthly.toggle')}
+                value={monthly.value.on}
+                trackColor={{ true: colors.primary }}
+                onValueChange={monthly.onToggle}
+              />
+            </View>
+            {monthly.value.on ? (
+              <>
+                <Stepper
+                  label={t('monthly.day.label')}
+                  valueText={dayText(monthly.value.day, t)}
+                  previousLabel={t('monthly.day.previous')}
+                  nextLabel={t('monthly.day.next')}
+                  previousDisabled={monthly.value.day <= 1}
+                  nextDisabled={monthly.value.day >= 31}
+                  onPrevious={() => {
+                    monthly.onChange({ ...monthly.value, day: shiftDay(monthly.value.day, -1) });
+                  }}
+                  onNext={() => {
+                    monthly.onChange({ ...monthly.value, day: shiftDay(monthly.value.day, 1) });
+                  }}
+                />
+                <Stepper
+                  label={t('monthly.start.label')}
+                  valueText={monthYearText(monthly.value.startMonth, t)}
+                  previousLabel={t('monthly.start.previous')}
+                  nextLabel={t('monthly.start.next')}
+                  previousDisabled={false}
+                  nextDisabled={monthly.value.startMonth >= today.slice(0, 7)}
+                  error={message('startMonth')}
+                  onPrevious={() => {
+                    monthly.onChange({
+                      ...monthly.value,
+                      startMonth: shiftStartMonth(monthly.value.startMonth, -1, today),
+                    });
+                  }}
+                  onNext={() => {
+                    monthly.onChange({
+                      ...monthly.value,
+                      startMonth: shiftStartMonth(monthly.value.startMonth, 1, today),
+                    });
+                  }}
+                />
+                <Segmented
+                  accessibilityLabel={t('monthly.mode.label')}
+                  value={monthly.value.mode}
+                  options={[
+                    { value: 'auto', label: t('monthly.mode.auto') },
+                    { value: 'confirm', label: t('monthly.mode.confirm') },
+                  ]}
+                  onChange={(mode) => {
+                    monthly.onChange({ ...monthly.value, mode });
+                  }}
+                />
+              </>
+            ) : null}
+          </>
+        )}
         <TextField
           label={t('log.note.label')}
           value={draft.note}

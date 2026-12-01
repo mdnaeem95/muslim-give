@@ -11,9 +11,9 @@ import {
   type MonthKey,
   type NewDonation,
   type OccurrenceToCreate,
-  type RecurringMode,
   type RecurringRule,
   type RecurringStatus,
+  type RuleFields,
   type Result,
 } from '@muslim-give/domain';
 import { nextHlc } from './device.js';
@@ -24,12 +24,7 @@ import { recordChange } from './outbox.js';
 import { columnOf } from './payload.js';
 import { choice, nullableText, text, whole } from './row.js';
 
-/** What a monthly rule gives (R-REC-01): the recipient and gift fields, and when it repeats. */
-export interface RuleFields extends Omit<NewDonation, 'date' | 'source'> {
-  readonly dayOfMonth: number;
-  readonly startMonth: MonthKey;
-  readonly mode: RecurringMode;
-}
+export type { RuleFields };
 
 export interface StoredRule extends RuleFields {
   readonly id: string;
