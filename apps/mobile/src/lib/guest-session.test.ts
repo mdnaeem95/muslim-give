@@ -43,6 +43,8 @@ function harness(options: {
       if (remainingFailures > 0) {
         remainingFailures -= 1;
         const reason: unknown = options.failWith ?? { code: 'auth/network-request-failed' };
+        // Firebase and other callers can reject with things that are not Errors; the tests cover that.
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
         return Promise.reject(reason);
       }
       user = 'uid-new';
