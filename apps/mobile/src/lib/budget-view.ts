@@ -65,7 +65,9 @@ export function amountFieldText(amountMinor: number, currency: string): string {
   const unit = 10 ** exponent;
   const fraction = amountMinor % unit;
   const whole = (amountMinor - fraction) / unit;
-  return fraction === 0 ? String(whole) : `${whole}.${String(fraction).padStart(exponent, '0')}`;
+  return fraction === 0
+    ? String(whole)
+    : `${String(whole)}.${String(fraction).padStart(exponent, '0')}`;
 }
 
 /** The typed budget in minor units: empty means 0 (no budget); null when it is not an amount. */
