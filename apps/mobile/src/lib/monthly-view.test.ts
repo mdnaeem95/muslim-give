@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CivilDate, MonthKey } from '@muslim-give/domain';
-import type { StoredDonation } from '@muslim-give/local-db';
+import type { StoredDonation, StoredRule } from '@muslim-give/local-db';
 import {
+  amountChangedMessage,
   backfillQuestion,
+  committedLine,
   confirmQuestion,
   confirmSpoken,
   dayText,
   monthYearText,
+  monthlyTotalText,
+  parseRuleAmount,
+  ruleRows,
   monthlyAddedMessage,
   setupMessage,
 } from './monthly-view';
@@ -131,5 +136,127 @@ describe('R-REC-06 the confirm question', () => {
     expect(confirmSpoken(gift(), tell)).toBe(
       'Did your 50.00 Singapore dollars to Masjid Sultan go out on 15 Jan 2027?',
     );
+  });
+});
+
+const rule = (over: Partial<StoredRule> = {}): StoredRule => ({
+  id: 'r1',
+  amountMinor: 5000,
+  currency: 'SGD',
+  countryCode: 'SG',
+  category: 'mosque',
+  recipientName: 'Masjid Sultan',
+  relationship: null,
+  relationshipSide: null,
+  relationshipLine: null,
+  occasion: 'none',
+  occasionOther: null,
+  givingType: 'sadaqah',
+  onBehalf: 'self',
+  onBehalfName: null,
+  note: null,
+  dayOfMonth: 15,
+  startMonth: month('2027-01'),
+  mode: 'auto',
+  status: 'active',
+  resumeFromMonth: null,
+  backfillDecided: false,
+  ...over,
+});
+const today = date('2027-03-20');
+
+describe('R-REC-10 the Monthly giving card', () => {
+  it('shows each rule with its amount, day and mode', () => {
+    expect(ruleRows([rule()], today, tell)).toEqual([
+      {
+        id: 'r1',
+        title: 'Masjid Sultan',
+        detail: 'S$50.00 · Day 15 · Automatically',
+        detailSpoken: '50.00 Singapore dollars · Day 15 · Automatically',
+        status: 'active',
+        amountMinor: 5000,
+        currency: 'SGD',
+      },
+    ]);
+  });
+
+  it('says when a rule is paused, names a person by relationship, and hides stopped rules', () => {
+    const rows = ruleRows(
+      [
+        rule({ status: 'paused', mode: 'confirm', dayOfMonth: 31 }),
+        rule({
+          id: 'r2',
+          category: 'individual',
+          recipientName: null,
+          relationship: 'friends',
+        }),
+        rule({ id: 'r3', status: 'stopped' }),
+      ],
+      today,
+      tell,
+    );
+    expect(rows.map((row) => row.detail)).toEqual([
+      'S$50.00 · Day 31 or last day · Ask me each month · Paused',
+      'S$50.00 · Day 15 · Automatically',
+    ]);
+    expect(rows[1]?.title).toBe('Friends');
+  });
+
+  it('totals active rules, home currency first and other currencies after', () => {
+    const rules = [
+      rule({ amountMinor: 5000 }),
+      rule({ id: 'r2', amountMinor: 2000, currency: 'MYR' }),
+      rule({ id: 'r3', amountMinor: 10000 }),
+      rule({ id: 'r4', amountMinor: 99900, status: 'paused' }),
+    ];
+    expect(monthlyTotalText(rules, 'SGD', tell)).toBe('Every month: S$150.00 + RM20.00');
+    expect(monthlyTotalText(rules, 'MYR', tell)).toBe('Every month: RM20.00 + S$150.00');
+  });
+
+  it('shows no total when nothing is active', () => {
+    expect(monthlyTotalText([rule({ status: 'paused' })], 'SGD', tell)).toBeNull();
+    expect(monthlyTotalText([], 'SGD', tell)).toBeNull();
+  });
+});
+
+describe('R-BUD-04 monthly giving already committed', () => {
+  it('says how much of the budget it takes, counting active home-currency rules only', () => {
+    const rules = [
+      rule({ amountMinor: 5000 }),
+      rule({ id: 'r2', amountMinor: 2500 }),
+      rule({ id: 'r3', amountMinor: 9000, currency: 'MYR' }),
+      rule({ id: 'r4', amountMinor: 9000, status: 'paused' }),
+    ];
+    expect(committedLine(rules, 30000, 'SGD', tell)).toBe(
+      'S$75.00 a month is already set as monthly giving (25% of your budget).',
+    );
+  });
+
+  it('still says the amount when there is no budget', () => {
+    expect(committedLine([rule()], 0, 'SGD', tell)).toBe(
+      'S$50.00 a month is already set as monthly giving.',
+    );
+  });
+
+  it('says nothing when no home-currency rule is active', () => {
+    expect(committedLine([], 30000, 'SGD', tell)).toBeNull();
+    expect(committedLine([rule({ currency: 'MYR' })], 30000, 'SGD', tell)).toBeNull();
+  });
+});
+
+describe('R-REC-09 changing the amount', () => {
+  it('reads a positive amount in the rule’s currency', () => {
+    expect(parseRuleAmount('80', 'SGD')).toBe(8000);
+    expect(parseRuleAmount('12.5', 'SGD')).toBe(1250);
+  });
+
+  it('refuses nothing, zero and nonsense', () => {
+    expect(parseRuleAmount('', 'SGD')).toBeNull();
+    expect(parseRuleAmount('0', 'SGD')).toBeNull();
+    expect(parseRuleAmount('abc', 'SGD')).toBeNull();
+  });
+
+  it('says the new amount applies from next time', () => {
+    expect(amountChangedMessage(8000, 'SGD', tell)).toBe('Now S$80.00 a month from next time');
   });
 });

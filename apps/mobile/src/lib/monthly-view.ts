@@ -1,5 +1,11 @@
-import type { CivilDate, MonthKey } from '@muslim-give/domain';
-import type { StoredDonation } from '@muslim-give/local-db';
+import {
+  activeRules,
+  monthlyGivingTotals,
+  parseMajor,
+  type CivilDate,
+  type MonthKey,
+} from '@muslim-give/domain';
+import type { StoredDonation, StoredRule } from '@muslim-give/local-db';
 import { monthNameKey, type Tell } from './dashboard-view';
 import { formatCivilDate } from './format';
 import { describeDonation, type CopyKey } from './log-view';
@@ -69,3 +75,82 @@ export function confirmSpoken(donation: StoredDonation, tell: Tell): string {
     date: formatCivilDate(donation.date),
   });
 }
+
+/** One monthly rule as the Monthly giving card shows it (R-REC-10). */
+export interface RuleRow {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly detailSpoken: string;
+  readonly status: StoredRule['status'];
+  readonly amountMinor: number;
+  readonly currency: string;
+}
+
+export function ruleRows(rules: readonly StoredRule[], today: CivilDate, tell: Tell): RuleRow[] {
+  return rules
+    .filter((rule) => rule.status !== 'stopped')
+    .map((rule) => {
+      const title = describeDonation({ ...rule, date: today, source: 'recurring' }, tell).title;
+      const parts = (amount: string): string => {
+        const base = tell('monthly.list.detail', {
+          amount,
+          day: dayText(rule.dayOfMonth, tell),
+          mode: tell(rule.mode === 'auto' ? 'monthly.mode.auto' : 'monthly.mode.confirm'),
+        });
+        return rule.status === 'paused' ? `${base} · ${tell('monthly.list.paused')}` : base;
+      };
+      return {
+        id: rule.id,
+        title,
+        detail: parts(formatMinor(rule.amountMinor, rule.currency)),
+        detailSpoken: parts(spokenMinor(rule.amountMinor, rule.currency)),
+        status: rule.status,
+        amountMinor: rule.amountMinor,
+        currency: rule.currency,
+      };
+    });
+}
+
+/** R-REC-10: "Every month: S$150.00 + MYR 20.00", home currency first; null with no active rule. */
+export function monthlyTotalText(
+  rules: readonly StoredRule[],
+  homeCurrency: string,
+  tell: Tell,
+): string | null {
+  const totals = monthlyGivingTotals(rules);
+  if (totals.length === 0) return null;
+  const ordered = [
+    ...totals.filter((total) => total.currency === homeCurrency),
+    ...totals.filter((total) => total.currency !== homeCurrency),
+  ];
+  return tell('monthly.list.total', {
+    amounts: ordered.map((total) => formatMinor(total.amountMinor, total.currency)).join(' + '),
+  });
+}
+
+/** R-BUD-04: how much of the budget active home-currency rules already commit; null when none. */
+export function committedLine(
+  rules: readonly StoredRule[],
+  budgetMinor: number,
+  homeCurrency: string,
+  tell: Tell,
+): string | null {
+  const committed = activeRules(rules)
+    .filter((rule) => rule.currency === homeCurrency)
+    .reduce((sum, rule) => sum + rule.amountMinor, 0);
+  if (committed === 0) return null;
+  const amount = formatMinor(committed, homeCurrency);
+  if (budgetMinor <= 0) return tell('budget.committed.nobudget', { amount });
+  return tell('budget.committed', { amount, pct: Math.round((committed * 100) / budgetMinor) });
+}
+
+/** The new monthly amount typed on the card: positive, in the rule's currency, or null. */
+export function parseRuleAmount(text: string, currency: string): number | null {
+  const parsed = parseMajor(text, currency);
+  return parsed.ok ? parsed.value.amountMinor : null;
+}
+
+/** R-REC-09: "Now S$80.00 a month from next time". */
+export const amountChangedMessage = (amountMinor: number, currency: string, tell: Tell): string =>
+  tell('monthly.amount.toast', { amount: formatMinor(amountMinor, currency) });

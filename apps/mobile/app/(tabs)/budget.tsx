@@ -2,10 +2,12 @@ import { DEFAULT_SHARE_STEPS, MAX_SHARE_STEPS } from '@muslim-give/domain';
 import {
   allDonations,
   readBudget,
+  readRules,
   saveBudget,
   type StoredBudget,
   type StoredDonation,
   type StoredProfile,
+  type StoredRule,
 } from '@muslim-give/local-db';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -13,6 +15,7 @@ import { Pressable, View } from 'react-native';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
+import { MonthlyGivingCard } from '../../src/forms/MonthlyGivingCard';
 import { t } from '../../src/i18n';
 import {
   SHARE_PRESET_STEPS,
@@ -26,6 +29,7 @@ import {
 } from '../../src/lib/budget-view';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
+import { committedLine } from '../../src/lib/monthly-view';
 import { logger } from '../../src/observability/logger';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import { AppText } from '../../src/ui/AppText';
@@ -66,6 +70,7 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
   const currency = profile.homeCurrency;
   const [donations, setDonations] = useState<readonly StoredDonation[]>(() => allDonations(db));
   const [budget, setBudget] = useState(() => readBudget(db));
+  const [rules, setRules] = useState<readonly StoredRule[]>(() => readRules(db));
   const [text, setText] = useState(() => startingText(budget, currency));
   const [error, setError] = useState<string | undefined>(undefined);
   // The income lives here and nowhere else (R-BUD-05): never saved, never logged.
@@ -76,6 +81,7 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
   useFocusEffect(
     useCallback(() => {
       setDonations(allDonations(db));
+      setRules(readRules(db));
       return () => {
         setIncome('');
         setShareSteps(DEFAULT_SHARE_STEPS);
@@ -93,6 +99,7 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
     [donations, budget, profile.homeCountryCode, currency, today],
   );
   const suggestion = suggestedBudget(income, shareSteps, currency);
+  const committed = committedLine(rules, view.budgetMinor, currency, t);
 
   const save = (): void => {
     const amount = parseBudgetText(text, currency);
@@ -155,7 +162,17 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
           redPercent={view.status.meterRedPercent}
         />
         <AppText>{budgetMessage(view, currency, t)}</AppText>
+        {committed === null ? null : <AppText muted>{committed}</AppText>}
       </Card>
+
+      <MonthlyGivingCard
+        rules={rules}
+        homeCurrency={currency}
+        onChanged={() => {
+          setRules(readRules(db));
+          setDonations(allDonations(db));
+        }}
+      />
 
       <Card>
         <AppText variant="heading">{t('budget.set.title')}</AppText>

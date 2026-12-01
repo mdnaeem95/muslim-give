@@ -292,6 +292,8 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
                 key={donation.id}
                 title={line.title}
                 subtitle={line.subtitle}
+                tag={donation.source === 'recurring' ? t('monthly.tag') : undefined}
+                tagSpoken={donation.source === 'recurring' ? t('monthly.tag.spoken') : undefined}
                 trailing={formatMinor(donation.amountMinor, donation.currency)}
                 trailingSpoken={spokenMinor(donation.amountMinor, donation.currency)}
                 onPress={() => {
