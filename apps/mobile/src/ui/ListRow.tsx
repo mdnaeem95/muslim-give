@@ -2,6 +2,7 @@ import { ruleWidth } from '@muslim-give/ui-tokens';
 import { Pressable, View } from 'react-native';
 import { joinLabel } from '../lib/labels';
 import { AppText } from './AppText';
+import { Tag } from './Tag';
 import { touchTarget } from './touch';
 import { useTheme } from './theme';
 
@@ -13,6 +14,8 @@ import { useTheme } from './theme';
 export function ListRow({
   title,
   subtitle,
+  tag,
+  tagSpoken,
   trailing,
   trailingSpoken,
   onPress,
@@ -20,6 +23,10 @@ export function ListRow({
 }: {
   readonly title: string;
   readonly subtitle?: string | undefined;
+  /** A small label under the subtitle, such as "🔁 Monthly" (R-REC-11). */
+  readonly tag?: string | undefined;
+  /** What a screen reader says for `tag`; the tag itself when omitted. */
+  readonly tagSpoken?: string | undefined;
   readonly trailing?: string | undefined;
   /** What a screen reader says for `trailing`, e.g. "50 Singapore dollars" for "S$50". */
   readonly trailingSpoken?: string | undefined;
@@ -37,6 +44,7 @@ export function ListRow({
             {subtitle}
           </AppText>
         )}
+        {tag === undefined ? null : <Tag tone="green">{tag}</Tag>}
       </View>
       {trailing === undefined ? null : (
         <View style={{ flexShrink: 0 }}>
@@ -53,7 +61,7 @@ export function ListRow({
     borderBottomWidth: divider ? ruleWidth : 0,
     borderBottomColor: colors.line,
   } as const;
-  const label = joinLabel([title, subtitle, trailingSpoken ?? trailing]);
+  const label = joinLabel([title, subtitle, tagSpoken ?? tag, trailingSpoken ?? trailing]);
   if (onPress === undefined) {
     return (
       <View accessible accessibilityLabel={label} style={frame}>

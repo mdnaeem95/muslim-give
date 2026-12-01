@@ -1,17 +1,8 @@
 import type { Hlc, Instant, MonthKey, OccurrenceToCreate } from '@muslim-give/domain';
 import type { SqlExecutor, SqlValue } from './executor.js';
 import { recordChange } from './outbox.js';
-import { payloadFields } from './payload.js';
+import { payloadFields, uploadPayload } from './payload.js';
 import { nullableText, text } from './row.js';
-
-/** The upload payload of an occurrence row: camelCase fields plus `_hlc` and `_deleted` (spec 7.2). */
-function payload(
-  fields: Record<string, SqlValue>,
-  hlc: Hlc,
-  deleted: boolean,
-): Record<string, unknown> {
-  return { ...fields, _hlc: hlc, _deleted: deleted };
-}
 
 /**
  * Saves an occurrence the generator made (R-REC-03) and queues it for upload, in the caller's
@@ -42,7 +33,7 @@ export function insertOccurrence(
       recordId: occurrence.id,
       op: 'upsert',
       hlc,
-      payload: payload(fields, hlc, false),
+      payload: uploadPayload(fields, hlc, false),
     },
     () => {
       db.run(
@@ -88,7 +79,11 @@ export function settleOccurrence(
       recordId: id,
       op: 'upsert',
       hlc,
-      payload: payload({ ...payloadFields(row), updatedAt: now, status, donationId }, hlc, false),
+      payload: uploadPayload(
+        { ...payloadFields(row), updatedAt: now, status, donationId },
+        hlc,
+        false,
+      ),
     },
     () => {
       db.run(

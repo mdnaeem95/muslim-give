@@ -1,3 +1,4 @@
+import type { Hlc } from '@muslim-give/domain';
 import type { SqlValue } from './executor.js';
 
 /** `created_at` becomes `createdAt`: the camelCase name of a SQLite column. */
@@ -15,4 +16,13 @@ export function payloadFields(raw: Record<string, SqlValue>): Record<string, Sql
     if (column !== 'hlc' && column !== 'deleted') fields[fieldOf(column)] = value;
   }
   return fields;
+}
+
+/** The upload payload of a row: its fields plus `_hlc` and `_deleted` (spec 7.2). */
+export function uploadPayload(
+  fields: Record<string, SqlValue>,
+  hlc: Hlc,
+  deleted: boolean,
+): Record<string, unknown> {
+  return { ...fields, _hlc: hlc, _deleted: deleted };
 }
