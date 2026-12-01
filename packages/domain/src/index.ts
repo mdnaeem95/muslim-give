@@ -23,3 +23,4 @@ export * from './countries/countries.js';
 export * from './countries/currencies.js';
 export * from './donation-form.js';
 export * from './profile-form.js';
+export * from './dashboard.js';

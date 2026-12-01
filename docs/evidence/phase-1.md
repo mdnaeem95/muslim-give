@@ -60,3 +60,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: Islamic date adjustment, reminders, account and data cards of Profile (later phases); the one-line privacy notice in the Welcome flow (it needs the privacy policy link, which does not exist yet); Android back button on the Welcome card does not mark it seen, so it shows again on the next cold start
 - Assumptions to confirm: Welcome shows after the Dashboard renders (the Dashboard tab runs the check); a home country change sets that country's currency, which can then be changed on its own
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #43: Dashboard
+
+- Requirement or rule IDs: spec 10.3 (greeting, totals, overseas tiles, month chart, breakdowns, History), R-TOT-01 to R-TOT-04, spec 6.6 (spoken amounts, "View as list"), spec 3.2 (totals for 5,000 entries within 100 ms)
+- CI run: PR #43 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: domain `dashboard.test.ts` 18; `local-db` `donations.test.ts` 15 (2 new for `allDonations`); app `dashboard-view.test.ts` 13; all run in the sandbox with a Node test-runner stand-in for Jest; Node coverage shows 100% for `dashboard.ts`, `donations.ts` and `dashboard-view.ts`
+- What the tests prove: year totals and breakdowns count home-currency gifts only and other currencies get their own tile, never converted; Eid gifts are in the year total; the count covers every currency; "none" occasions are left out of the occasion breakdown; recipients are grouped ignoring case and accents; every breakdown shows at most 6 rows, biggest first; the twelve month columns start at January; the current month is marked only in the current year; the year label names the currency only when other currencies are in the year; History is newest first and filtered by who it was given to; every month name and Dashboard string has copy
+- Performance: building the whole Dashboard for 5,000 entries took about 3 ms in the sandbox (a laptop-class machine, not a phone). The 100 ms budget on a low-end Android phone is not proved
+- Manual or device checks: simulator steps are in the PR description; no iPhone check needed
+- Not verified, and why: ESLint with typescript-eslint cannot run in the sandbox; the screen was type-checked only against stand-ins for React Native, so layout, the charts' look at large text sizes and the reload when switching tabs are unproved; Jest branch counts were not run, only Node's
+- Not built, and why: special-day and Friday cards, dates to remember, monthly-giving confirmations, the account bar, the budget "This month" card (no budget exists yet) and "See all" for History (no History screen yet)
+- Assumptions to confirm: the Dashboard shows an empty message and no charts until the first entry is saved; the History list shows the latest 10 entries; the overseas tiles show the year chosen at the top; year chips appear for the current year and every year with entries
+- Spec or docs updated: `docs/evidence/phase-1.md`
