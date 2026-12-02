@@ -117,8 +117,7 @@ export interface AccountPort {
 }
 
 export type LinkResult =
-  | { readonly status: 'linked' }
-  | { readonly status: 'failed'; readonly failure: LinkFailure };
+  { readonly status: 'linked' } | { readonly status: 'failed'; readonly failure: LinkFailure };
 
 /** The error code of a failed call, or `auth.unknown` (never the message: spec 13). */
 export function codeOf(error: unknown): string {
