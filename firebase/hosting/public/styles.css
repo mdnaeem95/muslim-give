@@ -1,0 +1,51 @@
+:root {
+  --ivory: #f7f3ea;
+  --ink: #1b2b25;
+  --muted: #55645d;
+  --emerald: #0e6b47;
+  --line: #e4ddcc;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--ivory);
+  color: var(--ink);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.6;
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2rem;
+  margin: 0 0 1rem;
+}
+p {
+  color: var(--muted);
+}
+a {
+  color: var(--emerald);
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+}
+nav {
+  margin-top: 2rem;
+}
+nav a {
+  margin-right: 1rem;
+}
