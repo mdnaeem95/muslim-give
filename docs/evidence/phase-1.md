@@ -316,3 +316,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the budget alerts, the SGD billing account and the Blaze plans are the author's statement; I cannot open the Google Cloud or Firebase consoles
 - Not built, and why: nothing; Firebase Hosting for D-24 waits for its own PR
 - Spec or docs updated: `docs/technical-spec.md` (22.3, 22.4), `docs/evidence/phase-1.md`
+
+## PR #64: Firebase Hosting for muslimgive.app
+
+- Requirement or rule IDs: D-24, spec 14.4 (privacy and deletion pages for the Play listing), 19.1 (app-link files on the production domain)
+- CI run: PR #64 checks
+- Tests: `firebase/test/hosting.test.ts` (12 cases)
+- What the tests prove: the `hosting` block points at a folder that exists and uses clean URLs; each of the four pages has a language, a title and the stylesheet, loads nothing from another site and has no inline script or style (so the strict content security policy holds); the placeholder pages are kept out of search results; every page gets the security headers; both app-link files are served as JSON
+- Mutation checks: not run
+- Manual or device checks: after merge, deploy to the dev project and open the four pages (steps in `docs/hosting.md`)
+- Not verified, and why: Firebase's own validation of `firebase.json` and the real deploy cannot run in the sandbox (no network, no `firebase-tools`); ESLint cannot run; the tests ran in a Node stand-in runner, not Jest
+- Not built, and why: the privacy policy text (needs professional review), the working deletion page (Phase 2), the two `.well-known` files (need the Apple Team ID and the Play signing fingerprint), a CI deploy job for hosting (production is deployed by CI only, spec 12.1)
+- Assumptions to confirm: `cleanUrls` serves `/privacy` from `privacy/index.html`; the CSP `default-src 'none'` with `style-src 'self'` lets the stylesheet load and blocks everything else
+- Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
