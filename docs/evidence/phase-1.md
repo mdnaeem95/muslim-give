@@ -355,3 +355,12 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: a "remove test entries" button (clear the app's data, or reinstall); the entries sync to the staging Firestore project like real ones
 - Assumptions to confirm: `db.transaction` rolls back when the callback throws, and a transaction inside `nextHlc`'s own transaction is allowed (the Log form already nests them)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #68: Record D-17 (password) and the deferred internal builds
+
+- Requirement or rule IDs: D-17, spec 9.4; Phase 1 gate (internal builds with Isa)
+- CI run: PR #68 checks (documentation only)
+- Tests: none
+- Not verified, and why: decisions as stated by the author; nothing to run
+- Not built, and why: Phase 2 work has not started; it follows in its own PRs
+- Spec or docs updated: `docs/technical-spec.md` (22.4), `docs/evidence/phase-1.md`
