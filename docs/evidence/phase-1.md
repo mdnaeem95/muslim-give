@@ -256,3 +256,17 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: nothing for E-01 (covered by the Phase 1 device checks)
 - Assumptions to confirm: SDK 58's `preventScreenCaptureAsync` blurs the iOS app switcher as its documentation says
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
+
+## PR #59: Security rules evidence and the long convergence run
+
+- Requirement or rule IDs: spec 8.8 (two phones converge: the full 10,000-run property test), 12.3 and 17 (security rules tested against the emulators), Phase 1 gate
+- CI run: PR #59 checks (copy the numbers from the "Test evidence" summary at merge); the `rules` job (`pnpm test:rules`, Firestore and Storage emulators) is a CI job on every PR and passed on `main` at the merge of PR #58 (commit 0555642)
+- Tests: `sync-convergence.test.ts` now reads `CONVERGENCE_RUNS` (default 300, so CI is unchanged); no new test cases
+- What the tests prove: the rules suite (`firebase/test`, 26 groups across all synced collections and the singletons, with the drift test that ties the 0/1 flag list to the rules) passes in CI; the random two-phone test passes at 10,000 seeded runs of 45 steps with clock skew up to 3 days, offline spells and syncs cut short at random points
+- Long run: `CONVERGENCE_RUNS=10000` passed in the sandbox in 3 min 14 s (both tests green); the command for anyone who wants to repeat it is in the test file
+- Mutation checks: not repeated (PR #56 recorded two)
+- Manual or device checks: none
+- Not verified, and why: the rules emulator cannot run in the sandbox (no `firebase-tools`, no network), so the rules result is CI's, not mine; the long run used a Node test-runner stand-in for Jest in the sandbox, so the Jest timeout (set to 100 ms per run) was not exercised
+- Not built, and why: fault injection inside a pull page (a page is one transaction and the kill test covers the points around it)
+- Assumptions to confirm: CI's `rules` job is required to pass before merge, as the Phase 1 gate needs
+- Spec or docs updated: `docs/evidence/phase-1.md`

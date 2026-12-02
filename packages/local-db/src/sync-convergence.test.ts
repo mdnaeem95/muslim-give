@@ -125,11 +125,19 @@ interface Best {
   amount: number;
 }
 
-const RUNS = 300;
+/**
+ * 300 seeded runs keep CI fast. The long version of spec 8.8 (10,000 runs) is
+ * `CONVERGENCE_RUNS=10000 pnpm --filter @muslim-give/local-db test sync-convergence`.
+ */
+const DEFAULT_RUNS = 300;
+const requested = Number(process.env.CONVERGENCE_RUNS);
+const RUNS = Number.isInteger(requested) && requested > 0 ? requested : DEFAULT_RUNS;
+/** Generous per run, so a long run is not cut off by Jest's 5 second default. */
+const TIMEOUT_MS = Math.max(5_000, RUNS * 100);
 const STEPS = 45;
 
 describe('spec 8.8 two phones converge', () => {
-  it(`ends with the same records on both phones, and the newest change of each record kept (${String(RUNS)} seeded runs, clock skew up to 3 days, offline spells, kills mid-sync)`, async () => {
+  const convergence = async (): Promise<void> => {
     for (let seed = 1; seed <= RUNS; seed++) {
       const random = generator(seed);
       const pick = (n: number): number => Math.floor(random() * n);
@@ -233,7 +241,13 @@ describe('spec 8.8 two phones converge', () => {
         expect(p.executor.all('select seq from outbox').length).toBe(0);
       }
     }
-  });
+  };
+
+  it(
+    `ends with the same records on both phones, and the newest change of each record kept (${String(RUNS)} seeded runs, clock skew up to 3 days, offline spells, kills mid-sync)`,
+    convergence,
+    TIMEOUT_MS,
+  );
 });
 
 describe('spec 8.8 monthly giving made on two offline phones is one donation', () => {
