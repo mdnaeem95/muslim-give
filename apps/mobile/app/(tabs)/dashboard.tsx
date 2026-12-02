@@ -1,4 +1,4 @@
-import { CATEGORIES, buildDashboard, toHijri } from '@muslim-give/domain';
+import { CATEGORIES, buildDashboard, showDashboardAccountBar, toHijri } from '@muslim-give/domain';
 import {
   allDonations,
   answerPending,
@@ -11,6 +11,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
@@ -116,6 +117,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
     [donations, budget, profile.homeCountryCode, profile.homeCurrency, today],
   );
   const router = useRouter();
+  const account = useAccount();
   // Rule R-HIJ-06: outside the table there is no Hijri date, never a wrong one.
   const hijri = toHijri(today, 0);
   const greeting = t(greetingKey(profile.name), { name: profile.name });
@@ -158,6 +160,19 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
       <AppText variant="title">{greeting}</AppText>
       <AppText>{formatCivilDate(today)}</AppText>
       {hijri === null ? null : <AppText muted>{formatHijriDate(hijri)}</AppText>}
+
+      {showDashboardAccountBar(donations.length, account.linked) ? (
+        <Card>
+          <AppText>{t('account.bar.text')}</AppText>
+          <Button
+            label={t('account.bar.action')}
+            tone="secondary"
+            onPress={() => {
+              router.push('/modals/create-account');
+            }}
+          />
+        </Card>
+      ) : null}
 
       {pending.map((item) => (
         <Card key={item.occurrenceId}>

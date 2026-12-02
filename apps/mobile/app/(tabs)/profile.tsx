@@ -1,7 +1,8 @@
 import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-give/domain';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
+import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
@@ -28,6 +29,8 @@ export default function ProfileScreen(): React.JSX.Element {
   const toast = useToast();
   const db = useDatabase();
   const today = useToday();
+  const account = useAccount();
+  const router = useRouter();
   const { profile, save } = useProfile();
   const [name, setName] = useState(profile?.name ?? '');
   const [marital, setMarital] = useState<MaritalStatus | null>(profile?.maritalStatus ?? null);
@@ -102,6 +105,22 @@ export default function ProfileScreen(): React.JSX.Element {
                 country: findCountry(profile.homeCountryCode)?.name ?? profile.homeCountryCode,
               })}
             </AppText>
+          </Card>
+          <Card>
+            <AppText variant="heading">{t('account.profile.title')}</AppText>
+            {account.linked ? (
+              <AppText>{t('account.profile.linked', { email: account.email ?? '' })}</AppText>
+            ) : (
+              <>
+                <AppText>{t('account.profile.guest')}</AppText>
+                <Button
+                  label={t('account.profile.create')}
+                  onPress={() => {
+                    router.push('/modals/create-account');
+                  }}
+                />
+              </>
+            )}
           </Card>
         </>
       )}

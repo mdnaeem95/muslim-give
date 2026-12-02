@@ -6,6 +6,7 @@ export * from './migrations.generated.js';
 export * from './donations.js';
 export * from './device.js';
 export * from './profile.js';
+export * from './prompt.js';
 export * from './save.js';
 export * from './budget.js';
 export * from './recurring.js';

@@ -1,4 +1,12 @@
-import { getAuth, signInAnonymously, signOut } from '@react-native-firebase/auth';
+import {
+  EmailAuthProvider,
+  getAuth,
+  linkWithCredential,
+  sendEmailVerification,
+  signInAnonymously,
+  signOut,
+} from '@react-native-firebase/auth';
+import type { AccountPort } from '../lib/account';
 import type { AuthPort } from '../lib/guest-session';
 
 /**
@@ -13,3 +21,28 @@ export const firebaseAuthPort: AuthPort = {
     return credential.user.uid;
   },
 };
+
+/** Linking an email to the guest account (spec 9.3, 9.4): the same user ID, so no record moves. */
+export const firebaseAccountPort: AccountPort = {
+  linkEmail: async (email, password) => {
+    const user = getAuth().currentUser;
+    if (user === null) throw new Error('auth.no_user');
+    await linkWithCredential(user, EmailAuthProvider.credential(email, password));
+  },
+  sendVerification: async () => {
+    const user = getAuth().currentUser;
+    if (user === null) throw new Error('auth.no_user');
+    await sendEmailVerification(user);
+  },
+};
+
+export interface AccountInfo {
+  /** A sign-in method has been linked: the user is no longer an anonymous guest. */
+  readonly linked: boolean;
+  readonly email: string | null;
+}
+
+export function readAccountInfo(): AccountInfo {
+  const user = getAuth().currentUser;
+  return { linked: user !== null && !user.isAnonymous, email: user?.email ?? null };
+}

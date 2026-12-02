@@ -377,3 +377,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: automated startup and scroll benchmarks (spec 16.2 device-farm job) are Phase 5 work
 - Assumptions to confirm: that a 3 GB phone stays within the targets; recheck on a weaker phone if one turns up, or in the Phase 5 device-farm run
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #69: Phase 2, account core: "Create free account" with email and password
+
+- Requirement or rule IDs: spec 9.2 (the prompt), 9.3 (linking, error table), 9.4 (email provider, password rules, D-17); E-02 and E-03 partly (the merge screen is not built)
+- CI run: PR #69 checks
+- Tests: `apps/mobile/src/lib/account.test.ts` (21 cases) and `packages/local-db/src/prompt.test.ts` (9 cases)
+- What the tests prove: email and password checks (8 to 128 characters, no composition rules, common passwords refused in any case, empty or malformed emails refused); every Firebase error code in the 9.3 table maps to the right failure and each has a message; linking trims the email, sends the verification, reports failures by code only, and a failed verification email does not undo the link; the prompt state is stored as a synced singleton (one ask each time, stamped when shown, created time kept, third call stays at two, queued for upload in the same transaction, nothing written when the change clock is missing, corrupt or deleted rows handled); the live donation count skips deleted entries
+- Mutation checks: not run
+- Manual or device checks: yes, on the Pixel and an iPhone, with a staging build (steps in the PR description)
+- Not verified, and why: the real Firebase linking (`linkWithCredential`, `sendEmailVerification`) and `user.isAnonymous` / `user.email` on the real `@react-native-firebase/auth` types cannot be checked in the sandbox (no network, stub types); the screens, the modal, the 1.4 s prompt timing and the Dashboard bar are device checks; ESLint cannot run; the tests ran in a Node stand-in runner (both new files at 100% there), not Jest
+- Not built, and why: the merge screen for an email that already has an account (spec 9.5; for now the user sees "This email already has an account. Signing in to it comes in a later update."), Google and Apple sign-in, sign out, sign in on a new phone, delete and export (later Phase 2 PRs); a unit test for `AccountProvider` and the screens (outside the coverage gate)
+- Assumptions to confirm: `EmailAuthProvider`, `linkWithCredential` and `sendEmailVerification` are exported by `@react-native-firebase/auth` 27 as its documentation shows; `isAnonymous` exists on its `User`; the Firebase email-enumeration protection can make `auth/email-already-in-use` come back as another code, in which case the user sees the generic "Something went wrong" and I need the code from the log
+- Spec or docs updated: `docs/evidence/phase-1.md`

@@ -14,12 +14,15 @@ export function TextField({
   onChangeText,
   maxLength,
   error,
+  kind = 'text',
 }: {
   readonly label: string;
   readonly value: string;
   readonly onChangeText: (value: string) => void;
   readonly maxLength: number;
   readonly error?: string | undefined;
+  /** `email` and `password` set the keyboard, auto-fill and (for a password) hide the text. */
+  readonly kind?: 'text' | 'email' | 'password';
 }): React.JSX.Element {
   const { colors, space, fontFamily, fontSize, maxFontScale } = useTheme();
   return (
@@ -33,6 +36,11 @@ export function TextField({
         maxLength={maxLength}
         accessibilityLabel={label}
         accessibilityHint={error}
+        secureTextEntry={kind === 'password'}
+        keyboardType={kind === 'email' ? 'email-address' : 'default'}
+        autoCapitalize={kind === 'text' ? 'sentences' : 'none'}
+        autoCorrect={kind === 'text'}
+        autoComplete={kind === 'email' ? 'email' : kind === 'password' ? 'new-password' : 'off'}
         maxFontSizeMultiplier={maxFontScale}
         style={{
           minHeight: touchTarget,
