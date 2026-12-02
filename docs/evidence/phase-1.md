@@ -365,3 +365,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: decisions as stated by the author; nothing to run
 - Not built, and why: Phase 2 work has not started; it follows in its own PRs
 - Spec or docs updated: `docs/technical-spec.md` (22.4), `docs/evidence/phase-1.md`
+
+## PR #67: Android speed check on a Pixel 4a (Phase 1 gate)
+
+- Requirement or rule IDs: spec 3.2 and 16 (cold start, History scrolling and Dashboard totals with 5,000 entries), Phase 1 gate
+- CI run: PR #67 checks (documentation only)
+- Tests: none
+- What was measured, by the author on 2026-12-02: Pixel 4a, Android 13, `staging` release build (PR #65 build fix, PR #66 test entries); five cold starts with an empty history, each under one second (the author timed by eye against the screen recording, no per-run figures); 5,000 test entries added in about one to two seconds; the Dashboard felt instant with 5,000 entries; no major slowness while using the app
+- Mutation checks: not applicable
+- Not verified, and why: the Pixel 4a (6 GB RAM, mid-range chipset) is faster than the spec's reference low-end phone (3 GB or less), so this is a good sign, not proof of the targets; cold start was not timed with 5,000 entries; no frame rate was recorded for the History scroll (the author reports no jank, no screenshot of the GPU bars); numbers are the author's observation, not a trace
+- Not built, and why: automated startup and scroll benchmarks (spec 16.2 device-farm job) are Phase 5 work
+- Assumptions to confirm: that a 3 GB phone stays within the targets; recheck on a weaker phone if one turns up, or in the Phase 5 device-farm run
+- Spec or docs updated: `docs/evidence/phase-1.md`
