@@ -20,6 +20,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert as NativeAlert } from 'react-native';
+import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
@@ -64,6 +65,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const db = useDatabase();
   const today = useToday();
   const toast = useToast();
+  const account = useAccount();
   const router = useRouter();
   const context: FormContext = {
     home: { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
@@ -169,6 +171,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
             t,
           );
           toast(savedMessage.message, savedMessage.tone);
+          account.evaluatePrompt();
           return;
         }
       }
