@@ -356,6 +356,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Assumptions to confirm: `db.transaction` rolls back when the callback throws, and a transaction inside `nextHlc`'s own transaction is allowed (the Log form already nests them)
 - Spec or docs updated: `docs/evidence/phase-1.md`
 
+## PR #68: Record D-17 (password) and the deferred internal builds
+
+- Requirement or rule IDs: D-17, spec 9.4; Phase 1 gate (internal builds with Isa)
+- CI run: PR #68 checks (documentation only)
+- Tests: none
+- Also fixed: spec 22.4 held the D-25 row twice (the second without the 2026-12-02 confirmation); the stale copy is removed
+- Not verified, and why: decisions as stated by the author; nothing to run
+- Not built, and why: Phase 2 work has not started; it follows in its own PRs
+- Spec or docs updated: `docs/technical-spec.md` (22.4), `docs/evidence/phase-1.md`
+
 ## PR #67: Android speed check on a Pixel 4a (Phase 1 gate)
 
 - Requirement or rule IDs: spec 3.2 and 16 (cold start, History scrolling and Dashboard totals with 5,000 entries), Phase 1 gate
