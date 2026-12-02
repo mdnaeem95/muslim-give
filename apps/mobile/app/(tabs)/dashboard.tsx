@@ -10,7 +10,7 @@ import {
 } from '@muslim-give/local-db';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
@@ -33,6 +33,7 @@ import {
   type HistoryFilter,
 } from '../../src/lib/dashboard-view';
 import { formatCivilDate, formatHijriDate } from '../../src/lib/format';
+import { heroTone } from '../../src/lib/meter';
 import { describeDonation } from '../../src/lib/log-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
 import { confirmQuestion, confirmSpoken } from '../../src/lib/monthly-view';
@@ -40,6 +41,7 @@ import { logger } from '../../src/observability/logger';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import type { ChartRow } from '../../src/lib/chart';
 import { AppText } from '../../src/ui/AppText';
+import { Button } from '../../src/ui/Button';
 import { BarChart } from '../../src/ui/BarChart';
 import { Card } from '../../src/ui/Card';
 import { ChipGroup } from '../../src/ui/Chip';
@@ -50,7 +52,6 @@ import { ListRow } from '../../src/ui/ListRow';
 import { Meter } from '../../src/ui/Meter';
 import { Screen } from '../../src/ui/Screen';
 import { useToast } from '../../src/ui/Toast';
-import { touchTarget } from '../../src/ui/touch';
 import { useTheme } from '../../src/ui/theme';
 
 /** How many entries the History list shows (spec 10.3). */
@@ -78,7 +79,7 @@ export default function DashboardScreen(): React.JSX.Element {
 function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.Element {
   const db = useDatabase();
   const today = useToday();
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const [donations, setDonations] = useState<readonly StoredDonation[]>(() => allDonations(db));
   const [budget, setBudget] = useState(() => readBudget(db));
   const [pending, setPending] = useState<readonly PendingMonth[]>(() => pendingMonths(db));
@@ -164,41 +165,27 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
             <AppText weight="semibold">{confirmQuestion(item.donation, t)}</AppText>
           </View>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('monthly.confirm.yes')}
+            <Button
+              flex
+              label={t('monthly.confirm.yes')}
               onPress={() => {
                 answer(item, true);
               }}
-              style={({ pressed }) => ({
-                flex: 1,
-                minHeight: touchTarget,
-                justifyContent: 'center',
-                backgroundColor: pressed ? colors.primaryDark : colors.primary,
-              })}
-            >
-              <AppText weight="bold" color="onPrimary" center>
-                {t('monthly.confirm.yes')}
-              </AppText>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('monthly.confirm.no')}
+            />
+            <Button
+              flex
+              tone="secondary"
+              label={t('monthly.confirm.no')}
               onPress={() => {
                 answer(item, false);
               }}
-              style={{ flex: 1, minHeight: touchTarget, justifyContent: 'center' }}
-            >
-              <AppText weight="bold" color="primaryText" center>
-                {t('monthly.confirm.no')}
-              </AppText>
-            </Pressable>
+            />
           </View>
         </Card>
       ))}
 
-      <Card>
-        <AppText variant="heading">
+      <Card tone={heroTone(month.status.level)}>
+        <AppText variant="heading" color="heroAccent">
           {t('dashboard.month.title', { month: t(monthNameKey(today)) })}
         </AppText>
         <View
@@ -223,20 +210,13 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
           redPercent={month.status.meterRedPercent}
         />
         <AppText>{budgetMessage(month, currency, t)}</AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(
-            month.budgetMinor > 0 ? 'dashboard.month.change' : 'dashboard.month.set',
-          )}
+        <Button
+          tone="onHero"
+          label={t(month.budgetMinor > 0 ? 'dashboard.month.change' : 'dashboard.month.set')}
           onPress={() => {
             router.navigate('/budget');
           }}
-          style={{ minHeight: touchTarget, justifyContent: 'center' }}
-        >
-          <AppText color="primaryText" weight="semibold">
-            {t(month.budgetMinor > 0 ? 'dashboard.month.change' : 'dashboard.month.set')}
-          </AppText>
-        </Pressable>
+        />
       </Card>
 
       {donations.length === 0 ? (

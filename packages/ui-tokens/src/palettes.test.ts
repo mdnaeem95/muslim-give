@@ -5,17 +5,19 @@ import { TEXT_PAIRS } from './text-pairs.js';
 const modes: ColorMode[] = ['light', 'dark'];
 
 describe('spec 6.5 palette', () => {
-  it('uses the prototype hex values in light mode', () => {
-    expect(lightPalette.primary).toBe('#00893D');
-    expect(lightPalette.primaryDark).toBe('#006E31');
-    expect(lightPalette.primaryTint).toBe('#E5F3EB');
-    expect(lightPalette.text).toBe('#1E2328');
-    expect(lightPalette.textSecondary).toBe('#3C4146');
-    expect(lightPalette.textMuted).toBe('#646E78');
-    expect(lightPalette.line).toBe('#D7DCE1');
-    expect(lightPalette.background).toBe('#F2F4F5');
+  it('uses the calm emerald hex values in light mode', () => {
+    expect(lightPalette.primary).toBe('#0E6B47');
+    expect(lightPalette.primaryDark).toBe('#0A4F35');
+    expect(lightPalette.primaryTint).toBe('#DDEFE5');
+    expect(lightPalette.text).toBe('#1B2B25');
+    expect(lightPalette.textSecondary).toBe('#3F4E47');
+    expect(lightPalette.textMuted).toBe('#55645D');
+    expect(lightPalette.line).toBe('#E4DDCC');
+    expect(lightPalette.background).toBe('#F7F3EA');
     expect(lightPalette.danger).toBe('#C8102E');
-    expect(lightPalette.warning).toBe('#E6A000');
+    expect(lightPalette.warning).toBe('#E3B04B');
+    expect(lightPalette.hero).toBe('#0A4F35');
+    expect(lightPalette.heroAccent).toBe('#E3C26B');
   });
   it('defines every token in both modes as #RRGGBB', () => {
     const keys = Object.keys(lightPalette).sort();

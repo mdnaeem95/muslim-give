@@ -28,12 +28,14 @@ import {
   suggestedBudget,
 } from '../../src/lib/budget-view';
 import { protectScreen } from '../../src/platform/screen-privacy';
+import { heroTone } from '../../src/lib/meter';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
 import { committedLine } from '../../src/lib/monthly-view';
 import { logger } from '../../src/observability/logger';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import { AppText } from '../../src/ui/AppText';
+import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { ChipGroup } from '../../src/ui/Chip';
 import { Meter } from '../../src/ui/Meter';
@@ -138,13 +140,15 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
       <AppText variant="title">{t('tabs.budget.label')}</AppText>
 
       {view.paused && budget !== null ? (
-        <Card accent>
+        <Card tone="hero">
           <AppText>{t('budget.paused', { old: budget.currency, home: currency })}</AppText>
         </Card>
       ) : null}
 
-      <Card>
-        <AppText variant="heading">{t('budget.month.title')}</AppText>
+      <Card tone={heroTone(view.status.level)}>
+        <AppText variant="heading" color="heroAccent">
+          {t('budget.month.title')}
+        </AppText>
         <View
           accessible
           accessibilityLabel={t('budget.month.given', {
@@ -191,21 +195,7 @@ function BudgetForm({ profile }: { readonly profile: StoredProfile }): React.JSX
         <AppText variant="caption" muted>
           {t('budget.set.hint')}
         </AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('budget.save')}
-          onPress={save}
-          style={({ pressed }) => ({
-            minHeight: touchTarget,
-            justifyContent: 'center',
-            paddingHorizontal: space.md,
-            backgroundColor: pressed ? colors.primaryDark : colors.primary,
-          })}
-        >
-          <AppText weight="bold" color="onPrimary" center>
-            {t('budget.save')}
-          </AppText>
-        </Pressable>
+        <Button label={t('budget.save')} onPress={save} />
       </Card>
 
       <Card>

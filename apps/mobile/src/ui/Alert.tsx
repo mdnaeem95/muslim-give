@@ -1,3 +1,4 @@
+import { radius } from '@muslim-give/ui-tokens';
 import { View } from 'react-native';
 import { t } from '../i18n';
 import { ALERT_STYLES, type AlertLevel } from '../lib/alert';
@@ -6,7 +7,6 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { useTheme } from './theme';
 
-const ACCENT_WIDTH = 4;
 const ICON_SIZE = 20;
 
 /**
@@ -33,8 +33,9 @@ export function Alert({
         gap: space.xs,
         padding: space.sm,
         backgroundColor: colors[style.background],
-        borderLeftWidth: ACCENT_WIDTH,
-        borderLeftColor: colors[style.accent],
+        borderRadius: radius.control,
+        borderWidth: 1.5,
+        borderColor: colors[style.accent],
       }}
     >
       <Icon name={style.icon} color={colors[style.text]} size={ICON_SIZE} />

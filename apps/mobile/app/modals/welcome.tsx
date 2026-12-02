@@ -1,24 +1,21 @@
 import { NAME_MAX, checkName, type MaritalStatus } from '@muslim-give/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
 import { welcomeToast } from '../../src/lib/profile-view';
 import { AppText } from '../../src/ui/AppText';
+import { Button } from '../../src/ui/Button';
 import { ChipGroup } from '../../src/ui/Chip';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
-import { touchTarget } from '../../src/ui/touch';
-import { useTheme } from '../../src/ui/theme';
 
 /**
  * First open only (spec 10.12): a name and Single or Married, both skippable. It cannot be swiped
  * away; "Skip for now" is the way out, and either button marks the card as seen so it never returns.
  */
 export default function WelcomeModal(): React.JSX.Element {
-  const { colors, space } = useTheme();
   const { save } = useProfile();
   const router = useRouter();
   const toast = useToast();
@@ -64,9 +61,8 @@ export default function WelcomeModal(): React.JSX.Element {
         ]}
         onChange={setMarital}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('welcome.continue')}
+      <Button
+        label={t('welcome.continue')}
         onPress={() => {
           const checked = checkName(name);
           if (!checked.ok) {
@@ -75,29 +71,14 @@ export default function WelcomeModal(): React.JSX.Element {
           }
           finish(checked.value, marital);
         }}
-        style={({ pressed }) => ({
-          minHeight: touchTarget,
-          justifyContent: 'center',
-          paddingHorizontal: space.md,
-          backgroundColor: pressed ? colors.primaryDark : colors.primary,
-        })}
-      >
-        <AppText weight="bold" color="onPrimary" center>
-          {t('welcome.continue')}
-        </AppText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('welcome.skip')}
+      />
+      <Button
+        tone="secondary"
+        label={t('welcome.skip')}
         onPress={() => {
           finish('', null);
         }}
-        style={{ minHeight: touchTarget, justifyContent: 'center' }}
-      >
-        <AppText color="primaryText" weight="semibold" center>
-          {t('welcome.skip')}
-        </AppText>
-      </Pressable>
+      />
     </Screen>
   );
 }

@@ -8,6 +8,7 @@ import { canSendTestReport } from '../../src/lib/crash-reporting';
 import { homeFor } from '../../src/lib/profile-view';
 import { appEnvironment, sendTestReport } from '../../src/observability/sentry';
 import { AppText } from '../../src/ui/AppText';
+import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { ChipGroup } from '../../src/ui/Chip';
 import { CountryPicker } from '../../src/ui/CountryPicker';
@@ -16,11 +17,9 @@ import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
 import { touchTarget } from '../../src/ui/touch';
-import { useTheme } from '../../src/ui/theme';
 
 export default function ProfileScreen(): React.JSX.Element {
   const toast = useToast();
-  const { colors, space } = useTheme();
   const { profile, save } = useProfile();
   const [name, setName] = useState(profile?.name ?? '');
   const [marital, setMarital] = useState<MaritalStatus | null>(profile?.maritalStatus ?? null);
@@ -61,9 +60,8 @@ export default function ProfileScreen(): React.JSX.Element {
             <AppText variant="caption" muted>
               {t('profile.marital.hint')}
             </AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('profile.save')}
+            <Button
+              label={t('profile.save')}
               onPress={() => {
                 const checked = checkName(name);
                 if (!checked.ok) {
@@ -72,17 +70,7 @@ export default function ProfileScreen(): React.JSX.Element {
                 }
                 saved(save({ name: checked.value, maritalStatus: marital }));
               }}
-              style={({ pressed }) => ({
-                minHeight: touchTarget,
-                justifyContent: 'center',
-                paddingHorizontal: space.md,
-                backgroundColor: pressed ? colors.primaryDark : colors.primary,
-              })}
-            >
-              <AppText weight="bold" color="onPrimary" center>
-                {t('profile.save')}
-              </AppText>
-            </Pressable>
+            />
           </Card>
           <Card>
             <AppText variant="heading">{t('profile.country.title')}</AppText>

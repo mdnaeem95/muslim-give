@@ -270,3 +270,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: fault injection inside a pull page (a page is one transaction and the kill test covers the points around it)
 - Assumptions to confirm: CI's `rules` job is required to pass before merge, as the Phase 1 gate needs
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #60: Visual redesign ("calm emerald")
+
+- Requirement or rule IDs: spec 6.5 (design system, updated), 6.6 (contrast, touch targets, text size, colour never the only signal), ADR 022
+- CI run: PR #60 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: palette tests (60) and token tests now cover the hero, `onHero`, `textSecondary` on `noteBackground` and `onDanger` pairs in light and dark; `toast.test.ts` covers the new toast styles; `meter.test.ts` covers `heroTone`
+- What the tests prove: every text and background pair in `TEXT_PAIRS` is at least 4.5:1 in both palettes; each toast level and each budget level maps to the documented colours and icon; `heroTone` maps ok, done and none to emerald, near to amber-brown and over to dark red
+- Mutation checks: not run for this change
+- Manual or device checks: the visual result. Checklist in the PR description (physical iPhone is enough; no Android-only behaviour changed)
+- Not verified, and why: ESLint with typescript-eslint and the real `@expo-google-fonts/fraunces` types cannot run in the sandbox (no network); how the screens look cannot be seen in the sandbox; the `src/ui` and screen code is not under the coverage gate
+- Not built, and why: Eid screen styling (placeholder until Phase 4); `react-native-svg` star (would add a dependency)
+- Assumptions to confirm: Fraunces SemiBold exports as `Fraunces_600SemiBold` from `@expo-google-fonts/fraunces/600SemiBold`; text at the largest size does not clip in the hero panel
+- Spec or docs updated: `docs/technical-spec.md` (6.5), `docs/adr/022-visual-redesign.md`, `docs/dependencies.md`, `docs/evidence/phase-1.md`

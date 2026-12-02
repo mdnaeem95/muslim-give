@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { radius } from '@muslim-give/ui-tokens';
 import { View } from 'react-native';
 import { AppText } from './AppText';
 import { useTheme } from './theme';
@@ -17,7 +18,8 @@ export function Tag({
     <View
       style={{
         alignSelf: 'flex-start',
-        backgroundColor: green ? colors.primaryTint : colors.background,
+        backgroundColor: green ? colors.primaryTint : colors.noteBackground,
+        borderRadius: radius.pill,
         paddingHorizontal: space.xs,
         paddingVertical: space.xxs / 2,
       }}

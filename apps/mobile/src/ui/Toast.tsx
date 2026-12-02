@@ -8,9 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import { AccessibilityInfo, Platform, Pressable, View } from 'react-native';
+import { radius } from '@muslim-give/ui-tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toastDurationMs, TOAST_STYLES, type ToastTone } from '../lib/toast';
 import { AppText } from './AppText';
+import { Icon } from './Icon';
 import { useTheme } from './theme';
 
 interface ToastState {
@@ -74,11 +76,38 @@ export function ToastProvider({ children }: { readonly children: ReactNode }): R
             onPress={() => {
               setToast(null);
             }}
-            style={{ backgroundColor: colors[style.background], padding: space.sm }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+              backgroundColor: colors[style.background],
+              borderRadius: radius.card,
+              padding: space.sm,
+              paddingHorizontal: space.md,
+              shadowColor: colors.hero,
+              shadowOpacity: 0.25,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 6 },
+              elevation: 6,
+            }}
           >
-            <AppText weight="semibold" color={style.text}>
-              {toast.message}
-            </AppText>
+            <View
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors[style.badge],
+              }}
+            >
+              <Icon name={style.icon} color={colors[style.onBadge]} size={18} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText weight="semibold" color={style.text}>
+                {toast.message}
+              </AppText>
+            </View>
           </Pressable>
         </View>
       )}

@@ -306,10 +306,11 @@ Deep links (`muslimgive://` and verified universal / app links on the production
 
 ### 6.5 Design system
 
-- **Tokens** come straight from the prototype CSS: green `#00893D`, dark green `#006E31`, light green `#E5F3EB`, ink `#1E2328`, anthracite `#3C4146`, grey `#646E78`, line `#D7DCE1`, background `#F2F4F5`, warning red `#C8102E`, amber `#E6A000` and their light tints. They live in `packages/ui-tokens` and nowhere else.
-- **Type:** Noto Sans (400/500/600/700), bundled with the app (not loaded from Google Fonts), scaled with the OS text size setting. Type scale: 26 / 20 / 17 / 15 / 13 / 12.
-- **Shape:** square corners and 1 px rules, as in the prototype. Native controls (switches, date pickers, alerts, sheets) keep their platform look.
-- **Components** (in `ui/`): Card, AccentCard, KPI, Meter (ok / near / done / over), Alert (near / over / done), Chip and ChipGroup, Segmented control, MoneyInput (currency prefix measured, as `fixMoney` does), SearchableCountryPicker, Tag, Toast, EmptyState, ListRow, BarChart (horizontal), ColumnChart (12 months), ConfirmButton (the prototype's "tap again to delete" becomes a native confirmation dialog).
+- **Tokens** follow the "calm emerald" design approved in PR #60 (ADR 022; it replaces the prototype CSS colours): ivory background `#F7F3EA`, white surface, ink `#1B2B25`, emerald `#0E6B47` (dark `#0A4F35`, tint `#DDEFE5`), gold accent `#E3C26B` for figures on the hero panel, line `#E4DDCC`, and amber and red with their tints for near and over budget. They live in `packages/ui-tokens` and nowhere else.
+- **Hero panel:** the Dashboard and Budget summaries sit on a deep emerald panel with a star motif. Its colour follows the budget level (emerald, amber-brown, dark red) and text on it uses the `onHero` tokens.
+- **Type:** Noto Sans (400/500/600/700) for body text and Fraunces SemiBold for display figures and headings, all bundled with the app (not loaded from Google Fonts), scaled with the OS text size setting. Type scale: 26 / 20 / 17 / 15 / 13 / 12.
+- **Shape:** rounded corners (controls 14, cards 20, hero panel 24, pills full) and 1 px rules. Native controls (switches, date pickers, alerts, sheets) keep their platform look.
+- **Components** (in `ui/`): Card, AccentCard, KPI, Meter (ok / near / done / over), Alert (near / over / done), Chip and ChipGroup, Segmented control, MoneyInput (currency prefix measured, as `fixMoney` does), SearchableCountryPicker, Tag, Button, Toast, EmptyState, ListRow, BarChart (horizontal), ColumnChart (12 months), ConfirmButton (the prototype's "tap again to delete" becomes a native confirmation dialog).
 - **Colour is never the only signal:** the budget meter also shows a percentage and an icon, and over-budget text says "over".
 - **Dark mode:** tokens are defined for light and dark; launch ships light only unless section 22 decides otherwise. All contrast pairs are checked by a unit test against WCAG AA (4.5:1 for body text).
 
