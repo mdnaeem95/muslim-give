@@ -1,12 +1,14 @@
 import type { MeterLevel } from '@muslim-give/ui-tokens';
+import { radius } from '@muslim-give/ui-tokens';
+import { useContext } from 'react';
 import { View } from 'react-native';
 import { t } from '../i18n';
 import { meterModel, METER_ICONS } from '../lib/meter';
-import { AppText } from './AppText';
+import { AppText, OnHeroContext } from './AppText';
 import { Icon } from './Icon';
 import { useTheme } from './theme';
 
-const BAR_HEIGHT = 10;
+const BAR_HEIGHT = 12;
 const ICON_SIZE = 18;
 
 /**
@@ -26,7 +28,21 @@ export function Meter({
   readonly redPercent: number;
 }): React.JSX.Element {
   const { colors, space } = useTheme();
+  const onHero = useContext(OnHeroContext);
   const model = meterModel(level, usedPercent, greenPercent, redPercent);
+  // On the emerald panel the bar and icon use the light fills made for it; the words stay white.
+  const fill = onHero
+    ? level === 'near'
+      ? colors.heroMeterNear
+      : colors.heroMeterOk
+    : colors[model.colors.fill];
+  const overFill = onHero ? colors.heroMeterOver : colors.danger;
+  const track = onHero ? 'rgba(255,255,255,0.22)' : colors.meterTrack;
+  const iconColor = onHero
+    ? level === 'over'
+      ? colors.heroMeterOver
+      : fill
+    : colors[model.colors.text];
   const icon = model.colors.icon === 'none' ? null : METER_ICONS[model.colors.icon];
   const percentText =
     model.percentUsed === null ? null : t('meter.percent', { percent: model.percentUsed });
@@ -40,17 +56,27 @@ export function Meter({
       accessibilityValue={{ min: 0, max: 100, now: Math.round(model.greenWidth + model.redWidth) }}
       style={{ gap: space.xs }}
     >
-      <View style={{ flexDirection: 'row', height: BAR_HEIGHT, backgroundColor: colors.line }}>
-        <View style={{ flex: model.greenWidth, backgroundColor: colors[model.colors.fill] }} />
-        <View style={{ flex: model.redWidth, backgroundColor: colors.danger }} />
+      <View
+        style={{
+          flexDirection: 'row',
+          height: BAR_HEIGHT,
+          backgroundColor: track,
+          borderRadius: radius.pill,
+          overflow: 'hidden',
+        }}
+      >
+        <View style={{ flex: model.greenWidth, backgroundColor: fill }} />
+        <View style={{ flex: model.redWidth, backgroundColor: overFill }} />
         <View style={{ flex: 100 - model.greenWidth - model.redWidth }} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-        {icon === null ? null : (
-          <Icon name={icon} color={colors[model.colors.text]} size={ICON_SIZE} />
-        )}
+        {icon === null ? null : <Icon name={icon} color={iconColor} size={ICON_SIZE} />}
         <View style={{ flex: 1 }}>
-          <AppText variant="caption" weight="semibold" color={model.colors.text}>
+          <AppText
+            variant="caption"
+            weight="semibold"
+            color={onHero ? 'onHero' : model.colors.text}
+          >
             {percentText === null ? label : `${label} · ${percentText}`}
           </AppText>
         </View>

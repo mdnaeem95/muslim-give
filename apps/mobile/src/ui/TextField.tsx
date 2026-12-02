@@ -1,4 +1,4 @@
-import { ruleWidth } from '@muslim-give/ui-tokens';
+import { radius } from '@muslim-give/ui-tokens';
 import { TextInput, View } from 'react-native';
 import { AppText } from './AppText';
 import { touchTarget } from './touch';
@@ -37,8 +37,9 @@ export function TextField({
         style={{
           minHeight: touchTarget,
           paddingHorizontal: space.sm,
-          borderWidth: ruleWidth,
-          borderColor: error === undefined ? colors.line : colors.danger,
+          borderWidth: 1.5,
+          borderRadius: radius.control,
+          borderColor: error === undefined ? colors.fieldBorder : colors.danger,
           backgroundColor: colors.surface,
           color: colors.text,
           fontFamily: fontFamily.regular,

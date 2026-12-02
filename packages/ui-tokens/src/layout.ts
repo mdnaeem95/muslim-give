@@ -10,8 +10,8 @@ export const space = {
   huge: 48,
 } as const;
 
-/** Spec 6.5: square corners and 1 px rules, as in the prototype. */
-export const radius = { none: 0 } as const;
+/** Spec 6.5 (calm emerald refresh): soft corners; pills for buttons, chips and the tab highlight. */
+export const radius = { none: 0, control: 14, card: 20, hero: 24, pill: 999 } as const;
 export const ruleWidth = 1;
 
 /** Spec 6.6: minimum touch targets (iOS points, Android dp). */

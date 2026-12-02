@@ -1,4 +1,4 @@
-import { ruleWidth } from '@muslim-give/ui-tokens';
+import { radius, ruleWidth } from '@muslim-give/ui-tokens';
 import { Modal, Pressable, SectionList, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
@@ -63,8 +63,9 @@ export function PickerField({
           minHeight: touchTarget,
           gap: space.xs,
           paddingHorizontal: space.sm,
-          borderWidth: ruleWidth,
-          borderColor: error === undefined ? colors.line : colors.danger,
+          borderWidth: 1.5,
+          borderRadius: radius.control,
+          borderColor: error === undefined ? colors.fieldBorder : colors.danger,
           backgroundColor: colors.surface,
         }}
       >
@@ -167,8 +168,9 @@ export function PickerSheet({
             style={{
               minHeight: touchTarget,
               paddingHorizontal: space.sm,
-              borderWidth: ruleWidth,
-              borderColor: colors.line,
+              borderWidth: 1.5,
+              borderRadius: radius.control,
+              borderColor: colors.fieldBorder,
               backgroundColor: colors.surface,
               color: colors.text,
               fontFamily: fontFamily.regular,

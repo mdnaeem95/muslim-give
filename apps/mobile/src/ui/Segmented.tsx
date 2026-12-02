@@ -1,4 +1,4 @@
-import { ruleWidth } from '@muslim-give/ui-tokens';
+import { radius } from '@muslim-give/ui-tokens';
 import { Pressable, View } from 'react-native';
 import type { ChoiceOption } from './choice';
 import { AppText } from './AppText';
@@ -25,9 +25,14 @@ export function Segmented<V extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={{ flexDirection: 'row', borderWidth: ruleWidth, borderColor: colors.line }}
+      style={{
+        flexDirection: 'row',
+        padding: space.xxs,
+        borderRadius: radius.pill,
+        backgroundColor: colors.noteBackground,
+      }}
     >
-      {options.map((option, index) => {
+      {options.map((option) => {
         const selected = option.value === value;
         return (
           <Pressable
@@ -44,18 +49,17 @@ export function Segmented<V extends string>({
               paddingHorizontal: space.xs,
               paddingVertical: space.sm,
               justifyContent: 'center',
-              borderLeftWidth: index === 0 ? 0 : ruleWidth,
-              borderLeftColor: colors.line,
+              borderRadius: radius.pill,
               backgroundColor: selected
                 ? pressed
                   ? colors.primaryDark
                   : colors.primary
                 : pressed
-                  ? colors.background
-                  : colors.surface,
+                  ? colors.line
+                  : 'transparent',
             })}
           >
-            <AppText weight="semibold" color={selected ? 'onPrimary' : 'text'} center>
+            <AppText weight="semibold" color={selected ? 'onPrimary' : 'textSecondary'} center>
               {option.label}
             </AppText>
           </Pressable>

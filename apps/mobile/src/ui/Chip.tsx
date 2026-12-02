@@ -1,4 +1,4 @@
-import { ruleWidth } from '@muslim-give/ui-tokens';
+import { radius } from '@muslim-give/ui-tokens';
 import { Pressable, View } from 'react-native';
 import type { ChoiceOption } from './choice';
 import { AppText } from './AppText';
@@ -66,18 +66,19 @@ export function Chip({
         paddingHorizontal: space.md,
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: ruleWidth,
-        borderColor: selected ? colors.primary : colors.line,
+        borderWidth: 1.5,
+        borderRadius: radius.pill,
+        borderColor: selected ? colors.primary : colors.fieldBorder,
         backgroundColor: selected
           ? pressed
             ? colors.primaryDark
-            : colors.primary
+            : colors.primaryTint
           : pressed
             ? colors.background
             : colors.surface,
       })}
     >
-      <AppText weight="semibold" color={selected ? 'onPrimary' : 'text'} center>
+      <AppText weight="semibold" color={selected ? 'primaryText' : 'text'} center>
         {label}
       </AppText>
     </Pressable>

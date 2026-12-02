@@ -1,4 +1,4 @@
-/** Spec 6.5: Noto Sans (400/500/600/700), bundled with the app and scaled with the OS text size. */
+/** Spec 6.5: Noto Sans (400/500/600/700) plus Fraunces SemiBold for headings and amounts, bundled with the app and scaled with the OS text size. */
 export const fontSize = {
   /** The big amount on the Budget card (prototype .big). */
   display: 40,
@@ -23,6 +23,8 @@ export const fontFamily = {
   medium: 'NotoSans-Medium',
   semibold: 'NotoSans-SemiBold',
   bold: 'NotoSans-Bold',
+  /** Fraunces SemiBold: greetings, headings and every amount (calm emerald refresh, spec 6.5). */
+  display: 'Fraunces-SemiBold',
 } as const;
 
 /** Prototype body line height. */

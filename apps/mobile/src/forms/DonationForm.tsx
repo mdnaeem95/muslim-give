@@ -40,6 +40,7 @@ import {
 } from '../lib/log-view';
 import { dayText, monthYearText } from '../lib/monthly-view';
 import { AppText } from '../ui/AppText';
+import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ChipGroup } from '../ui/Chip';
 import { ChoicePicker } from '../ui/ChoicePicker';
@@ -442,23 +443,12 @@ export function DonationForm({
         />
       </Card>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={submitLabel}
+      <Button
+        label={submitLabel}
         onPress={() => {
           onSubmit();
         }}
-        style={({ pressed }) => ({
-          minHeight: touchTarget,
-          justifyContent: 'center',
-          paddingHorizontal: space.md,
-          backgroundColor: pressed ? colors.primaryDark : colors.primary,
-        })}
-      >
-        <AppText weight="bold" color="onPrimary" center>
-          {submitLabel}
-        </AppText>
-      </Pressable>
+      />
     </>
   );
 }

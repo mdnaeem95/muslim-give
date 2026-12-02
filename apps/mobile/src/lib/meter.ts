@@ -54,3 +54,20 @@ export function meterModel(
         : Math.round(Math.max(0, Number.isFinite(usedPercent) ? usedPercent : 0)),
   };
 }
+
+/**
+ * Which emerald panel a budget card shows: deep emerald normally, amber when the budget is nearing
+ * its limit and red when it is over. The panel's words and icon say the same (spec 6.5).
+ */
+export function heroTone(level: MeterLevel): 'hero' | 'heroNear' | 'heroOver' {
+  switch (level) {
+    case 'near':
+      return 'heroNear';
+    case 'over':
+      return 'heroOver';
+    case 'ok':
+    case 'done':
+    case 'none':
+      return 'hero';
+  }
+}

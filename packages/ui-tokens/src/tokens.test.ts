@@ -3,7 +3,7 @@ import { meterColors, type MeterLevel } from './meter.js';
 import { fontFamily, fontSize, fontWeight, lineHeightRatio, MAX_FONT_SCALE } from './typography.js';
 
 describe('spec 6.5 type scale', () => {
-  it('uses the 26 / 20 / 17 / 15 / 13 / 12 scale and Noto Sans weights', () => {
+  it('uses the 26 / 20 / 17 / 15 / 13 / 12 scale, Noto Sans weights and a Fraunces display face', () => {
     expect([
       fontSize.title,
       fontSize.heading,
@@ -19,6 +19,7 @@ describe('spec 6.5 type scale', () => {
       'NotoSans-Medium',
       'NotoSans-SemiBold',
       'NotoSans-Bold',
+      'Fraunces-SemiBold',
     ]);
     expect(lineHeightRatio).toBe(1.45);
     expect(MAX_FONT_SCALE).toBe(2);
@@ -26,8 +27,10 @@ describe('spec 6.5 type scale', () => {
 });
 
 describe('spec 6.5 and 6.6 layout', () => {
-  it('has square corners and 1 px rules', () => {
+  it('has soft corners, pills and 1 px rules', () => {
     expect(radius.none).toBe(0);
+    expect([radius.control, radius.card, radius.hero]).toEqual([14, 20, 24]);
+    expect(radius.pill).toBeGreaterThan(radius.hero);
     expect(ruleWidth).toBe(1);
   });
   it('keeps spacing on a 4 pt grid', () => {

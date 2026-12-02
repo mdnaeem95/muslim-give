@@ -1,3 +1,4 @@
+import { radius } from '@muslim-give/ui-tokens';
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { t } from '../../src/i18n';
@@ -13,7 +14,7 @@ const ICON_SIZE = 24;
  * now; the native tab bar replaces it when its Expo Router API is confirmed stable (see ADR 012).
  */
 export default function TabsLayout(): React.JSX.Element {
-  const { colors } = useTheme();
+  const { colors, fontFamily, space } = useTheme();
   return (
     <Tabs
       screenOptions={{
@@ -21,6 +22,14 @@ export default function TabsLayout(): React.JSX.Element {
         tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
+        // The active tab sits in a soft emerald pill (calm emerald refresh, spec 6.5).
+        tabBarActiveBackgroundColor: colors.primaryTint,
+        tabBarItemStyle: {
+          borderRadius: radius.control,
+          marginHorizontal: space.xxs,
+          marginVertical: space.xxs,
+        },
+        tabBarLabelStyle: { fontFamily: fontFamily.semibold },
       }}
     >
       {TABS.map((tab) => (

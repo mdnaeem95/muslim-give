@@ -1,14 +1,46 @@
 import type { Palette } from '@muslim-give/ui-tokens';
+import { ALERT_STYLES } from './alert';
 
 export type ToastTone = 'default' | 'near' | 'over';
 
-/** Prototype toasts: ink for normal, amber for nearing budget, red for over budget. */
+/**
+ * Calm emerald toasts (PR #60): emerald with a gold tick for a normal message, a soft amber card
+ * for nearing the budget and a soft red card for over budget. Every tone has its own icon, so the
+ * colour is never the only signal (spec 6.5).
+ */
 export const TOAST_STYLES = {
-  default: { background: 'text', text: 'surface' },
-  near: { background: 'toastWarning', text: 'onPrimary' },
-  over: { background: 'danger', text: 'onDanger' },
+  default: {
+    background: 'hero',
+    text: 'onHero',
+    badge: 'heroAccent',
+    onBadge: 'hero',
+    icon: ALERT_STYLES.done.icon,
+  },
+  near: {
+    background: 'warningTint',
+    text: 'warningText',
+    badge: 'warning',
+    onBadge: 'warningText',
+    icon: ALERT_STYLES.near.icon,
+  },
+  over: {
+    background: 'dangerTint',
+    text: 'dangerText',
+    badge: 'danger',
+    onBadge: 'onDanger',
+    icon: ALERT_STYLES.over.icon,
+  },
 } as const satisfies Readonly<
-  Record<ToastTone, { readonly background: keyof Palette; readonly text: keyof Palette }>
+  Record<
+    ToastTone,
+    {
+      readonly background: keyof Palette;
+      readonly text: keyof Palette;
+      readonly badge: keyof Palette;
+      readonly onBadge: keyof Palette;
+      readonly icon: { readonly ios: string; readonly android: string };
+    }
+  >
 >;
 
 const MIN_MS = 4000;

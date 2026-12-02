@@ -1,5 +1,5 @@
 import { palettes, TEXT_PAIRS, type MeterLevel } from '@muslim-give/ui-tokens';
-import { clampPercent, METER_ICONS, meterModel } from './meter';
+import { clampPercent, heroTone, METER_ICONS, meterModel } from './meter';
 
 const levels: readonly MeterLevel[] = ['none', 'ok', 'near', 'done', 'over'];
 
@@ -75,6 +75,30 @@ describe('meterModel (R-BUD-03)', () => {
         (pair) => pair.foreground === text && pair.background === tint,
       );
       expect(checked).toBe(true);
+    }
+  });
+});
+
+describe('heroTone', () => {
+  it('keeps the panel emerald unless the budget is nearing its limit or over', () => {
+    expect(heroTone('none')).toBe('hero');
+    expect(heroTone('ok')).toBe('hero');
+    expect(heroTone('done')).toBe('hero');
+    expect(heroTone('near')).toBe('heroNear');
+    expect(heroTone('over')).toBe('heroOver');
+  });
+
+  it('names panels whose text colours the contrast test checks, in both palettes', () => {
+    for (const level of levels) {
+      const tone = heroTone(level);
+      for (const text of ['onHero', 'onHeroMuted', 'heroAccent'] as const) {
+        const checked = TEXT_PAIRS.some(
+          (pair) => pair.foreground === text && pair.background === tone,
+        );
+        expect(checked).toBe(true);
+      }
+      expect(typeof palettes.light[tone]).toBe('string');
+      expect(typeof palettes.dark[tone]).toBe('string');
     }
   });
 });

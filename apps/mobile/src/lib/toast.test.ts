@@ -30,10 +30,16 @@ describe('TOAST_STYLES (spec 6.5)', () => {
     }
   });
 
+  it('give every tone its own icon, so colour is never the only signal', () => {
+    const icons = tones.map((tone) => TOAST_STYLES[tone].icon.ios);
+    expect(new Set(icons).size).toBe(tones.length);
+  });
+
   it('name colours that exist in both palettes', () => {
     for (const tone of tones) {
       const { text, background } = TOAST_STYLES[tone];
-      for (const key of [text, background]) {
+      const { badge, onBadge } = TOAST_STYLES[tone];
+      for (const key of [text, background, badge, onBadge]) {
         expect(typeof palettes.light[key]).toBe('string');
         expect(typeof palettes.dark[key]).toBe('string');
       }

@@ -1,5 +1,5 @@
 import { currencyName } from '@muslim-give/domain';
-import { ruleWidth } from '@muslim-give/ui-tokens';
+import { radius } from '@muslim-give/ui-tokens';
 import { TextInput, View } from 'react-native';
 import { t } from '../i18n';
 import { currencyPrefix, sanitizeAmount } from '../lib/amount-input';
@@ -43,8 +43,9 @@ export function MoneyInput({
           minHeight: touchTarget,
           gap: space.xs,
           paddingHorizontal: space.sm,
-          borderWidth: ruleWidth,
-          borderColor: error === undefined ? colors.line : colors.danger,
+          borderWidth: 1.5,
+          borderRadius: radius.control,
+          borderColor: error === undefined ? colors.fieldBorder : colors.danger,
           backgroundColor: colors.surface,
         }}
       >

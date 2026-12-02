@@ -1,37 +1,47 @@
-import { ruleWidth } from '@muslim-give/ui-tokens';
+import { radius, ruleWidth } from '@muslim-give/ui-tokens';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { OnHeroContext } from './AppText';
+import { HeroStar } from './HeroStar';
 import { useTheme } from './theme';
 
-const ACCENT_WIDTH = 4;
+/** A white card, or a deep-emerald panel that turns amber or red with the budget (`hero*`). */
+export type CardTone = 'surface' | 'hero' | 'heroNear' | 'heroOver';
 
-/** A white panel with a 1 px rule and square corners (spec 6.5). */
+/**
+ * A soft-cornered card with a thin warm rule (spec 6.5, calm emerald refresh). A hero card is the
+ * emerald panel for the one figure a screen is about; everything inside it reads its light text
+ * colours from `OnHeroContext`, so children need no special props.
+ */
 export function Card({
   children,
-  accent = false,
+  tone = 'surface',
 }: {
   readonly children: ReactNode;
-  readonly accent?: boolean;
+  readonly tone?: CardTone;
 }): React.JSX.Element {
   const { colors, space } = useTheme();
+  const onHero = tone !== 'surface';
   return (
     <View
       style={{
-        backgroundColor: colors.surface,
+        backgroundColor: onHero ? colors[tone] : colors.surface,
         borderWidth: ruleWidth,
-        borderColor: colors.line,
-        borderTopWidth: accent ? ACCENT_WIDTH : ruleWidth,
-        borderTopColor: accent ? colors.primary : colors.line,
+        borderColor: onHero ? colors.heroAccent : colors.line,
+        borderRadius: onHero ? radius.hero : radius.card,
         padding: space.md,
+        paddingVertical: space.lg,
         gap: space.sm,
+        overflow: 'hidden',
       }}
     >
-      {children}
+      {onHero ? <HeroStar /> : null}
+      <OnHeroContext.Provider value={onHero}>{children}</OnHeroContext.Provider>
     </View>
   );
 }
 
-/** A card with the green top rule that marks the main panel of a screen. */
+/** The emerald panel; kept under its old name for the component gallery. */
 export function AccentCard({ children }: { readonly children: ReactNode }): React.JSX.Element {
-  return <Card accent>{children}</Card>;
+  return <Card tone="hero">{children}</Card>;
 }

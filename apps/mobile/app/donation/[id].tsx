@@ -10,6 +10,7 @@ import { formatMinor } from '../../src/lib/money-format';
 import { logger } from '../../src/observability/logger';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import { AppText } from '../../src/ui/AppText';
+import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { Screen } from '../../src/ui/Screen';
 import { useToast } from '../../src/ui/Toast';
@@ -22,7 +23,7 @@ export default function DonationDetail(): React.JSX.Element {
   const db = useDatabase();
   const router = useRouter();
   const toast = useToast();
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const [donation, setDonation] = useState(() => readDonation(db, id));
   // Coming back from Edit, the entry is read again so the details show what was saved.
   useFocusEffect(
@@ -90,26 +91,15 @@ export default function DonationDetail(): React.JSX.Element {
           </View>
         ))}
       </Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('detail.edit')}
+      <Button
+        label={t('detail.edit')}
         onPress={() => {
           router.push({ pathname: '/donation/edit/[id]', params: { id: donation.id } });
         }}
-        style={({ pressed }) => ({
-          minHeight: touchTarget,
-          justifyContent: 'center',
-          paddingHorizontal: space.md,
-          backgroundColor: pressed ? colors.primaryDark : colors.primary,
-        })}
-      >
-        <AppText weight="bold" color="onPrimary" center>
-          {t('detail.edit')}
-        </AppText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('detail.delete')}
+      />
+      <Button
+        tone="danger"
+        label={t('detail.delete')}
         onPress={() => {
           NativeAlert.alert(
             t('detail.delete.title'),
@@ -123,19 +113,7 @@ export default function DonationDetail(): React.JSX.Element {
             ],
           );
         }}
-        style={({ pressed }) => ({
-          minHeight: touchTarget,
-          justifyContent: 'center',
-          paddingHorizontal: space.md,
-          borderWidth: 1,
-          borderColor: colors.danger,
-          backgroundColor: pressed ? colors.dangerTint : colors.surface,
-        })}
-      >
-        <AppText weight="bold" color="dangerText" center>
-          {t('detail.delete')}
-        </AppText>
-      </Pressable>
+      />
     </Screen>
   );
 }
