@@ -1,7 +1,7 @@
 import {
   CATEGORIES,
   GIVING_TYPES,
-  makeCivilDate,
+  addDays,
   type CivilDate,
   type NewDonation,
 } from '@muslim-give/domain';
@@ -10,7 +10,6 @@ import {
 const AMOUNTS_MINOR = [500, 1000, 2000, 5000, 10_000, 2550] as const;
 /** The history the test entries are spread over, ending today. */
 const SPAN_DAYS = 3 * 365;
-const MS_PER_DAY = 86_400_000;
 /** How many different recipient names the test entries use. */
 const RECIPIENTS = 40;
 
@@ -24,17 +23,6 @@ export function pick<T>(items: readonly T[], index: number): T {
   return item;
 }
 
-/** The calendar day `daysBack` days before `today`. */
-function daysBefore(today: CivilDate, daysBack: number): CivilDate {
-  const base = Date.UTC(
-    Number(today.slice(0, 4)),
-    Number(today.slice(5, 7)) - 1,
-    Number(today.slice(8, 10)),
-  );
-  const day = new Date(base - daysBack * MS_PER_DAY);
-  return makeCivilDate(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
-}
-
 /**
  * `count` home-currency donations spread evenly over the last three years, newest first, for the
  * speed checks on a phone (spec 16: 5,000 entries). Nothing is random, so two runs give the same
@@ -43,7 +31,7 @@ function daysBefore(today: CivilDate, daysBack: number): CivilDate {
 export function testDonations(count: number, today: CivilDate): NewDonation[] {
   return Array.from({ length: count }, (_, index): NewDonation => {
     return {
-      date: daysBefore(today, Math.floor((index * SPAN_DAYS) / count)),
+      date: addDays(today, -Math.floor((index * SPAN_DAYS) / count)),
       amountMinor: pick(AMOUNTS_MINOR, index),
       currency: 'SGD',
       countryCode: 'SG',

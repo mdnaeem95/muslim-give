@@ -350,6 +350,7 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - What the tests prove: the generator makes exactly the number asked for (none for zero); every date is real, newest first, from today back about three years, including a leap day; amounts are positive whole numbers in SGD; every category and giving type is used; 40 recipient names; the result is the same on every run; `pick` wraps and throws on an empty list
 - Mutation checks: not run
 - Manual or device checks: on the Pixel, Profile > "Add 5,000 test entries (staging only)", then the speed checks (steps in the PR description)
+- Fix after the first CI run: the generator used `new Date`, which the lint rule `no-restricted-syntax` forbids outside the domain's date files; it now uses the domain's `addDays`. I had not read the restricted-syntax rules in `eslint.config.mjs` before writing it (CLAUDE.md step 3)
 - Not verified, and why: the write of 5,000 rows through the real SQLite (`seed-test-data.ts` and the button are outside the coverage gate and need a device); how long the write takes on the Pixel; ESLint cannot run in the sandbox. `test-data.ts` is at 100% in a Node stand-in runner, not Jest
 - Not built, and why: a "remove test entries" button (clear the app's data, or reinstall); the entries sync to the staging Firestore project like real ones
 - Assumptions to confirm: `db.transaction` rolls back when the callback throws, and a transaction inside `nextHlc`'s own transaction is allowed (the Log form already nests them)
