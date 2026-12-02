@@ -66,7 +66,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-status-bar',
       'expo-sqlite',
       '@react-native-firebase/app',
-      ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
+      // iOS: Firebase pods as dynamic frameworks. Android: React Native Firebase 27 uses Firebase
+      // Android BoM 35, whose firebase-auth is built with Kotlin 2.4 metadata, but Expo SDK 58
+      // builds with Kotlin 2.2, so the release build failed in `react-native-firebase_auth`
+      // (docs/adr/023-android-kotlin-version.md).
+      [
+        'expo-build-properties',
+        { ios: { useFrameworks: 'dynamic' }, android: { kotlinVersion: '2.4.0' } },
+      ],
       ...(uploadSourceMaps ? [SENTRY_PLUGIN] : []),
     ],
     owner: EAS_OWNER,

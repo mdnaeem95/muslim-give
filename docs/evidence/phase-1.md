@@ -329,3 +329,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the privacy policy text (needs professional review), the working deletion page (Phase 2), the two `.well-known` files (need the Apple Team ID and the Play signing fingerprint), a CI deploy job for hosting (production is deployed by CI only, spec 12.1)
 - Assumptions to confirm: `cleanUrls` serves `/privacy` from `privacy/index.html`; the CSP `default-src 'none'` with `style-src 'self'` lets the stylesheet load and blocks everything else
 - Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
+
+## PR #65: Kotlin 2.4 for the Android build
+
+- Requirement or rule IDs: Phase 1 gate (low-end Android speed check needs an Android release build), ADR 023
+- CI run: PR #65 checks
+- Tests: none; build configuration only, and `app.config.ts` is outside the coverage gate
+- What the tests prove: nothing new; the proof is the EAS build
+- Manual or device checks: run `eas build --profile staging --platform android` and install the APK (steps in the PR description)
+- Not verified, and why: the EAS build cannot run in the sandbox (no network); that Kotlin 2.4.0 builds with Expo SDK 58's other native modules (reanimated, worklets, screens, Sentry) is unproven until the build finishes
+- Not built, and why: the BoM 34.19.0 override (see ADR 023)
+- Assumptions to confirm: the other native modules compile under Kotlin 2.4.0; the first failure after this one, if any, is a different module
+- Spec or docs updated: `docs/adr/023-android-kotlin-version.md`, `docs/evidence/phase-1.md`
