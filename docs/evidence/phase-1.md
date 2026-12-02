@@ -361,6 +361,7 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Requirement or rule IDs: D-17, spec 9.4; Phase 1 gate (internal builds with Isa)
 - CI run: PR #68 checks (documentation only)
 - Tests: none
+- Also fixed: spec 22.4 held the D-25 row twice (the second without the 2026-12-02 confirmation); the stale copy is removed
 - Not verified, and why: decisions as stated by the author; nothing to run
 - Not built, and why: Phase 2 work has not started; it follows in its own PRs
 - Spec or docs updated: `docs/technical-spec.md` (22.4), `docs/evidence/phase-1.md`
