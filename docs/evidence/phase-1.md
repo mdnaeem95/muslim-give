@@ -306,3 +306,13 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the domain registration is the author's statement; no DNS or Hosting is set up yet
 - Not built, and why: Firebase Hosting, the privacy page and the app-link files wait for the app ID decision and the store accounts' IDs
 - Spec or docs updated: `docs/technical-spec.md` (22.4), `docs/evidence/phase-1.md`
+
+## PR #63: Record the budget alerts and the closed-test plan
+
+- Requirement or rule IDs: D-25, the Play closed-test risk row (spec 22.3 and 22.4), Phase 1 gate
+- CI run: PR #63 checks
+- Tests: none; documentation only
+- Manual or device checks: none
+- Not verified, and why: the budget alerts, the SGD billing account and the Blaze plans are the author's statement; I cannot open the Google Cloud or Firebase consoles
+- Not built, and why: nothing; Firebase Hosting for D-24 waits for its own PR
+- Spec or docs updated: `docs/technical-spec.md` (22.3, 22.4), `docs/evidence/phase-1.md`
