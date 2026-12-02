@@ -2,7 +2,10 @@ import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-gi
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
+import { useToday } from '../../src/clock/ClockProvider';
+import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
+import { seedTestDonations } from '../../src/data/seed-test-data';
 import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
 import { homeFor } from '../../src/lib/profile-view';
@@ -18,8 +21,13 @@ import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
 import { touchTarget } from '../../src/ui/touch';
 
+/** How many test entries the staging-only button adds (spec 16: the speed checks use 5,000). */
+const TEST_ENTRY_COUNT = 5000;
+
 export default function ProfileScreen(): React.JSX.Element {
   const toast = useToast();
+  const db = useDatabase();
+  const today = useToday();
   const { profile, save } = useProfile();
   const [name, setName] = useState(profile?.name ?? '');
   const [marital, setMarital] = useState<MaritalStatus | null>(profile?.maritalStatus ?? null);
@@ -108,6 +116,25 @@ export default function ProfileScreen(): React.JSX.Element {
         >
           <AppText color="primaryText" weight="semibold">
             {t('diagnostics.testReport')}
+          </AppText>
+        </Pressable>
+      ) : null}
+      {canSendTestReport(appEnvironment()) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('diagnostics.seed')}
+          onPress={() => {
+            try {
+              const added = seedTestDonations(db, TEST_ENTRY_COUNT, today);
+              toast(t('diagnostics.seeded', { count: added }));
+            } catch {
+              toast(t('diagnostics.seedFailed'), 'over');
+            }
+          }}
+          style={{ minHeight: touchTarget, justifyContent: 'center' }}
+        >
+          <AppText color="primaryText" weight="semibold">
+            {t('diagnostics.seed')}
           </AppText>
         </Pressable>
       ) : null}
