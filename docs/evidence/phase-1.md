@@ -296,3 +296,13 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the native tab bar (ADR 012) stays for later
 - Assumptions to confirm: `tabBarActiveBackgroundColor` ignores the item's radius and margins in the JavaScript tab bar, so the pill is drawn behind the icon instead
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #62: Record D-24 (production domain)
+
+- Requirement or rule IDs: D-24, spec 14.4 and 19.1
+- CI run: PR #62 checks
+- Tests: none; documentation only
+- Manual or device checks: none
+- Not verified, and why: the domain registration is the author's statement; no DNS or Hosting is set up yet
+- Not built, and why: Firebase Hosting, the privacy page and the app-link files wait for the app ID decision and the store accounts' IDs
+- Spec or docs updated: `docs/technical-spec.md` (22.4), `docs/evidence/phase-1.md`
