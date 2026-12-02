@@ -283,3 +283,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: Eid screen styling (placeholder until Phase 4); `react-native-svg` star (would add a dependency)
 - Assumptions to confirm: Fraunces SemiBold exports as `Fraunces_600SemiBold` from `@expo-google-fonts/fraunces/600SemiBold`; text at the largest size does not clip in the hero panel
 - Spec or docs updated: `docs/technical-spec.md` (6.5), `docs/adr/022-visual-redesign.md`, `docs/dependencies.md`, `docs/evidence/phase-1.md`
+
+## PR #61: Active tab pill fix
+
+- Requirement or rule IDs: spec 6.5 (design system), ADR 022
+- CI run: PR #61 checks (copy the numbers from the "Test evidence" summary at merge)
+- Tests: none new; the change is layout only and `app/` is outside the coverage gate
+- What the tests prove: nothing new; the existing suites still run unchanged
+- Mutation checks: not applicable
+- Manual or device checks: physical iPhone, see the PR description; the bug was found there (the active tab drew a flat, edge-to-edge tinted block instead of a rounded pill)
+- Not verified, and why: the look, and ESLint, cannot run in the sandbox
+- Not built, and why: the native tab bar (ADR 012) stays for later
+- Assumptions to confirm: `tabBarActiveBackgroundColor` ignores the item's radius and margins in the JavaScript tab bar, so the pill is drawn behind the icon instead
+- Spec or docs updated: `docs/evidence/phase-1.md`
