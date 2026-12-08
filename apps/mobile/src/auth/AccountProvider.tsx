@@ -1,5 +1,11 @@
 import { accountPromptDecision, type PromptState } from '@muslim-give/domain';
-import { liveDonationCount, readPromptState, recordPromptShown } from '@muslim-give/local-db';
+import {
+  hasUserRecords,
+  liveDonationCount,
+  readPromptState,
+  recordPromptShown,
+  resetForAccount,
+} from '@muslim-give/local-db';
 import { useRouter } from 'expo-router';
 import {
   createContext,
@@ -11,13 +17,15 @@ import {
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
+import { dataSignal } from '../data/data-signal';
 import { useDatabase } from '../data/DatabaseProvider';
 import { useProfile } from '../data/ProfileProvider';
 import { linkEmailAccount, type LinkResult } from '../lib/account';
+import { requestReset, signInToAccount, type ResetResult, type SignInResult } from '../lib/sign-in';
 import { logger } from '../observability/logger';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
-import { firebaseAccountPort, readAccountInfo } from './firebase-auth';
-import { useGuest } from './GuestProvider';
+import { firebaseAccountPort, firebaseSignInPort, readAccountInfo } from './firebase-auth';
+import { useAdoptUser, useGuest } from './GuestProvider';
 
 /** Spec 9.2: the prompt shows 1.4 s after the save toast, so "recorded" lands first. */
 const PROMPT_DELAY_MS = 1_400;
@@ -33,6 +41,9 @@ interface AccountApi {
   /** Asks whether the "Create free account" prompt is due, and shows it if so (spec 9.2). */
   readonly evaluatePrompt: () => void;
   readonly linkEmail: (email: string, password: string) => Promise<LinkResult>;
+  /** Signs in to an existing account on a phone with no records (spec 9.5). */
+  readonly signIn: (email: string, password: string) => Promise<SignInResult>;
+  readonly sendReset: (email: string) => Promise<ResetResult>;
 }
 
 const AccountContext = createContext<AccountApi | null>(null);
@@ -45,6 +56,7 @@ const AccountContext = createContext<AccountApi | null>(null);
 export function AccountProvider({ children }: { readonly children: ReactNode }): React.JSX.Element {
   const db = useDatabase();
   const guest = useGuest();
+  const adopt = useAdoptUser();
   const { profile } = useProfile();
   const router = useRouter();
   const [info, setInfo] = useState(readAccountInfo);
@@ -113,6 +125,42 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
     [refresh],
   );
 
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<SignInResult> => {
+      const result = await signInToAccount(
+        {
+          port: firebaseSignInPort,
+          hasRecords: () => hasUserRecords(db),
+          resetLocal: () => {
+            const reset = resetForAccount(db);
+            if (!reset.ok) logger.error('account.reset_failed', { code: reset.error.code });
+            return reset.ok;
+          },
+          adopt,
+          report: (event, code) => {
+            logger.error(event, { code });
+          },
+        },
+        email,
+        password,
+      );
+      if (result.status === 'signed_in') refresh();
+      return result;
+    },
+    [adopt, db, refresh],
+  );
+
+  const sendReset = useCallback(
+    (email: string): Promise<ResetResult> =>
+      requestReset(firebaseSignInPort, email, (event, code) => {
+        logger.error(event, { code });
+      }),
+    [],
+  );
+
+  // Records and the profile pulled from the account change what the account card shows.
+  useEffect(() => dataSignal.subscribe(refresh), [refresh]);
+
   return (
     <AccountContext.Provider
       value={{
@@ -123,6 +171,8 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
         refresh,
         evaluatePrompt,
         linkEmail,
+        signIn,
+        sendReset,
       }}
     >
       {children}

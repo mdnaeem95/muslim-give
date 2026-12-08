@@ -22,6 +22,7 @@ import { useCallback, useState } from 'react';
 import { Alert as NativeAlert } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
+import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { DonationForm } from '../../src/forms/DonationForm';
@@ -97,11 +98,12 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   );
   const [monthBudget, setMonthBudget] = useState<BudgetView>(budgetNow);
   // The tabs stay mounted, so a budget changed on the Budget tab, or an entry deleted from its detail, is read again when this tab shows.
+  const dataVersion = useDataVersion();
   useFocusEffect(
     useCallback(() => {
       setMonthBudget(budgetNow());
       setRecent(latestDonations(db, RECENT_COUNT));
-    }, [budgetNow, db]),
+    }, [budgetNow, db, dataVersion]),
   );
 
   const monthlyOn = monthly.on;

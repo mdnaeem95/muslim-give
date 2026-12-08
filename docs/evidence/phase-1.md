@@ -391,3 +391,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the merge screen for an email that already has an account (spec 9.5; for now the user sees "This email already has an account. Signing in to it comes in a later update."), Google and Apple sign-in, sign out, sign in on a new phone, delete and export (later Phase 2 PRs); a unit test for `AccountProvider` and the screens (outside the coverage gate)
 - Assumptions to confirm: `EmailAuthProvider`, `linkWithCredential` and `sendEmailVerification` are exported by `@react-native-firebase/auth` 27 as its documentation shows; `isAnonymous` exists on its `User`; the Firebase email-enumeration protection can make `auth/email-already-in-use` come back as another code, in which case the user sees the generic "Something went wrong" and I need the code from the log
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #70: Phase 2, sign in to an existing account on a phone with no records, and forgot password
+
+- Requirement or rule IDs: spec 9.4 (password reset, no account enumeration), 9.5 (empty-phone sign-in: the phone receives the account's records), 9.6 partly; E-02 partly (the merge screen for a phone with records is not built)
+- CI run: PR #70 checks
+- Tests: `apps/mobile/src/lib/sign-in.test.ts` (17 cases) and `packages/local-db/src/account-switch.test.ts` (9 cases)
+- What the tests prove: every Firebase sign-in code maps to a failure with a message (wrong password and unknown email read the same); a phone with records is refused before anything is sent; the local reset runs only after a successful sign-in and before the app adopts the new user; a failed sign-in leaves the phone untouched; a failed reset signs out again and does not adopt; the reset email goes to the trimmed address and reports "sent" for an address with no account; `hasUserRecords` is false on a new install and true for each of donations, recurring rules, Eid plans and receipts, and false again once deleted; `resetForAccount` gives profile, budget and prompt state the oldest clock so the account's copies win, empties the outbox and the pull cursors, keeps the device row, and changes nothing when the device row or install ID is bad
+- Mutation checks: not run
+- Manual or device checks: yes, two phones or a phone and an account made on the other (steps in the PR description)
+- Not verified, and why: ESLint cannot run here; the real `signInWithEmailAndPassword` and `sendPasswordResetEmail` from `@react-native-firebase/auth` 27 and `router.dismissAll()` from Expo Router are checked only against documentation; the screens, the provider wiring and the refresh after the first pull are device checks; the tests ran in a Node stand-in runner (both new files at 100% there), not Jest
+- Not built, and why: the merge screen for a phone that has records (spec 9.5, next PR) with `deleteGuest`; Google and Apple sign-in; sign out; the orphaned anonymous user is left for the later cleanup
+- Assumptions to confirm: with email enumeration protection on, a wrong password and an unknown email both return `auth/invalid-credential`; Budget and the donation detail screen still read the database on focus only, so they show the account's records after the next visit
+- Spec or docs updated: `docs/evidence/phase-1.md`

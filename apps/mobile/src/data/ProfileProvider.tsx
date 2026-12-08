@@ -4,9 +4,10 @@ import {
   type ProfileChange,
   type StoredProfile,
 } from '@muslim-give/local-db';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { logger } from '../observability/logger';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
+import { dataSignal } from './data-signal';
 import { useDatabase } from './DatabaseProvider';
 
 interface ProfileApi {
@@ -22,6 +23,14 @@ const ProfileContext = createContext<ProfileApi | null>(null);
 export function ProfileProvider({ children }: { readonly children: ReactNode }): React.JSX.Element {
   const db = useDatabase();
   const [profile, setProfile] = useState(() => readProfile(db));
+  // The account's profile can arrive after signing in on a new phone (spec 9.5).
+  useEffect(
+    () =>
+      dataSignal.subscribe(() => {
+        setProfile(readProfile(db));
+      }),
+    [db],
+  );
   const save = (change: ProfileChange): boolean => {
     try {
       const result = saveProfile(db, change, readSystemInstant(), readSystemMillis());

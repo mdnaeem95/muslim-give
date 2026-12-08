@@ -6,6 +6,7 @@ import { useFreshInstall } from '../data/DatabaseProvider';
 import { firebaseAuthPort } from './firebase-auth';
 
 const GuestContext = createContext<GuestState | null>(null);
+const AdoptContext = createContext<((uid: string) => void) | null>(null);
 
 /**
  * The silent anonymous account (spec 9.1 steps 2 and 4). It starts after the database is open and
@@ -41,11 +42,31 @@ export function GuestProvider({ children }: { readonly children: ReactNode }): R
     };
   }, [freshInstall]);
 
-  return <GuestContext.Provider value={state}>{children}</GuestContext.Provider>;
+  return (
+    <GuestContext.Provider value={state}>
+      <AdoptContext.Provider
+        value={(uid) => {
+          setState({ status: 'guest', uid });
+        }}
+      >
+        {children}
+      </AdoptContext.Provider>
+    </GuestContext.Provider>
+  );
 }
 
 export function useGuest(): GuestState {
   const state = useContext(GuestContext);
   if (state === null) throw new Error('guest.missing_provider');
   return state;
+}
+
+/**
+ * After signing in to an existing account (spec 9.5), the app syncs as that user instead of the
+ * guest it started with. The caller has already reset the phone's sync state.
+ */
+export function useAdoptUser(): (uid: string) => void {
+  const adopt = useContext(AdoptContext);
+  if (adopt === null) throw new Error('guest.missing_provider');
+  return adopt;
 }

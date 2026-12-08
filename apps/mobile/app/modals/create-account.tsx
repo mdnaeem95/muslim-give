@@ -111,6 +111,13 @@ export default function CreateAccountModal(): React.JSX.Element {
         />
       </Card>
       <Button
+        label={t('account.create.haveAccount')}
+        tone="secondary"
+        onPress={() => {
+          router.replace('/modals/sign-in');
+        }}
+      />
+      <Button
         label={t('account.create.close')}
         tone="secondary"
         onPress={() => {

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
+import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
@@ -88,12 +89,14 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
   const [filter, setFilter] = useState<HistoryFilter>('all');
   // The tabs stay mounted, so entries saved on the Log tab are read again whenever this one shows.
+  // `dataVersion` changes when records arrive from the account, so they show without a tab switch.
+  const dataVersion = useDataVersion();
   useFocusEffect(
     useCallback(() => {
       setDonations(allDonations(db));
       setBudget(readBudget(db));
       setPending(pendingMonths(db));
-    }, [db]),
+    }, [db, dataVersion]),
   );
   const currency = profile.homeCurrency;
   const view = useMemo(

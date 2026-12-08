@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useGuest } from '../auth/GuestProvider';
+import { dataSignal } from '../data/data-signal';
 import { outboxSignal } from '../data/outbox-signal';
 import { useDatabase } from '../data/DatabaseProvider';
 import { createNetworkTrigger, startChangeWatch } from '../lib/change-watch';
@@ -65,6 +66,7 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
         const pulled = await pullAll(db, pull, { wallMillis: readSystemMillis });
         if (pulled.invalid > 0)
           logger.error('sync.invalid_remote', { code: 'sync.invalid_remote' });
+        if (pulled.applied > 0) dataSignal.emit();
         const repaired = reconcileLocal(db, readSystemInstant(), readSystemMillis());
         if (!repaired.ok) logger.error('sync.reconcile_failed', { code: repaired.error.code });
         return {

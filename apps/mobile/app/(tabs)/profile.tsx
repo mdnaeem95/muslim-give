@@ -119,6 +119,13 @@ export default function ProfileScreen(): React.JSX.Element {
                     router.push('/modals/create-account');
                   }}
                 />
+                <Button
+                  label={t('signin.profile')}
+                  tone="secondary"
+                  onPress={() => {
+                    router.push('/modals/sign-in');
+                  }}
+                />
               </>
             )}
           </Card>
