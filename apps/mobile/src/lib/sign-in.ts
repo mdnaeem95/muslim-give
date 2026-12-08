@@ -72,8 +72,7 @@ export interface SignInDeps {
 }
 
 export type SignInResult =
-  | { readonly status: 'signed_in' }
-  | { readonly status: 'failed'; readonly failure: SignInFailure };
+  { readonly status: 'signed_in' } | { readonly status: 'failed'; readonly failure: SignInFailure };
 
 const failed = (
   failure: SignInFailure,
@@ -115,8 +114,7 @@ export async function signInToAccount(
 }
 
 export type ResetResult =
-  | { readonly status: 'sent' }
-  | { readonly status: 'failed'; readonly failure: SignInFailure };
+  { readonly status: 'sent' } | { readonly status: 'failed'; readonly failure: SignInFailure };
 
 /** "Forgot password": the same message whether or not the email has an account (spec 9.4). */
 export async function requestReset(
