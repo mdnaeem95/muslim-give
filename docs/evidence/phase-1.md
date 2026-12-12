@@ -419,3 +419,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: `deleteGuest` and the Cloud Functions package (next PR, needs an install); the old guest user is left in Firebase until then; the screen that lists likely duplicates (the Log shows a message with the count); restoring tombstoned records by support
 - Assumptions to confirm: closing the app mid-merge leaves the phone unchanged and the next launch syncs as the account with every record read again; account-only records tombstoned by "keep the phone" are purged by the existing tombstone sweep, not kept 30 days as spec 9.5 says
 - Spec or docs updated: `docs/technical-spec.md` (9.5 step 2), `docs/evidence/phase-1.md`
+
+## PR #72: Phase 2, `deleteGuest` Cloud Function and the app call
+
+- Requirement or rule IDs: spec 9.5 step 5, 12.2 (`deleteGuest`), threat T11; first code in `functions/`
+- CI run: PR #72 checks
+- Tests: `functions/src/delete-guest.test.ts` (11 cases), `apps/mobile/src/lib/functions-call.test.ts` (3), `apps/mobile/src/lib/merge-flow.test.ts` and `sign-in.test.ts` (updated)
+- What the tests prove: the function refuses an unsigned caller, a missing or wrongly sized token, a token that does not verify, any token of a linked account (password, Google, Apple) and the caller's own token; for an anonymous token it deletes the data first and the user second, so a failed data deletion leaves the user in place and a retry can finish; the audit entry holds a hash, never the ID; the "no such user" error counts as already deleted; the app reads the guest token before signing in, sends it with the account user's token to the Singapore function, never puts a token in an error, and a failed call is reported by code without troubling the person; after a choice and after Cancel the old guest is deleted without waiting
+- Mutation checks: not run
+- Manual or device checks: partly, see the PR description (the call needs the function deployed to staging)
+- Not verified, and why: `functions/src/index.ts` (the connection to `firebase-admin` 14.6.0 and `firebase-functions` 7.4.0: `verifyIdToken`, `recursiveDelete`, `deleteFiles`, `onCall` options) cannot be type-checked or run here (no network to install them); `@react-native-firebase/app`'s `getApp().options.projectId`; ESLint; the tests ran in a Node stand-in runner (delete-guest.ts, functions-call.ts, merge-flow.ts and sign-in.ts at 100% there), not Jest; `pnpm-lock.yaml` could not be updated here
+- Not built, and why: deploying functions (no deploy job exists; the `firebase.json` functions block, a build step and CI deploy come with the deploy PR); App Check in the app (a native module and console setup, its own PR); the emulator test for the function against real Auth, Firestore and Storage (a later PR with the deletion function); `deleteAccount`, `retentionSweep` and the others
+- Assumptions to confirm: the callable protocol over `fetch` (body `{data: ...}`, Bearer token) matches what `onCall` v2 expects; the `ENFORCE_APP_CHECK=false` deploy setting is read at deploy time from the functions environment; `users/{uid}/` is the Storage prefix (spec 12.2)
+- Spec or docs updated: `docs/technical-spec.md` (12.2, repository layout), `docs/evidence/phase-1.md`

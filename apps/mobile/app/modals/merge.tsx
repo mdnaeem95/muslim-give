@@ -123,7 +123,7 @@ export default function MergeModal(): React.JSX.Element {
         <Button
           label={t('merge.retry')}
           onPress={() => {
-            void merge.begin(session.uid);
+            void merge.begin(session.uid, merge.guestToken);
           }}
         />
         {failureText}

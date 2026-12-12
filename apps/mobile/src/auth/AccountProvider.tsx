@@ -25,7 +25,12 @@ import { linkEmailAccount, type LinkResult } from '../lib/account';
 import { requestReset, signInToAccount, type ResetResult, type SignInResult } from '../lib/sign-in';
 import { logger } from '../observability/logger';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
-import { firebaseAccountPort, firebaseSignInPort, readAccountInfo } from './firebase-auth';
+import {
+  firebaseAccountPort,
+  firebaseSignInPort,
+  readAccountInfo,
+  readGuestToken,
+} from './firebase-auth';
 import { useAdoptUser, useGuest } from './GuestProvider';
 
 /** Spec 9.2: the prompt shows 1.4 s after the save toast, so "recorded" lands first. */
@@ -132,6 +137,14 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
         {
           port: firebaseSignInPort,
           hasRecords: () => hasUserRecords(db),
+          guestToken: async () => {
+            try {
+              return await readGuestToken();
+            } catch (error: unknown) {
+              logger.failure('auth.guest_token_failed', error);
+              return null;
+            }
+          },
           pauseSync: syncPause.pause,
           resumeSync: syncPause.resume,
           resetLocal: () => {

@@ -9,6 +9,7 @@ const packages = [
   'packages/local-db',
   'packages/observability',
   'firebase',
+  'functions',
   'apps/mobile',
 ];
 const lines = ['### Test evidence', ''];

@@ -49,6 +49,7 @@ function harness(options: {
   readonly signIn?: () => Promise<string>;
   readonly signOut?: () => Promise<void>;
   readonly reset?: boolean;
+  readonly token?: string | null;
 }): Harness {
   const calls: string[] = [];
   const reports: string[] = [];
@@ -66,6 +67,10 @@ function harness(options: {
   const deps: SignInDeps = {
     port,
     hasRecords: () => options.records ?? false,
+    guestToken: () => {
+      calls.push('token');
+      return Promise.resolve(options.token === undefined ? 'guest-token' : options.token);
+    },
     pauseSync: () => {
       calls.push('pause');
     },
@@ -105,8 +110,18 @@ describe('signInToAccount (spec 9.5)', () => {
     expect(await signInToAccount(deps, 'a@b.co', 'secret-pass')).toEqual({
       status: 'needs_merge',
       uid: 'account-uid',
+      guestToken: 'guest-token',
     });
-    expect(calls).toEqual(['pause', 'signIn:a@b.co:secret-pass']);
+    expect(calls).toEqual(['token', 'pause', 'signIn:a@b.co:secret-pass']);
+  });
+
+  it('still merges when the guest token could not be read', async () => {
+    const { deps } = harness({ records: true, token: null });
+    expect(await signInToAccount(deps, 'a@b.co', 'secret-pass')).toEqual({
+      status: 'needs_merge',
+      uid: 'account-uid',
+      guestToken: null,
+    });
   });
 
   it('leaves the phone untouched when the sign-in fails', async () => {

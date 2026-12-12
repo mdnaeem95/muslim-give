@@ -42,6 +42,7 @@ jobs:
             packages/local-db/coverage
             packages/observability/coverage
             firebase/coverage
+            functions/coverage
             apps/mobile/coverage
           retention-days: 90
   rules:
