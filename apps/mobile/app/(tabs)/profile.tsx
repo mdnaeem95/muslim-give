@@ -1,7 +1,7 @@
 import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-give/domain';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Alert as NativeAlert, Pressable } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
@@ -10,6 +10,7 @@ import { seedTestDonations } from '../../src/data/seed-test-data';
 import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
 import { homeFor } from '../../src/lib/profile-view';
+import { signOutFailureKey } from '../../src/lib/sign-out';
 import { appEnvironment, sendTestReport } from '../../src/observability/sentry';
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
@@ -38,6 +39,18 @@ export default function ProfileScreen(): React.JSX.Element {
 
   const saved = (kept: boolean): void => {
     toast(kept ? t('profile.saved') : t('profile.failed'), kept ? 'default' : 'over');
+  };
+
+  const signOut = (): void => {
+    void account.signOut().then((result) => {
+      if (result.status === 'failed') {
+        toast(t(signOutFailureKey(result.failure)), 'over');
+        return;
+      }
+      setName('');
+      setMarital(null);
+      toast(t('signout.done'));
+    });
   };
 
   return (
@@ -109,7 +122,19 @@ export default function ProfileScreen(): React.JSX.Element {
           <Card>
             <AppText variant="heading">{t('account.profile.title')}</AppText>
             {account.linked ? (
-              <AppText>{t('account.profile.linked', { email: account.email ?? '' })}</AppText>
+              <>
+                <AppText>{t('account.profile.linked', { email: account.email ?? '' })}</AppText>
+                <Button
+                  label={t('signout.button')}
+                  tone="secondary"
+                  onPress={() => {
+                    NativeAlert.alert(t('signout.confirm.title'), t('signout.confirm.body'), [
+                      { text: t('signout.confirm.cancel'), style: 'cancel' },
+                      { text: t('signout.confirm.ok'), style: 'destructive', onPress: signOut },
+                    ]);
+                  }}
+                />
+              </>
             ) : (
               <>
                 <AppText>{t('account.profile.guest')}</AppText>
