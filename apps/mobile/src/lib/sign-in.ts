@@ -72,17 +72,23 @@ export interface SignInDeps {
   ) => void;
 }
 
-export type SignInResult =
-  | { readonly status: 'signed_in' }
-  | { readonly status: 'needs_merge'; readonly uid: string }
-  | { readonly status: 'failed'; readonly failure: SignInFailure };
+interface SignedIn {
+  readonly status: 'signed_in';
+}
 
-const failed = (
-  failure: SignInFailure,
-): { readonly status: 'failed'; readonly failure: SignInFailure } => ({
-  status: 'failed',
-  failure,
-});
+interface NeedsMerge {
+  readonly status: 'needs_merge';
+  readonly uid: string;
+}
+
+interface SignInFailed {
+  readonly status: 'failed';
+  readonly failure: SignInFailure;
+}
+
+export type SignInResult = SignedIn | NeedsMerge | SignInFailed;
+
+const failed = (failure: SignInFailure): SignInFailed => ({ status: 'failed', failure });
 
 /**
  * Sign in to an existing account (spec 9.5). On a phone with no records the account's records
