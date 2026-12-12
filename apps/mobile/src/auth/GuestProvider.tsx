@@ -7,6 +7,7 @@ import { firebaseAuthPort } from './firebase-auth';
 
 const GuestContext = createContext<GuestState | null>(null);
 const AdoptContext = createContext<((uid: string) => void) | null>(null);
+const RestartContext = createContext<(() => void) | null>(null);
 
 /**
  * The silent anonymous account (spec 9.1 steps 2 and 4). It starts after the database is open and
@@ -17,6 +18,7 @@ const AdoptContext = createContext<((uid: string) => void) | null>(null);
 export function GuestProvider({ children }: { readonly children: ReactNode }): React.JSX.Element {
   const freshInstall = useFreshInstall();
   const [state, setState] = useState<GuestState>({ status: 'local_only' });
+  const [restarts, setRestarts] = useState(0);
 
   useEffect(() => {
     const session = createGuestSession({
@@ -40,7 +42,7 @@ export function GuestProvider({ children }: { readonly children: ReactNode }): R
       subscription.remove();
       session.stop();
     };
-  }, [freshInstall]);
+  }, [freshInstall, restarts]);
 
   return (
     <GuestContext.Provider value={state}>
@@ -49,7 +51,14 @@ export function GuestProvider({ children }: { readonly children: ReactNode }): R
           setState({ status: 'guest', uid });
         }}
       >
-        {children}
+        <RestartContext.Provider
+          value={() => {
+            setState({ status: 'local_only' });
+            setRestarts((count) => count + 1);
+          }}
+        >
+          {children}
+        </RestartContext.Provider>
       </AdoptContext.Provider>
     </GuestContext.Provider>
   );
@@ -69,4 +78,14 @@ export function useAdoptUser(): (uid: string) => void {
   const adopt = useContext(AdoptContext);
   if (adopt === null) throw new Error('guest.missing_provider');
   return adopt;
+}
+
+/**
+ * After signing out (spec 8.7) the phone starts again as a new guest: the state returns to "local
+ * only" and a new anonymous user is created in the background, as on a first open.
+ */
+export function useStartNewGuest(): () => void {
+  const restart = useContext(RestartContext);
+  if (restart === null) throw new Error('guest.missing_provider');
+  return restart;
 }

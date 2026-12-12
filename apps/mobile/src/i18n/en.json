@@ -496,5 +496,13 @@
   "merge.done.duplicates.one": "Done. 1 group of entries looks the same. Check your Log for duplicates.",
   "merge.done.duplicates.other": "Done. {count} groups of entries look the same. Check your Log for duplicates.",
   "merge.fail.apply": "That didn't work, and nothing was changed. Please try again.",
-  "merge.fail.cancel": "Couldn't cancel. Check your connection and try again."
+  "merge.fail.cancel": "Couldn't cancel. Check your connection and try again.",
+  "signout.button": "Sign out",
+  "signout.confirm.title": "Sign out?",
+  "signout.confirm.body": "Your records stay safe in your account and come back when you sign in again. They will be removed from this phone.",
+  "signout.confirm.cancel": "Stay signed in",
+  "signout.confirm.ok": "Sign out",
+  "signout.done": "You're signed out. Sign in any time to get your records back.",
+  "signout.fail.unsent": "Some records haven't been saved to your account yet. Connect to the internet, then try again.",
+  "signout.fail.unknown": "Couldn't finish signing out. Please try again."
 }

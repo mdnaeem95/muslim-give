@@ -24,8 +24,8 @@ import { outboxSignal } from './outbox-signal';
 const DATABASE_NAME = 'muslim-give.db';
 
 /** Launch market (spec 1): the home country and currency until the person changes them in Profile. */
-const HOME_COUNTRY = 'SG';
-const HOME_CURRENCY = 'SGD';
+export const HOME_COUNTRY = 'SG';
+export const HOME_CURRENCY = 'SGD';
 
 type State =
   | { readonly status: 'opening' }

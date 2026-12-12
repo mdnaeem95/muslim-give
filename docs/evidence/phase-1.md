@@ -432,3 +432,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: deploying functions (no deploy job exists; the `firebase.json` functions block, a build step and CI deploy come with the deploy PR); App Check in the app (a native module and console setup, its own PR); the emulator test for the function against real Auth, Firestore and Storage (a later PR with the deletion function); `deleteAccount`, `retentionSweep` and the others
 - Assumptions to confirm: the callable protocol over `fetch` (body `{data: ...}`, Bearer token) matches what `onCall` v2 expects; the `ENFORCE_APP_CHECK=false` deploy setting is read at deploy time from the functions environment; `users/{uid}/` is the Storage prefix (spec 12.2)
 - Spec or docs updated: `docs/technical-spec.md` (12.2, repository layout), `docs/evidence/phase-1.md`
+
+## PR #73: Phase 2, sign out
+
+- Requirement or rule IDs: spec 8.7, E-26 (sign out with unsent changes offline); E-08 partly (records return on the next sign-in, already built in PR #70)
+- CI run: PR #73 checks
+- Tests: `packages/local-db/src/sign-out.test.ts` (4 cases), `apps/mobile/src/lib/sign-out.test.ts` (5 cases)
+- What the tests prove: sign-out is refused while any change waits to upload and nothing is touched; otherwise the donations and every other record table, the upload queue, the pull positions, the caches and the old install identity are wiped and the phone starts again with a new install ID and a first-open profile (welcome not seen, name empty), with only that profile queued for upload; a profile that cannot be stored undoes the whole wipe; the app signs out of Firebase before it wipes, so a failed sign-out never leaves an empty phone signed in to the account; a failed wipe still starts a new guest and reports failure; every failure has a message
+- Mutation checks: not run
+- Manual or device checks: yes, with a staging build (steps in the PR description)
+- Not verified, and why: ESLint; the screens, the confirmation, the new guest sign-in after sign-out and the Welcome card coming back are device checks; the tests ran in a Node stand-in runner (both new files at 100% there), not Jest
+- Not built, and why: wiping receipt files, scheduled notifications and secure-store entries (spec 8.7), because none of those exist yet; each feature must add its own wipe when it is built
+- Assumptions to confirm: signing out of Firebase works offline (the native SDK clears the local session); the 2-second upload delay after a save means "Sign out" right after logging an entry can show the "not saved yet" message for a moment
+- Spec or docs updated: `docs/evidence/phase-1.md`

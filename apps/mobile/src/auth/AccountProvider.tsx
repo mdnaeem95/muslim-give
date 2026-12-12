@@ -2,9 +2,11 @@ import { accountPromptDecision, type PromptState } from '@muslim-give/domain';
 import {
   hasUserRecords,
   liveDonationCount,
+  pendingCount,
   readPromptState,
   recordPromptShown,
   resetForAccount,
+  wipeForSignOut,
 } from '@muslim-give/local-db';
 import { useRouter } from 'expo-router';
 import {
@@ -18,12 +20,14 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { dataSignal } from '../data/data-signal';
-import { useDatabase } from '../data/DatabaseProvider';
+import { HOME_COUNTRY, HOME_CURRENCY, useDatabase } from '../data/DatabaseProvider';
 import { syncPause } from '../data/sync-pause';
 import { useProfile } from '../data/ProfileProvider';
 import { linkEmailAccount, type LinkResult } from '../lib/account';
 import { requestReset, signInToAccount, type ResetResult, type SignInResult } from '../lib/sign-in';
+import { signOutOfAccount, type SignOutResult } from '../lib/sign-out';
 import { logger } from '../observability/logger';
+import { newId } from '../platform/random';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import {
   firebaseAccountPort,
@@ -31,7 +35,7 @@ import {
   readAccountInfo,
   readGuestToken,
 } from './firebase-auth';
-import { useAdoptUser, useGuest } from './GuestProvider';
+import { useAdoptUser, useGuest, useStartNewGuest } from './GuestProvider';
 
 /** Spec 9.2: the prompt shows 1.4 s after the save toast, so "recorded" lands first. */
 const PROMPT_DELAY_MS = 1_400;
@@ -50,6 +54,8 @@ interface AccountApi {
   /** Signs in to an existing account on a phone with no records (spec 9.5). */
   readonly signIn: (email: string, password: string) => Promise<SignInResult>;
   readonly sendReset: (email: string) => Promise<ResetResult>;
+  /** Signs out and returns the phone to a fresh guest start (spec 8.7). */
+  readonly signOut: () => Promise<SignOutResult>;
 }
 
 const AccountContext = createContext<AccountApi | null>(null);
@@ -63,6 +69,7 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
   const db = useDatabase();
   const guest = useGuest();
   const adopt = useAdoptUser();
+  const startNewGuest = useStartNewGuest();
   const { profile } = useProfile();
   const router = useRouter();
   const [info, setInfo] = useState(readAccountInfo);
@@ -174,6 +181,34 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
     [],
   );
 
+  const signOut = useCallback(async (): Promise<SignOutResult> => {
+    const result = await signOutOfAccount({
+      pending: () => pendingCount(db),
+      pauseSync: syncPause.pause,
+      resumeSync: syncPause.resume,
+      authSignOut: () => firebaseSignInPort.signOut(),
+      wipe: () => {
+        const wallMillis = readSystemMillis();
+        const wiped = wipeForSignOut(db, {
+          installId: newId(wallMillis),
+          now: readSystemInstant(),
+          wallMillis,
+          homeCountryCode: HOME_COUNTRY,
+          homeCurrency: HOME_CURRENCY,
+        });
+        if (!wiped.ok) logger.error('account.signout_wipe_failed', { code: wiped.error.code });
+        return wiped.ok;
+      },
+      startNewGuest,
+      report: (event, code) => {
+        logger.error(event, { code });
+      },
+    });
+    refresh();
+    dataSignal.emit();
+    return result;
+  }, [db, refresh, startNewGuest]);
+
   // Records and the profile pulled from the account change what the account card shows.
   useEffect(() => dataSignal.subscribe(refresh), [refresh]);
 
@@ -189,6 +224,7 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
         linkEmail,
         signIn,
         sendReset,
+        signOut,
       }}
     >
       {children}
