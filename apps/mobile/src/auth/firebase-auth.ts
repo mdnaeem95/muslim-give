@@ -55,7 +55,7 @@ export const firebaseSignInPort: SignInPort = {
  */
 export async function readGuestToken(): Promise<string | null> {
   const user = getAuth().currentUser;
-  if (user === null || !user.isAnonymous) return null;
+  if (user?.isAnonymous !== true) return null;
   return user.getIdToken(true);
 }
 
