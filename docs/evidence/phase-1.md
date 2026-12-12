@@ -445,3 +445,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: wiping receipt files, scheduled notifications and secure-store entries (spec 8.7), because none of those exist yet; each feature must add its own wipe when it is built
 - Assumptions to confirm: signing out of Firebase works offline (the native SDK clears the local session); the 2-second upload delay after a save means "Sign out" right after logging an entry can show the "not saved yet" message for a moment
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #74: Phase 2, export my data
+
+- Requirement or rule IDs: spec 10.13 R-EXP-01 to R-EXP-03 (donations CSV only), 9.7 ("Export my data first" is offered by the delete screen in the next PR)
+- CI run: PR #74 checks
+- Tests: `packages/local-db/src/export-rows.test.ts` (2 cases), `apps/mobile/src/lib/export-csv.test.ts` (19), `apps/mobile/src/lib/export-flow.test.ts` (6)
+- What the tests prove: only live donations are listed, oldest first; monthly-giving and Eid-plan flags and the count of live receipts are right; a cell starting with `=`, `+`, `-`, `@`, tab or CR gets an apostrophe, and a cell with a comma, quote or line break is quoted with quotes doubled; the file starts with a UTF-8 byte-order mark and uses CRLF; amounts are decimal text in the currency's precision; labels, not codes, are written; empty names, relationships and occasions leave empty cells; an empty list, a phone that cannot share, a write failure and a rejected share sheet each end with a message and a code-only report, never the error text
+- Mutation checks: not run
+- Manual or device checks: yes, with a staging build (steps in the PR description)
+- Not verified, and why: ESLint; `expo-file-system` (`File`, `Paths`) and `expo-sharing` could not be installed here, so `src/platform/export-file.ts` and the Profile card are device checks; the tests ran in a Node stand-in runner (new files at 100% there), not Jest
+- Not built, and why: the "Everything" ZIP (all tables as CSV and JSON plus receipt files), because receipts do not exist yet; the `export_done` analytics event, because analytics does not exist yet
+- Assumptions to confirm: `file.exists`, `file.delete()`, `file.create()`, `file.write(text)` are synchronous in `expo-file-system` ~58.0.17; the Android share sheet opens a `text/csv` file from the cache
+- Spec or docs updated: `docs/evidence/phase-1.md`
