@@ -29,10 +29,15 @@ export interface DeleteGuestPorts {
   readonly audit: (entry: AuditEntry) => void;
 }
 
-const FAILURES = ['unauthenticated', 'invalid-argument', 'permission-denied', 'internal'] as const;
+export const DELETE_GUEST_FAILURES = [
+  'unauthenticated',
+  'invalid-argument',
+  'permission-denied',
+  'internal',
+] as const;
 
 /** The Firebase callable error codes this function answers with. */
-export type DeleteGuestFailure = (typeof FAILURES)[number];
+export type DeleteGuestFailure = (typeof DELETE_GUEST_FAILURES)[number];
 
 interface Deleted {
   readonly ok: true;

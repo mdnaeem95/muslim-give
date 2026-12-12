@@ -21,7 +21,7 @@ const FAILURE_COPY: Readonly<Record<MergeFailure, CopyKey>> = {
 
 export const mergeFailureKey = (failure: MergeFailure): CopyKey => FAILURE_COPY[failure];
 
-const MERGE_EVENTS = [
+export const MERGE_EVENTS = [
   'merge.stage_failed',
   'merge.apply_failed',
   'merge.cancel_failed',
