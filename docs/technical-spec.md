@@ -577,7 +577,7 @@ Apple's guideline 4.8 requires an equivalent privacy-focused login option whenev
 This happens when someone already created an account on an old phone. The phone is the source of truth for the guest records, which makes every option safe to offer.
 
 1. Keep the current anonymous user's ID token in memory (valid for one hour) as proof of ownership.
-2. Sign in to the existing account with the credential. Pull its records into staging tables (`staging_*`), not the live tables.
+2. Sign in to the existing account with the credential. Pull its records into memory (staging), not the live tables. They are held in memory, not in SQLite staging tables (decision of 2026-12-12): closing the app before a choice leaves the phone unchanged, and the pull positions are cleared first so the next sync as the account reads everything. Sync is paused from the sign-in until the choice or Cancel.
 3. Show the merge screen with counts: "On this phone: 5 donations. In your account: 42 donations." Three choices, as the spec requires:
    - **Keep the account's records** — discard this phone's records (warn: "The 5 donations on this phone will be removed").
    - **Keep the records on this phone** — the account's records are replaced by this phone's (two-step confirmation; the replaced records are kept server-side as tombstones for 30 days so support can restore them).

@@ -8,7 +8,6 @@ export type SignInFailure =
   | 'too_many'
   | 'disabled'
   | 'invalid_email'
-  | 'has_records'
   | 'reset_failed'
   | 'unknown';
 
@@ -41,7 +40,6 @@ const FAILURE_COPY: Readonly<Record<SignInFailure, CopyKey>> = {
   too_many: 'account.fail.too_many',
   disabled: 'signin.fail.disabled',
   invalid_email: 'account.email.invalid',
-  has_records: 'signin.fail.has_records',
   reset_failed: 'signin.fail.reset_failed',
   unknown: 'account.fail.unknown',
 };
@@ -61,6 +59,9 @@ export interface SignInDeps {
   readonly port: SignInPort;
   /** True when this phone already holds donations, plans or receipts of its own. */
   readonly hasRecords: () => boolean;
+  /** Stops syncing while the app and the signed-in user disagree (nothing may upload meanwhile). */
+  readonly pauseSync: () => void;
+  readonly resumeSync: () => void;
   /** Makes the phone's own settings lose to the account's, and forgets the guest's sync state. */
   readonly resetLocal: () => boolean;
   /** Tells the app which user it now syncs as. */
@@ -72,7 +73,9 @@ export interface SignInDeps {
 }
 
 export type SignInResult =
-  { readonly status: 'signed_in' } | { readonly status: 'failed'; readonly failure: SignInFailure };
+  | { readonly status: 'signed_in' }
+  | { readonly status: 'needs_merge'; readonly uid: string }
+  | { readonly status: 'failed'; readonly failure: SignInFailure };
 
 const failed = (
   failure: SignInFailure,
@@ -82,39 +85,47 @@ const failed = (
 });
 
 /**
- * Sign in to an existing account on a phone with no records (spec 9.5, empty-phone case). A phone
- * that has records needs the merge screen, so it is refused here before anything is sent. The
- * local reset runs only after a successful sign-in, so a wrong password never touches the phone,
- * and before the app adopts the new user, so nothing syncs under the wrong state.
+ * Sign in to an existing account (spec 9.5). On a phone with no records the account's records
+ * simply arrive ("Welcome back"). A phone with records signs in and then needs the merge screen,
+ * so nothing is reset and sync stays paused until the person chooses. The local reset runs only
+ * after a successful sign-in, so a wrong password never touches the phone, and before the app
+ * adopts the new user, so nothing syncs under the wrong state. Sync is paused from the start,
+ * because between the sign-in and the adoption the signed-in user is not the one sync uploads as.
  */
 export async function signInToAccount(
   deps: SignInDeps,
   email: string,
   password: string,
 ): Promise<SignInResult> {
-  if (deps.hasRecords()) return failed('has_records');
+  const hasRecords = deps.hasRecords();
+  deps.pauseSync();
   let uid: string;
   try {
     uid = await deps.port.signIn(email.trim(), password);
   } catch (error: unknown) {
+    deps.resumeSync();
     const code = codeOf(error);
     deps.report('auth.signin_existing_failed', code);
     return failed(signInFailure(code));
   }
+  if (hasRecords) return { status: 'needs_merge', uid };
   if (!deps.resetLocal()) {
     try {
       await deps.port.signOut();
     } catch (error: unknown) {
       deps.report('auth.signout_failed', codeOf(error));
     }
+    deps.resumeSync();
     return failed('reset_failed');
   }
   deps.adopt(uid);
+  deps.resumeSync();
   return { status: 'signed_in' };
 }
 
 export type ResetResult =
-  { readonly status: 'sent' } | { readonly status: 'failed'; readonly failure: SignInFailure };
+  | { readonly status: 'sent' }
+  | { readonly status: 'failed'; readonly failure: SignInFailure };
 
 /** "Forgot password": the same message whether or not the email has an account (spec 9.4). */
 export async function requestReset(

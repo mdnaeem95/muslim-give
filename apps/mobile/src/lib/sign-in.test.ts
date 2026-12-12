@@ -29,7 +29,6 @@ describe('signInFailure', () => {
       'too_many',
       'disabled',
       'invalid_email',
-      'has_records',
       'reset_failed',
       'unknown',
     ];
@@ -67,6 +66,12 @@ function harness(options: {
   const deps: SignInDeps = {
     port,
     hasRecords: () => options.records ?? false,
+    pauseSync: () => {
+      calls.push('pause');
+    },
+    resumeSync: () => {
+      calls.push('resume');
+    },
     resetLocal: () => {
       calls.push('reset');
       return options.reset ?? true;
@@ -81,21 +86,27 @@ function harness(options: {
   return { deps, calls, reports };
 }
 
-describe('signInToAccount (spec 9.5, empty phone)', () => {
+describe('signInToAccount (spec 9.5)', () => {
   it('signs in, resets the phone, then adopts the account, in that order', async () => {
     const { deps, calls } = harness({});
     const result = await signInToAccount(deps, ' a@b.co ', 'secret-pass');
     expect(result).toEqual({ status: 'signed_in' });
-    expect(calls).toEqual(['signIn:a@b.co:secret-pass', 'reset', 'adopt:account-uid']);
+    expect(calls).toEqual([
+      'pause',
+      'signIn:a@b.co:secret-pass',
+      'reset',
+      'adopt:account-uid',
+      'resume',
+    ]);
   });
 
-  it('refuses a phone with records before sending anything', async () => {
+  it('signs in a phone with records but resets nothing and keeps sync paused for the merge', async () => {
     const { deps, calls } = harness({ records: true });
     expect(await signInToAccount(deps, 'a@b.co', 'secret-pass')).toEqual({
-      status: 'failed',
-      failure: 'has_records',
+      status: 'needs_merge',
+      uid: 'account-uid',
     });
-    expect(calls).toEqual([]);
+    expect(calls).toEqual(['pause', 'signIn:a@b.co:secret-pass']);
   });
 
   it('leaves the phone untouched when the sign-in fails', async () => {
@@ -106,7 +117,7 @@ describe('signInToAccount (spec 9.5, empty phone)', () => {
       status: 'failed',
       failure: 'wrong_credentials',
     });
-    expect(calls).toEqual(['signIn:a@b.co:wrong']);
+    expect(calls).toEqual(['pause', 'signIn:a@b.co:wrong', 'resume']);
     expect(reports).toEqual(['auth.signin_existing_failed:auth/invalid-credential']);
   });
 
@@ -116,7 +127,7 @@ describe('signInToAccount (spec 9.5, empty phone)', () => {
       status: 'failed',
       failure: 'reset_failed',
     });
-    expect(calls).toEqual(['signIn:a@b.co:secret-pass', 'reset', 'signOut']);
+    expect(calls).toEqual(['pause', 'signIn:a@b.co:secret-pass', 'reset', 'signOut', 'resume']);
   });
 
   it('reports a failed sign-out after a failed reset, by code only', async () => {

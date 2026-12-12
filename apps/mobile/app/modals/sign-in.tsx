@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
+import { useMerge } from '../../src/auth/MergeProvider';
 import { t } from '../../src/i18n';
 import { checkEmail, EMAIL_MAX, PASSWORD_MAX } from '../../src/lib/account';
 import { signInFailureKey } from '../../src/lib/sign-in';
@@ -23,6 +24,7 @@ export default function SignInModal(): React.JSX.Element {
   const router = useRouter();
   const toast = useToast();
   const account = useAccount();
+  const merge = useMerge();
   const [step, setStep] = useState<Step>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,6 +46,11 @@ export default function SignInModal(): React.JSX.Element {
       setWorking(false);
       if (result.status === 'failed') {
         setFailure(t(signInFailureKey(result.failure)));
+        return;
+      }
+      if (result.status === 'needs_merge') {
+        void merge.begin(result.uid);
+        router.replace('/modals/merge');
         return;
       }
       toast(t('signin.welcome'));

@@ -404,3 +404,18 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the merge screen for a phone that has records (spec 9.5, next PR) with `deleteGuest`; Google and Apple sign-in; sign out; the orphaned anonymous user is left for the later cleanup
 - Assumptions to confirm: with email enumeration protection on, a wrong password and an unknown email both return `auth/invalid-credential`; Budget and the donation detail screen still read the database on focus only, so they show the account's records after the next visit
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #71: Phase 2, merge screen for an account that already has records
+
+- Requirement or rule IDs: spec 9.5 steps 1 to 4 and 6 (steps 5, `deleteGuest`, is the next PR), E-02 and E-03 partly (the likely-duplicates review list is not built)
+- CI run: PR #71 checks
+- Tests: `packages/local-db/src/merge.test.ts` (19 cases), `apps/mobile/src/lib/merge-flow.test.ts` (8 cases), `apps/mobile/src/lib/sign-in.test.ts` (updated)
+- What the tests prove: the account's records are read page by page into memory and a transient failure stops it; counts of live records on each side; "combine" keeps both sets, the account's profile, budget and prompt state win (and the phone's stay when the account has none), the phone's records are queued for upload and the clock is moved past everything pulled; "keep the account" removes the phone's records and queues nothing; "keep the phone" keeps the phone's records and settings, turns the account-only records into tombstones, gives every phone record a clock newer than any account record (including ones that were not applied), and queues everything; a clock or value the database refuses undoes the whole choice; "likely duplicates" groups live entries by date, amount, currency and recipient; Cancel signs out, signs in as a new guest, queues every record and adopts the guest, and can be retried; signing in on a phone with records returns "needs merge" with nothing reset, and sync is paused from the start of every sign-in
+- Mutation checks: not run
+- Manual or device checks: yes, two phones with a staging build (steps in the PR description)
+- Bug found while testing: the first "keep the phone" gave the phone's copies clocks that could be older than the account's when the account's copy of the same record was not applied; fixed by moving the clock past the newest account clock first, covered by a test
+- Decision recorded: the account's records are staged in memory, not in SQLite `staging_*` tables (author's choice, 2026-12-12); spec 9.5 step 2 updated
+- Not verified, and why: ESLint and the real Firebase, Firestore and Expo Router types cannot run in the sandbox; the merge screen, the Android back button block, the sync pause and the first sync after a choice are device checks; the tests ran in a Node stand-in runner (merge.ts, merge-flow.ts and sign-in.ts at 100% there), not Jest
+- Not built, and why: `deleteGuest` and the Cloud Functions package (next PR, needs an install); the old guest user is left in Firebase until then; the screen that lists likely duplicates (the Log shows a message with the count); restoring tombstoned records by support
+- Assumptions to confirm: closing the app mid-merge leaves the phone unchanged and the next launch syncs as the account with every record read again; account-only records tombstoned by "keep the phone" are purged by the existing tombstone sweep, not kept 30 days as spec 9.5 says
+- Spec or docs updated: `docs/technical-spec.md` (9.5 step 2), `docs/evidence/phase-1.md`
