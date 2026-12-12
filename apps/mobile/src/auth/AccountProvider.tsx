@@ -19,6 +19,7 @@ import {
 import { AppState } from 'react-native';
 import { dataSignal } from '../data/data-signal';
 import { useDatabase } from '../data/DatabaseProvider';
+import { syncPause } from '../data/sync-pause';
 import { useProfile } from '../data/ProfileProvider';
 import { linkEmailAccount, type LinkResult } from '../lib/account';
 import { requestReset, signInToAccount, type ResetResult, type SignInResult } from '../lib/sign-in';
@@ -131,6 +132,8 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
         {
           port: firebaseSignInPort,
           hasRecords: () => hasUserRecords(db),
+          pauseSync: syncPause.pause,
+          resumeSync: syncPause.resume,
           resetLocal: () => {
             const reset = resetForAccount(db);
             if (!reset.ok) logger.error('account.reset_failed', { code: reset.error.code });

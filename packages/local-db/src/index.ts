@@ -5,6 +5,7 @@ export * from './migrate.js';
 export * from './migrations.generated.js';
 export * from './donations.js';
 export * from './account-switch.js';
+export * from './merge.js';
 export * from './device.js';
 export * from './profile.js';
 export * from './prompt.js';

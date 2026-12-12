@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AccountProvider } from '../src/auth/AccountProvider';
+import { MergeProvider } from '../src/auth/MergeProvider';
 import { GuestProvider } from '../src/auth/GuestProvider';
 import { ClockProvider } from '../src/clock/ClockProvider';
 import { DatabaseProvider } from '../src/data/DatabaseProvider';
@@ -29,21 +30,27 @@ export default function RootLayout(): React.JSX.Element | null {
             <ProfileProvider>
               <ToastProvider>
                 <AccountProvider>
-                  <MonthlyGiving>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="donation/[id]" />
-                      <Stack.Screen name="donation/edit/[id]" />
-                      <Stack.Screen
-                        name="modals/create-account"
-                        options={{ presentation: 'modal' }}
-                      />
-                      <Stack.Screen name="modals/sign-in" options={{ presentation: 'modal' }} />
-                      <Stack.Screen
-                        name="modals/welcome"
-                        options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-                      />
-                    </Stack>
-                  </MonthlyGiving>
+                  <MergeProvider>
+                    <MonthlyGiving>
+                      <Stack screenOptions={{ headerShown: false }}>
+                        <Stack.Screen name="donation/[id]" />
+                        <Stack.Screen name="donation/edit/[id]" />
+                        <Stack.Screen
+                          name="modals/create-account"
+                          options={{ presentation: 'modal' }}
+                        />
+                        <Stack.Screen name="modals/sign-in" options={{ presentation: 'modal' }} />
+                        <Stack.Screen
+                          name="modals/merge"
+                          options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                        />
+                        <Stack.Screen
+                          name="modals/welcome"
+                          options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                        />
+                      </Stack>
+                    </MonthlyGiving>
+                  </MergeProvider>
                 </AccountProvider>
               </ToastProvider>
             </ProfileProvider>

@@ -119,14 +119,14 @@ function upsert(db: SqlExecutor, table: string, row: ReadonlyMap<string, SqlValu
   );
 }
 
-interface PageOutcome {
+export interface PageOutcome {
   readonly applied: number;
   readonly ignored: number;
   readonly invalid: number;
 }
 
 /** Spec 8.4's apply rule for one page, in one transaction with the cursor and the clock. */
-function applyPage(
+export function applyPage(
   db: SqlExecutor,
   table: string,
   docs: readonly RemoteDoc[],

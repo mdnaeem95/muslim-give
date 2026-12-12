@@ -13,6 +13,7 @@ import { useGuest } from '../auth/GuestProvider';
 import { dataSignal } from '../data/data-signal';
 import { outboxSignal } from '../data/outbox-signal';
 import { useDatabase } from '../data/DatabaseProvider';
+import { useSyncPaused } from '../data/sync-pause';
 import { createNetworkTrigger, startChangeWatch } from '../lib/change-watch';
 import {
   createFirestorePull,
@@ -37,7 +38,8 @@ import { createFirestoreAccess, createFirestoreWatch } from './firestore-native'
 export function SyncProvider({ children }: { readonly children: ReactNode }): React.JSX.Element {
   const db = useDatabase();
   const guest = useGuest();
-  const uid = guest.status === 'guest' ? guest.uid : null;
+  const paused = useSyncPaused();
+  const uid = guest.status === 'guest' && !paused ? guest.uid : null;
 
   useEffect(() => {
     if (uid === null) return undefined;
