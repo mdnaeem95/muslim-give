@@ -37,6 +37,7 @@ export default function RootLayout(): React.JSX.Element | null {
                         name="modals/create-account"
                         options={{ presentation: 'modal' }}
                       />
+                      <Stack.Screen name="modals/sign-in" options={{ presentation: 'modal' }} />
                       <Stack.Screen
                         name="modals/welcome"
                         options={{ presentation: 'fullScreenModal', gestureEnabled: false }}

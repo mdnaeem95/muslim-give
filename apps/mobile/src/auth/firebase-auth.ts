@@ -3,11 +3,14 @@ import {
   getAuth,
   linkWithCredential,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInAnonymously,
+  signInWithEmailAndPassword,
   signOut,
 } from '@react-native-firebase/auth';
 import type { AccountPort } from '../lib/account';
 import type { AuthPort } from '../lib/guest-session';
+import type { SignInPort } from '../lib/sign-in';
 
 /**
  * Firebase Authentication behind the app's own small interface (spec 9.1). The native SDK keeps
@@ -34,6 +37,16 @@ export const firebaseAccountPort: AccountPort = {
     if (user === null) throw new Error('auth.no_user');
     await sendEmailVerification(user);
   },
+};
+
+/** Signing in to an account made on another phone, and the password reset email (spec 9.4, 9.5). */
+export const firebaseSignInPort: SignInPort = {
+  signIn: async (email, password) => {
+    const credential = await signInWithEmailAndPassword(getAuth(), email, password);
+    return credential.user.uid;
+  },
+  signOut: () => signOut(getAuth()),
+  sendReset: (email) => sendPasswordResetEmail(getAuth(), email),
 };
 
 export interface AccountInfo {
