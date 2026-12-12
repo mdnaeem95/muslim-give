@@ -146,7 +146,7 @@ describe('stageAccount', () => {
   };
 
   it('reads every table, following pages until a short one', async () => {
-    const full = Array.from({ length: PULL_PAGE_SIZE }, (_, i) => remoteDonation(`d${i}`));
+    const full = Array.from({ length: PULL_PAGE_SIZE }, (_, i) => remoteDonation(`d${String(i)}`));
     const result = await stageAccount(
       portOf({
         donations: [
