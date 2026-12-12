@@ -140,7 +140,7 @@ export function readGift(raw: Record<string, SqlValue>): Omit<NewDonation, 'date
   };
 }
 
-function toDonation(raw: Record<string, SqlValue>): StoredDonation {
+export function toDonation(raw: Record<string, SqlValue>): StoredDonation {
   const date = parseCivilDate(text(raw.date));
   if (!date.ok) throw new Error('row.corrupt');
   return {
