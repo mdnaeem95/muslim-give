@@ -2,6 +2,7 @@ import {
   cancelMerge,
   chooseMerge,
   mergeFailureKey,
+  retireGuest,
   startMerge,
   type MergeDeps,
   type SideCounts,
@@ -22,6 +23,7 @@ function harness(options: {
   readonly signOut?: () => Promise<void>;
   readonly signInAnonymously?: () => Promise<string>;
   readonly duplicates?: number;
+  readonly deleteGuest?: () => Promise<void>;
 }): Harness {
   const calls: string[] = [];
   const reports: string[] = [];
@@ -60,6 +62,10 @@ function harness(options: {
     resumeSync: () => {
       calls.push('resume');
     },
+    deleteGuest: (token) => {
+      calls.push(`deleteGuest:${token}`);
+      return (options.deleteGuest ?? (() => Promise.resolve()))();
+    },
     report: (event, code) => {
       reports.push(`${event}:${code}`);
     },
@@ -89,16 +95,21 @@ describe('startMerge', () => {
 describe('chooseMerge', () => {
   it('applies the choice, then adopts the account and resumes sync, in that order', () => {
     const { deps, calls } = harness({ duplicates: 2 });
-    expect(chooseMerge(deps, 'combine', 'staged-records', 'acct')).toEqual({
+    expect(chooseMerge(deps, 'combine', 'staged-records', 'acct', 'guest-token')).toEqual({
       status: 'done',
       duplicateGroups: 2,
     });
-    expect(calls).toEqual(['apply:combine:staged-records', 'adopt:acct', 'resume']);
+    expect(calls).toEqual([
+      'apply:combine:staged-records',
+      'adopt:acct',
+      'resume',
+      'deleteGuest:guest-token',
+    ]);
   });
 
   it('keeps the person on the screen when the choice could not be applied', () => {
     const { deps, calls, reports } = harness({ apply: false });
-    expect(chooseMerge(deps, 'keep_phone', 'staged-records', 'acct')).toEqual({
+    expect(chooseMerge(deps, 'keep_phone', 'staged-records', 'acct', 'guest-token')).toEqual({
       status: 'failed',
       failure: 'merge_failed',
     });
@@ -110,27 +121,31 @@ describe('chooseMerge', () => {
 describe('cancelMerge', () => {
   it('signs out, signs in as a new guest, queues every record and adopts the guest', async () => {
     const { deps, calls } = harness({});
-    expect(await cancelMerge(deps)).toEqual({ status: 'cancelled' });
+    expect(await cancelMerge(deps, 'guest-token')).toEqual({ status: 'cancelled' });
     expect(calls).toEqual([
       'signOut',
       'signInAnonymously',
       'requeueAll',
       'adopt:new-guest',
       'resume',
+      'deleteGuest:guest-token',
     ]);
   });
 
   it('can be tried again when the new guest cannot be created', async () => {
     const offline = Object.assign(new Error('x@y.z'), { code: 'auth/network-request-failed' });
     const { deps, calls, reports } = harness({ signInAnonymously: () => Promise.reject(offline) });
-    expect(await cancelMerge(deps)).toEqual({ status: 'failed', failure: 'cancel_failed' });
+    expect(await cancelMerge(deps, 'guest-token')).toEqual({
+      status: 'failed',
+      failure: 'cancel_failed',
+    });
     expect(calls).toEqual(['signOut', 'signInAnonymously']);
     expect(reports).toEqual(['merge.cancel_failed:auth/network-request-failed']);
   });
 
   it('reports a failed sign-out by code only', async () => {
     const { deps, reports } = harness({ signOut: () => Promise.reject(new Error('secret')) });
-    expect((await cancelMerge(deps)).status).toBe('failed');
+    expect((await cancelMerge(deps, 'guest-token')).status).toBe('failed');
     expect(reports).toEqual(['merge.cancel_failed:auth.unknown']);
   });
 });
@@ -140,5 +155,20 @@ describe('mergeFailureKey', () => {
     for (const failure of ['offline', 'merge_failed', 'cancel_failed'] as const) {
       expect(mergeFailureKey(failure)).not.toBe('');
     }
+  });
+});
+
+describe('retireGuest', () => {
+  it('does nothing without a token', async () => {
+    const { deps, calls } = harness({});
+    await retireGuest(deps, null);
+    expect(calls).toEqual([]);
+  });
+
+  it('reports a failed deletion by code and does not throw', async () => {
+    const forbidden = Object.assign(new Error('x@y.z'), { code: 'functions/http-403' });
+    const { deps, reports } = harness({ deleteGuest: () => Promise.reject(forbidden) });
+    await retireGuest(deps, 'guest-token');
+    expect(reports).toEqual(['merge.guest_delete_failed:functions/http-403']);
   });
 });

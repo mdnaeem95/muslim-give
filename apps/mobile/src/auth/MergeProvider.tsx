@@ -24,6 +24,7 @@ import {
 } from '../lib/merge-flow';
 import { createFirestorePull } from '../lib/firestore-port';
 import { logger } from '../observability/logger';
+import { deleteGuestOnServer } from '../platform/delete-guest';
 import { readSystemMillis } from '../platform/system-clock';
 import { createFirestoreAccess } from '../sync/firestore-native';
 import { useAccount } from './AccountProvider';
@@ -44,8 +45,10 @@ export type MergeSession =
 
 interface MergeApi {
   readonly session: MergeSession;
+  /** The old guest's ID token, kept for `deleteGuest` once the choice is made or cancelled. */
+  readonly guestToken: string | null;
   /** The person signed in to an account while this phone has records: read the account's records. */
-  readonly begin: (uid: string) => Promise<void>;
+  readonly begin: (uid: string, guestToken: string | null) => Promise<void>;
   readonly choose: (choice: MergeChoiceName) => ChooseResult;
   readonly cancel: () => Promise<CancelResult>;
 }
@@ -62,6 +65,7 @@ export function MergeProvider({ children }: { readonly children: ReactNode }): R
   const account = useAccount();
   const [session, setSession] = useState<MergeSession>({ status: 'idle' });
   const [staged, setStaged] = useState<StagedAccount | null>(null);
+  const [guestToken, setGuestToken] = useState<string | null>(null);
 
   const depsFor = useCallback(
     (uid: string): MergeDeps<StagedAccount> => ({
@@ -83,6 +87,7 @@ export function MergeProvider({ children }: { readonly children: ReactNode }): R
       signInAnonymously: () => firebaseAuthPort.signInAnonymously(),
       adopt,
       resumeSync: syncPause.resume,
+      deleteGuest: deleteGuestOnServer,
       report: (event, code) => {
         logger.error(event, { code });
       },
@@ -91,7 +96,8 @@ export function MergeProvider({ children }: { readonly children: ReactNode }): R
   );
 
   const begin = useCallback(
-    async (uid: string): Promise<void> => {
+    async (uid: string, token: string | null): Promise<void> => {
+      setGuestToken(token);
       setSession({ status: 'loading', uid });
       const result = await startMerge(depsFor(uid));
       if (result.status === 'failed') {
@@ -106,6 +112,7 @@ export function MergeProvider({ children }: { readonly children: ReactNode }): R
 
   const finish = useCallback((): void => {
     setStaged(null);
+    setGuestToken(null);
     setSession({ status: 'idle' });
     account.refresh();
     dataSignal.emit();
@@ -116,21 +123,24 @@ export function MergeProvider({ children }: { readonly children: ReactNode }): R
       if (session.status !== 'ready' || staged === null) {
         return { status: 'failed', failure: 'merge_failed' };
       }
-      const result = chooseMerge(depsFor(session.uid), choice, staged, session.uid);
+      const result = chooseMerge(depsFor(session.uid), choice, staged, session.uid, guestToken);
       if (result.status === 'done') finish();
       return result;
     },
-    [depsFor, finish, session, staged],
+    [depsFor, finish, guestToken, session, staged],
   );
 
   const cancel = useCallback(async (): Promise<CancelResult> => {
     const uid = session.status === 'idle' ? '' : session.uid;
-    const result = await cancelMerge(depsFor(uid));
+    const result = await cancelMerge(depsFor(uid), guestToken);
     if (result.status === 'cancelled') finish();
     return result;
-  }, [depsFor, finish, session]);
+  }, [depsFor, finish, guestToken, session]);
 
-  const api = useMemo(() => ({ session, begin, choose, cancel }), [session, begin, choose, cancel]);
+  const api = useMemo(
+    () => ({ session, guestToken, begin, choose, cancel }),
+    [session, guestToken, begin, choose, cancel],
+  );
   return <MergeContext.Provider value={api}>{children}</MergeContext.Provider>;
 }
 

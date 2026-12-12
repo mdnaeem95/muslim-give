@@ -59,6 +59,12 @@ export interface SignInDeps {
   readonly port: SignInPort;
   /** True when this phone already holds donations, plans or receipts of its own. */
   readonly hasRecords: () => boolean;
+  /**
+   * The phone's anonymous ID token, read before signing in (afterwards the signed-in user is the
+   * account), so `deleteGuest` can remove the old guest later (spec 9.5). Null when it could not
+   * be read or there is no guest; the old guest is then left for the retention sweep.
+   */
+  readonly guestToken: () => Promise<string | null>;
   /** Stops syncing while the app and the signed-in user disagree (nothing may upload meanwhile). */
   readonly pauseSync: () => void;
   readonly resumeSync: () => void;
@@ -79,6 +85,7 @@ interface SignedIn {
 interface NeedsMerge {
   readonly status: 'needs_merge';
   readonly uid: string;
+  readonly guestToken: string | null;
 }
 
 interface SignInFailed {
@@ -104,6 +111,7 @@ export async function signInToAccount(
   password: string,
 ): Promise<SignInResult> {
   const hasRecords = deps.hasRecords();
+  const guestToken = hasRecords ? await deps.guestToken() : null;
   deps.pauseSync();
   let uid: string;
   try {
@@ -114,7 +122,7 @@ export async function signInToAccount(
     deps.report('auth.signin_existing_failed', code);
     return failed(signInFailure(code));
   }
-  if (hasRecords) return { status: 'needs_merge', uid };
+  if (hasRecords) return { status: 'needs_merge', uid, guestToken };
   if (!deps.resetLocal()) {
     try {
       await deps.port.signOut();

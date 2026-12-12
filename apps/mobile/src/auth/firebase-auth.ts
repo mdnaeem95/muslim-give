@@ -49,6 +49,23 @@ export const firebaseSignInPort: SignInPort = {
   sendReset: (email) => sendPasswordResetEmail(getAuth(), email),
 };
 
+/**
+ * The anonymous user's own ID token, refreshed so it is valid for a full hour (spec 9.5 step 1).
+ * Null when the current user is not an anonymous guest.
+ */
+export async function readGuestToken(): Promise<string | null> {
+  const user = getAuth().currentUser;
+  if (user?.isAnonymous !== true) return null;
+  return user.getIdToken(true);
+}
+
+/** The signed-in user's ID token, for calling a Cloud Function. */
+export async function readCallerToken(): Promise<string> {
+  const user = getAuth().currentUser;
+  if (user === null) throw new Error('auth.no_user');
+  return user.getIdToken();
+}
+
 export interface AccountInfo {
   /** A sign-in method has been linked: the user is no longer an anonymous guest. */
   readonly linked: boolean;

@@ -49,7 +49,7 @@ export default function SignInModal(): React.JSX.Element {
         return;
       }
       if (result.status === 'needs_merge') {
-        void merge.begin(result.uid);
+        void merge.begin(result.uid, result.guestToken);
         router.replace('/modals/merge');
         return;
       }

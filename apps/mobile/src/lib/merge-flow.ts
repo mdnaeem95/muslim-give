@@ -21,6 +21,16 @@ const FAILURE_COPY: Readonly<Record<MergeFailure, CopyKey>> = {
 
 export const mergeFailureKey = (failure: MergeFailure): CopyKey => FAILURE_COPY[failure];
 
+export const MERGE_EVENTS = [
+  'merge.stage_failed',
+  'merge.apply_failed',
+  'merge.cancel_failed',
+  'merge.guest_delete_failed',
+] as const;
+
+/** What the merge reports when something fails, by code only (spec 13). */
+export type MergeEvent = (typeof MERGE_EVENTS)[number];
+
 /**
  * What the merge needs from the database, Firebase and the app, so the flow is tested without
  * them. `S` is the account's records held in memory while the person chooses.
@@ -46,10 +56,9 @@ export interface MergeDeps<S> {
   /** Tells the app which user it syncs as. */
   readonly adopt: (uid: string) => void;
   readonly resumeSync: () => void;
-  readonly report: (
-    event: 'merge.stage_failed' | 'merge.apply_failed' | 'merge.cancel_failed',
-    code: string,
-  ) => void;
+  /** Asks the server to delete the old guest user and its data (the `deleteGuest` function). */
+  readonly deleteGuest: (guestToken: string) => Promise<void>;
+  readonly report: (event: MergeEvent, code: string) => void;
 }
 
 export type StartResult<S> =
@@ -77,6 +86,20 @@ export async function startMerge<S>(deps: MergeDeps<S>): Promise<StartResult<S>>
   };
 }
 
+/**
+ * Spec 9.5 step 5: the old anonymous user is no longer needed, so the server deletes it. The
+ * person never waits for it and a failure changes nothing for them: the guest is then removed
+ * by the retention sweep.
+ */
+export async function retireGuest<S>(deps: MergeDeps<S>, guestToken: string | null): Promise<void> {
+  if (guestToken === null) return;
+  try {
+    await deps.deleteGuest(guestToken);
+  } catch (error: unknown) {
+    deps.report('merge.guest_delete_failed', codeOf(error));
+  }
+}
+
 export type ChooseResult =
   | { readonly status: 'done'; readonly duplicateGroups: number }
   | { readonly status: 'failed'; readonly failure: 'merge_failed' };
@@ -87,6 +110,7 @@ export function chooseMerge<S>(
   choice: MergeChoiceName,
   staged: S,
   accountUid: string,
+  guestToken: string | null,
 ): ChooseResult {
   if (!deps.apply(choice, staged)) {
     deps.report('merge.apply_failed', 'merge.failed');
@@ -94,6 +118,7 @@ export function chooseMerge<S>(
   }
   deps.adopt(accountUid);
   deps.resumeSync();
+  void retireGuest(deps, guestToken);
   return { status: 'done', duplicateGroups: deps.duplicateGroups() };
 }
 
@@ -106,13 +131,17 @@ export type CancelResult =
  * the phone for upload. Nothing on the phone changed, so nothing else is undone. If the
  * connection fails the person stays on the screen and can try again.
  */
-export async function cancelMerge<S>(deps: MergeDeps<S>): Promise<CancelResult> {
+export async function cancelMerge<S>(
+  deps: MergeDeps<S>,
+  guestToken: string | null,
+): Promise<CancelResult> {
   try {
     await deps.signOut();
     const uid = await deps.signInAnonymously();
     deps.requeueAll();
     deps.adopt(uid);
     deps.resumeSync();
+    void retireGuest(deps, guestToken);
     return { status: 'cancelled' };
   } catch (error: unknown) {
     deps.report('merge.cancel_failed', codeOf(error));
