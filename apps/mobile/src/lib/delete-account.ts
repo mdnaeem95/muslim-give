@@ -2,14 +2,17 @@ import { codeOf } from './account';
 import type { CopyKey } from './log-view';
 import { signInFailure } from './sign-in';
 
+export const DELETE_FAILURES = [
+  'password_wrong',
+  'offline',
+  'too_many',
+  'reauth_needed',
+  'failed',
+  'wipe_failed',
+] as const;
+
 /** Why deleting the account did not finish (spec 9.7). */
-export type DeleteFailure =
-  | 'password_wrong'
-  | 'offline'
-  | 'too_many'
-  | 'reauth_needed'
-  | 'failed'
-  | 'wipe_failed';
+export type DeleteFailure = (typeof DELETE_FAILURES)[number];
 
 const FAILURE_COPY: Readonly<Record<DeleteFailure, CopyKey>> = {
   password_wrong: 'delete.fail.password',
@@ -22,11 +25,14 @@ const FAILURE_COPY: Readonly<Record<DeleteFailure, CopyKey>> = {
 
 export const deleteFailureKey = (failure: DeleteFailure): CopyKey => FAILURE_COPY[failure];
 
-export type DeleteEvent =
-  | 'delete.reauth_failed'
-  | 'delete.call_failed'
-  | 'delete.signout_failed'
-  | 'delete.wipe_failed';
+export const DELETE_EVENTS = [
+  'delete.reauth_failed',
+  'delete.call_failed',
+  'delete.signout_failed',
+  'delete.wipe_failed',
+] as const;
+
+export type DeleteEvent = (typeof DELETE_EVENTS)[number];
 
 /** What deleting needs from the phone and Firebase, so it is tested without them. */
 export interface DeleteDeps {
