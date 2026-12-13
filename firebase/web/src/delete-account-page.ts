@@ -6,17 +6,17 @@ import {
 } from './delete-account-core.js';
 
 /** Finds an element the page is known to have; a missing one is a bug in the page, not a state. */
-function required<T extends HTMLElement>(id: string): T {
+function required<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id);
-  if (element === null) throw new Error(`missing #${id}`);
-  return element as T;
+  if (!(element instanceof type)) throw new Error(`missing #${id}`);
+  return element;
 }
 
-const form = required<HTMLFormElement>('delete-form');
-const email = required<HTMLInputElement>('email');
-const password = required<HTMLInputElement>('password');
-const button = required<HTMLButtonElement>('delete-button');
-const status = required<HTMLElement>('status');
+const form = required('delete-form', HTMLFormElement);
+const email = required('email', HTMLInputElement);
+const password = required('password', HTMLInputElement);
+const button = required('delete-button', HTMLButtonElement);
+const status = required('status', HTMLElement);
 
 const environment = environmentFor(window.location.hostname);
 const send: FetchLike = (url, init) => fetch(url, init);
