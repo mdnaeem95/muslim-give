@@ -98,7 +98,7 @@ export default defineConfig(
   },
   {
     // The one place that reads the system clock (spec 6.2, 7.2).
-    files: ['apps/mobile/src/platform/system-clock.ts'],
+    files: ['apps/mobile/src/platform/system-clock.ts', 'functions/src/system-clock.ts'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   {

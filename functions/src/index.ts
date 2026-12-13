@@ -7,6 +7,7 @@ import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
+import { nowSeconds } from './system-clock.js';
 
 initializeApp();
 
@@ -77,7 +78,7 @@ export const deleteAccount = onCall(
             provider: auth.token.firebase.sign_in_provider,
             authTime: auth.token.auth_time,
           };
-    const outcome = await handleDeleteAccount(accountPorts, caller, Math.floor(Date.now() / 1000));
+    const outcome = await handleDeleteAccount(accountPorts, caller, nowSeconds());
     if (!outcome.ok) throw new HttpsError(outcome.failure, outcome.failure);
     return { deleted: true };
   },
