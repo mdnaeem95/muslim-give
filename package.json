@@ -7,6 +7,7 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "prepare:functions": "node scripts/prepare-functions-deploy.mjs",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",

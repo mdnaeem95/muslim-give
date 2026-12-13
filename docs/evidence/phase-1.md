@@ -480,7 +480,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - What this proves: the functions compile to `functions/lib/` with every import resolvable by Node (checked in the sandbox for the three files that do not need Firebase packages: `delete-account`, `delete-guest`, `system-clock` emit and load)
 - Mutation checks: not run
 - Manual or device checks: yes, a staging deploy and a `curl` check (steps in `docs/firebase-setup.md` section 8)
-- Not verified, and why: that `index.ts` compiles under NodeNext against the real `firebase-admin` and `firebase-functions` types (not installable here; CI's `pnpm build` is the check); that Firebase CLI 15 accepts `source: "../functions"` with the `$RESOURCE_DIR` predeploy and installs only `dependencies` with npm (no lockfile is uploaded); ESLint
+- Not verified, and why: that `index.ts` compiles under NodeNext against the real `firebase-admin` and `firebase-functions` types (not installable here; CI's `pnpm build` is the check); that Firebase CLI 15 installs only `dependencies` with npm from the generated `package.json` (no lockfile is uploaded); the first attempt with `source: "../functions"` failed ("outside of project directory"), so `scripts/prepare-functions-deploy.mjs` now builds into `firebase/functions-deploy/`; the second attempt failed with "Failed to find location of Firebase Functions SDK" because the CLI loads the code locally, so the script also runs `npm install --omit=dev` there; ESLint
 - Not built, and why: a CI deploy job (spec 19.2 "Merge to main"), because it needs a deploy service account and a GitHub secret the author must create first; production deploy (two approvers, later); the App Check client
 - Assumptions to confirm: `functions/.env.staging` is loaded by `firebase deploy --project staging` because `staging` is the alias in `.firebaserc`; if the CLI only loads files named with the project ID, rename it to `.env.muslimgive-staging`
 - Spec or docs updated: `docs/firebase-setup.md` (section 8), `docs/evidence/phase-1.md`
+
+## PR #77: Phase 2, functions deploy fix (what PR #76 missed)
+
+- Requirement or rule IDs: spec 12.1, 19.2; follow-up to PR #76
+- CI run: PR #77 checks
+- Why this exists: PR #76 was merged before its last two commits were pushed, so `main` kept the first version of the deploy setup (`source: "../functions"`), which the Firebase CLI refuses ("outside of project directory"). The two missing commits are applied here unchanged: `scripts/prepare-functions-deploy.mjs` builds into `firebase/functions-deploy/` and runs `npm install --omit=dev` there, and `firebase.json` points at that folder
+- Manual or device checks: done by the author on the PR #76 branch before this PR: `pnpm prepare:functions`, `npx firebase deploy --only functions --project staging` succeeded, and the `curl` check on `deleteAccount` answered `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`; the in-app delete of a guest on the staging build removed the Auth user
+- Not verified, and why: ESLint; the code is the same as on the PR #76 branch the author already ran

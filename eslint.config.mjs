@@ -9,6 +9,7 @@ export default defineConfig(
       '**/node_modules/**',
       '**/dist/**',
       'functions/lib/**',
+      'firebase/functions-deploy/**',
       '**/.expo/**',
       'packages/local-db/src/migrations.generated.ts',
     ],
