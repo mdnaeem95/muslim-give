@@ -93,3 +93,30 @@ npx eas-cli env:list --environment production
 ```
 
 Each should list `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (as files, so no value is shown). Delete the downloaded files when you are done, or keep them somewhere private; never commit them.
+
+## 8. Deploy the functions (staging)
+
+The two callable functions, `deleteGuest` and `deleteAccount`, are built from `functions/` and deployed with the rest of the Firebase config. There is no CI deploy job yet (it needs a service account the author creates, see "Not built yet" in the PR that added this), so the author deploys staging by hand. Production is never deployed by hand (spec 12.1).
+
+The first deploy asks Google to turn on the Cloud Functions, Cloud Build, Artifact Registry and Cloud Run APIs for the project. The project must be on the Blaze plan (step 4).
+
+```sh
+cd ~/muslim-give
+pnpm install
+pnpm --filter @muslim-give/functions build
+cd firebase
+npx firebase deploy --only functions --project staging
+```
+
+If the CLI asks how long to keep old container images, answer `1` (one day) to keep storage costs near zero.
+
+**App Check.** The app does not send App Check tokens yet, so staging turns the check off with `functions/.env.staging` (`ENFORCE_APP_CHECK=false`). That file is read only when deploying with `--project staging`. Production has no such file, so it always enforces App Check (spec 12.2, threat T11). Delete `functions/.env.staging` once the app sends App Check tokens.
+
+**Check it worked.** With no sign-in the function must answer `unauthenticated`, not crash:
+
+```sh
+curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
+  https://asia-southeast1-muslimgive-staging.cloudfunctions.net/deleteAccount
+```
+
+Expect `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`. In the Firebase console under Functions, both functions show region `asia-southeast1` and Node.js 22.

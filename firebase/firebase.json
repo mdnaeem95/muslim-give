@@ -8,6 +8,14 @@
   "storage": {
     "rules": "storage.rules"
   },
+  "functions": [
+    {
+      "source": "../functions",
+      "codebase": "default",
+      "predeploy": ["pnpm --dir \"$RESOURCE_DIR\" build"],
+      "ignore": ["src", "coverage", "tsconfig*.json", "jest.config.mjs", "node_modules"]
+    }
+  ],
   "hosting": {
     "public": "hosting/public",
     "cleanUrls": true,

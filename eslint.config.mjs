@@ -8,6 +8,7 @@ export default defineConfig(
       '**/coverage/**',
       '**/node_modules/**',
       '**/dist/**',
+      'functions/lib/**',
       '**/.expo/**',
       'packages/local-db/src/migrations.generated.ts',
     ],
