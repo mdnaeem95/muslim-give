@@ -2,11 +2,11 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 /** Writes a text file in the cache, replacing an older export, and returns where it is. */
-export function writeCacheFile(name: string, text: string): string {
+export async function writeCacheFile(name: string, text: string): Promise<string> {
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
-  file.write(text);
+  await file.write(text);
   return file.uri;
 }
 

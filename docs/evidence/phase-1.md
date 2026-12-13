@@ -456,5 +456,5 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Manual or device checks: yes, with a staging build (steps in the PR description)
 - Not verified, and why: ESLint; `expo-file-system` (`File`, `Paths`) and `expo-sharing` could not be installed here, so `src/platform/export-file.ts` and the Profile card are device checks; the tests ran in a Node stand-in runner (new files at 100% there), not Jest
 - Not built, and why: the "Everything" ZIP (all tables as CSV and JSON plus receipt files), because receipts do not exist yet; the `export_done` analytics event, because analytics does not exist yet
-- Assumptions to confirm: `file.exists`, `file.delete()`, `file.create()`, `file.write(text)` are synchronous in `expo-file-system` ~58.0.17; the Android share sheet opens a `text/csv` file from the cache
+- Assumptions to confirm: `file.exists`, `file.delete()` and `file.create()` are synchronous and `file.write(text)` returns a Promise in `expo-file-system` ~58.0.17; the Android share sheet opens a `text/csv` file from the cache
 - Spec or docs updated: `docs/evidence/phase-1.md`

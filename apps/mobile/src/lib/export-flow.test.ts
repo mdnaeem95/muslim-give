@@ -42,7 +42,7 @@ function harness(
     say: (key) => key,
     write: (name, text) => {
       calls.push(`write ${name} ${String(text.startsWith(CSV_BOM))}`);
-      return `file:///cache/${name}`;
+      return Promise.resolve(`file:///cache/${name}`);
     },
     canShare: () => Promise.resolve(true),
     share: (uri) => {
@@ -79,9 +79,7 @@ describe('exportMyData (R-EXP-01)', () => {
 
   it('reports a code, never the error, when the file cannot be written', async () => {
     const { deps, calls } = harness({
-      write: () => {
-        throw new Error('disk full: /private/path');
-      },
+      write: () => Promise.reject(new Error('disk full: /private/path')),
     });
     expect(await exportMyData(deps)).toBe('failed');
     expect(calls).toEqual(['report export.failed']);

@@ -8,7 +8,7 @@ export interface ExportDeps {
   readonly homeCountryCode: string;
   readonly say: Say;
   /** Writes a file in the cache and returns where it is. */
-  readonly write: (name: string, text: string) => string;
+  readonly write: (name: string, text: string) => Promise<string>;
   /** Whether the share sheet can be opened on this phone. */
   readonly canShare: () => Promise<boolean>;
   /** Opens the share sheet for the file. */
@@ -38,7 +38,10 @@ export async function exportMyData(deps: ExportDeps): Promise<ExportOutcome> {
     const donations = deps.donations();
     if (donations.length === 0) return 'empty';
     if (!(await deps.canShare())) return 'unavailable';
-    const uri = deps.write(DONATIONS_FILE, donationsCsv(donations, deps.homeCountryCode, deps.say));
+    const uri = await deps.write(
+      DONATIONS_FILE,
+      donationsCsv(donations, deps.homeCountryCode, deps.say),
+    );
     await deps.share(uri);
     return 'shared';
   } catch {
