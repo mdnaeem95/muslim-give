@@ -10,10 +10,9 @@
   },
   "functions": [
     {
-      "source": "../functions",
+      "source": "functions-deploy",
       "codebase": "default",
-      "predeploy": ["pnpm --dir \"$RESOURCE_DIR\" build"],
-      "ignore": ["src", "coverage", "tsconfig*.json", "jest.config.mjs", "node_modules"]
+      "ignore": ["node_modules"]
     }
   ],
   "hosting": {

@@ -103,12 +103,14 @@ The first deploy asks Google to turn on the Cloud Functions, Cloud Build, Artifa
 ```sh
 cd ~/muslim-give
 pnpm install
-pnpm --filter @muslim-give/functions build
+pnpm prepare:functions
 cd firebase
 npx firebase deploy --only functions --project staging
 ```
 
 If the CLI asks how long to keep old container images, answer `1` (one day) to keep storage costs near zero.
+
+`pnpm prepare:functions` builds `functions/` and lays out what Google uploads in `firebase/functions-deploy/` (compiled code, a trimmed `package.json`, the `.env.*` files). The Firebase CLI only accepts a functions folder inside the folder that holds `firebase.json`, so it cannot read `functions/` directly. Run it again before every deploy; the folder is not committed.
 
 **App Check.** The app does not send App Check tokens yet, so staging turns the check off with `functions/.env.staging` (`ENFORCE_APP_CHECK=false`). That file is read only when deploying with `--project staging`. Production has no such file, so it always enforces App Check (spec 12.2, threat T11). Delete `functions/.env.staging` once the app sends App Check tokens.
 
