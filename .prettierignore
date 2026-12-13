@@ -6,3 +6,4 @@ packages/local-db/migrations/meta
 packages/local-db/src/migrations.generated.ts
 apps/mobile/tsconfig.json
 functions/lib
+firebase/functions-deploy
