@@ -19,6 +19,6 @@ ESLint with typescript-eslint, and the real types of packages that could not be 
 ## Pull requests
 
 - One PR per coherent change, with the evidence entry in `docs/evidence/phase-0.md` (or the current phase file) added in the same PR.
-- The PR description lists the author's manual steps (installs, generated files) as commands.
+- The PR description lists the author's manual steps as full commands, always the same set, written to run from the repo root (`cd ~/muslim-give`): fetch, check out and pull the PR branch, `pnpm install`, `pnpm verify`, any lockfile commit and native rebuild, and the checkout of `main` after merge. Never shorten them because a PR adds no packages.
 - Only format new files with the sandbox Prettier; never reformat existing files with it.
 - `pnpm verify` runs all CI gates locally: format check, typecheck, lint, test.

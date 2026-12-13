@@ -2,6 +2,7 @@ import {
   EmailAuthProvider,
   getAuth,
   linkWithCredential,
+  reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInAnonymously,
@@ -66,6 +67,13 @@ export async function readCallerToken(): Promise<string> {
   return user.getIdToken();
 }
 
+/** A newly issued ID token, so its `auth_time` reflects a re-authentication just done. */
+export async function readFreshCallerToken(): Promise<string> {
+  const user = getAuth().currentUser;
+  if (user === null) throw new Error('auth.no_user');
+  return user.getIdToken(true);
+}
+
 export interface AccountInfo {
   /** A sign-in method has been linked: the user is no longer an anonymous guest. */
   readonly linked: boolean;
@@ -75,4 +83,15 @@ export interface AccountInfo {
 export function readAccountInfo(): AccountInfo {
   const user = getAuth().currentUser;
   return { linked: user !== null && !user.isAnonymous, email: user?.email ?? null };
+}
+
+/** True when a Firebase user exists; a local-only guest has none. */
+export const hasFirebaseUser = (): boolean => getAuth().currentUser !== null;
+
+/** Proves the signed-in person knows their password, so a stolen unlocked phone cannot delete it. */
+export async function reauthenticateWithPassword(password: string): Promise<void> {
+  const user = getAuth().currentUser;
+  const email = user?.email ?? null;
+  if (user === null || email === null) throw new Error('auth.no_user');
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
 }

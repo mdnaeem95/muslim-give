@@ -1,21 +1,18 @@
 import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-give/domain';
-import { exportDonations } from '@muslim-give/local-db';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert as NativeAlert, Pressable } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDatabase } from '../../src/data/DatabaseProvider';
+import { useExportData } from '../../src/data/useExportData';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { seedTestDonations } from '../../src/data/seed-test-data';
 import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
-import { exportMyData, exportOutcomeKey } from '../../src/lib/export-flow';
 import { homeFor } from '../../src/lib/profile-view';
 import { signOutFailureKey } from '../../src/lib/sign-out';
-import { logger } from '../../src/observability/logger';
 import { appEnvironment, sendTestReport } from '../../src/observability/sentry';
-import { canShareFiles, shareCsv, writeCacheFile } from '../../src/platform/export-file';
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -36,6 +33,7 @@ export default function ProfileScreen(): React.JSX.Element {
   const today = useToday();
   const account = useAccount();
   const router = useRouter();
+  const exportData = useExportData();
   const { profile, save } = useProfile();
   const [name, setName] = useState(profile?.name ?? '');
   const [marital, setMarital] = useState<MaritalStatus | null>(profile?.maritalStatus ?? null);
@@ -54,22 +52,6 @@ export default function ProfileScreen(): React.JSX.Element {
       setName('');
       setMarital(null);
       toast(t('signout.done'));
-    });
-  };
-
-  const exportData = (home: string): void => {
-    void exportMyData({
-      donations: () => exportDonations(db),
-      homeCountryCode: home,
-      say: (key) => t(key),
-      write: writeCacheFile,
-      canShare: canShareFiles,
-      share: shareCsv,
-      report: (code) => {
-        logger.error(code, { code });
-      },
-    }).then((outcome) => {
-      if (outcome !== 'shared') toast(t(exportOutcomeKey(outcome)), 'over');
     });
   };
 
@@ -179,11 +161,12 @@ export default function ProfileScreen(): React.JSX.Element {
             <AppText variant="caption" muted>
               {t('export.hint')}
             </AppText>
+            <Button label={t('export.button')} tone="secondary" onPress={exportData} />
             <Button
-              label={t('export.button')}
-              tone="secondary"
+              label={t('delete.profile')}
+              tone="danger"
               onPress={() => {
-                exportData(profile.homeCountryCode);
+                router.push('/modals/delete-account');
               }}
             />
           </Card>

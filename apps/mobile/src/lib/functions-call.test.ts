@@ -1,4 +1,9 @@
-import { callDeleteGuest, type FetchLike, type FunctionsDeps } from './functions-call';
+import {
+  callDeleteAccount,
+  callDeleteGuest,
+  type FetchLike,
+  type FunctionsDeps,
+} from './functions-call';
 
 interface Sent {
   url: string;
@@ -58,5 +63,36 @@ describe('callDeleteGuest', () => {
     );
     expect(failure.message).toBe('no user');
     expect(sent).toEqual([]);
+  });
+});
+
+describe('callDeleteAccount', () => {
+  it('posts an empty call to the Singapore function with the caller signed in', async () => {
+    const sent: Sent[] = [];
+    await callDeleteAccount(deps(200, sent));
+    expect(sent).toEqual([
+      {
+        url: 'https://asia-southeast1-muslimgive-staging.cloudfunctions.net/deleteAccount',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer caller-token' },
+        body: JSON.stringify({ data: {} }),
+      },
+    ]);
+  });
+
+  it('rejects with the status as a code', async () => {
+    const failure = await failureOf(() => callDeleteAccount(deps(401, [])));
+    expect(failure.code).toBe('functions/http-401');
+    expect(failure.message).not.toContain('caller-token');
+  });
+
+  it('rejects with a network code when the request gets no answer', async () => {
+    const offline: FunctionsDeps = {
+      fetch: () => Promise.reject(new TypeError('Network request failed')),
+      projectId: 'muslimgive-staging',
+      idToken: () => Promise.resolve('caller-token'),
+    };
+    const failure = await failureOf(() => callDeleteAccount(offline));
+    expect(failure.code).toBe('functions/network');
+    expect(failure.message).not.toContain('caller-token');
   });
 });

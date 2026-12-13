@@ -20,23 +20,39 @@ export interface FunctionsDeps {
 export const FUNCTIONS_REGION = 'asia-southeast1';
 
 /**
- * Calls the `deleteGuest` function (spec 9.5 step 5) with the old anonymous user's ID token. It
- * speaks the callable protocol directly, so no native module is added. Rejects with an error
- * whose `code` is `functions/http-<status>`; the message never holds the tokens.
+ * Posts to a callable function with the signed-in user's token. It speaks the callable protocol
+ * directly, so no native module is added. Rejects with an error whose `code` is
+ * `functions/http-<status>`, or `functions/network` when the request never got an answer; the
+ * message never holds the tokens.
  */
-export async function callDeleteGuest(deps: FunctionsDeps, guestIdToken: string): Promise<void> {
+async function postCallable(deps: FunctionsDeps, name: string, data: object): Promise<void> {
   const caller = await deps.idToken();
-  const response = await deps.fetch(
-    `https://${FUNCTIONS_REGION}-${deps.projectId}.cloudfunctions.net/deleteGuest`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${caller}` },
-      body: JSON.stringify({ data: { guestIdToken } }),
-    },
-  );
+  let response: Awaited<ReturnType<FetchLike>>;
+  try {
+    response = await deps.fetch(
+      `https://${FUNCTIONS_REGION}-${deps.projectId}.cloudfunctions.net/${name}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${caller}` },
+        body: JSON.stringify({ data }),
+      },
+    );
+  } catch {
+    throw Object.assign(new Error('functions.call_failed'), { code: 'functions/network' });
+  }
   if (!response.ok) {
     throw Object.assign(new Error('functions.call_failed'), {
       code: `functions/http-${String(response.status)}`,
     });
   }
+}
+
+/** Calls the `deleteGuest` function (spec 9.5 step 5) with the old anonymous user's ID token. */
+export function callDeleteGuest(deps: FunctionsDeps, guestIdToken: string): Promise<void> {
+  return postCallable(deps, 'deleteGuest', { guestIdToken });
+}
+
+/** Calls the `deleteAccount` function (spec 9.7): the signed-in user deletes their own account. */
+export function callDeleteAccount(deps: FunctionsDeps): Promise<void> {
+  return postCallable(deps, 'deleteAccount', {});
 }
