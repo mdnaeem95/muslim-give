@@ -1,7 +1,9 @@
 // Builds `functions/` and lays out what Firebase uploads in `firebase/functions-deploy/`.
 // The Firebase CLI only accepts a functions folder inside the folder that holds firebase.json,
 // and Cloud Build installs from package.json, so only the compiled code, a trimmed package.json
-// and the environment files for the chosen project go there. Run it before every deploy.
+// and the environment files for the chosen project go there. The CLI also loads the code to find
+// the functions, so the dependencies are installed there too (they are not uploaded). Run it before
+// every deploy.
 import { execFileSync } from 'node:child_process';
 import {
   cpSync,
@@ -45,5 +47,10 @@ for (const name of readdirSync(source)) {
     cpSync(join(source, name), join(target, name));
   }
 }
+
+execFileSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund', '--package-lock=false'], {
+  cwd: target,
+  stdio: 'inherit',
+});
 
 process.stdout.write(`Ready to deploy: ${target}\n`);
