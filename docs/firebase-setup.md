@@ -120,4 +120,3 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
 ```
 
 Expect `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`. In the Firebase console under Functions, both functions show region `asia-southeast1` and Node.js 22.
-
