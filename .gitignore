@@ -10,6 +10,7 @@ android/
 !functions/.env.staging
 functions/lib/
 firebase/functions-deploy/
+firebase/hosting/public/delete-account/*.js
 *.keystore
 *.jks
 *.p8

@@ -42,14 +42,29 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     expect(html).toContain('href="/styles.css"');
   });
 
-  it.each(PAGES)('%s loads nothing from another site and has no inline script or style', (page) => {
+  it.each(PAGES)('%s loads nothing from another site and has no inline style', (page) => {
     const html = read(pagePath(page));
     expect(html).not.toMatch(/(?:src|href)="https?:/u);
-    expect(html).not.toMatch(/<script|<style|style="/u);
+    expect(html).not.toMatch(/<style|style="/u);
   });
 
-  it('keeps the placeholder legal pages and the 404 out of search results', () => {
-    for (const page of ['404.html', 'privacy/index.html', 'delete-account/index.html']) {
+  it.each(PAGES.filter((page) => page !== 'delete-account/index.html'))(
+    '%s has no script at all',
+    (page) => {
+      expect(read(pagePath(page))).not.toContain('<script');
+    },
+  );
+
+  it('gives the deletion page one script from its own site and no inline script', () => {
+    const html = read(pagePath('delete-account/index.html'));
+    expect(html.match(/<script/gu)).toHaveLength(1);
+    expect(html).toContain(
+      '<script type="module" src="/delete-account/delete-account-page.js"></script>',
+    );
+  });
+
+  it('keeps the placeholder privacy page and the 404 out of search results', () => {
+    for (const page of ['404.html', 'privacy/index.html']) {
       expect(read(pagePath(page))).toContain('<meta name="robots" content="noindex" />');
     }
   });
@@ -62,6 +77,25 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     expect(byKey.get('X-Content-Type-Options')).toBe('nosniff');
     expect(byKey.get('Referrer-Policy')).toBe('no-referrer');
     expect(byKey.get('X-Frame-Options')).toBe('DENY');
+  });
+
+  it('lets only the deletion page run its script and reach sign-in and our own functions', () => {
+    const rules = config.headers.filter((rule) => rule.source === '/delete-account');
+    expect(rules).toHaveLength(1);
+    const csp = rules[0]?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    const connect = /connect-src ([^;]+);/u.exec(csp)?.[1]?.split(' ');
+    expect(connect).toEqual([
+      'https://identitytoolkit.googleapis.com',
+      'https://asia-southeast1-muslimgive-dev.cloudfunctions.net',
+      'https://asia-southeast1-muslimgive-staging.cloudfunctions.net',
+      'https://asia-southeast1-muslimgive-prod.cloudfunctions.net',
+    ]);
+    // Hosting applies matching rules in order, so the specific rule must come after "**".
+    const sources = config.headers.map((rule) => rule.source);
+    expect(sources.indexOf('/delete-account')).toBeGreaterThan(sources.indexOf('**'));
   });
 
   it('serves both app-link files as JSON (the Apple file has no extension)', () => {

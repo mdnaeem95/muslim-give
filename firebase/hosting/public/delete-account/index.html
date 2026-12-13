@@ -4,16 +4,43 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Delete your account - Muslim Give</title>
-    <meta name="robots" content="noindex" />
     <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/delete-account/delete-account-page.js"></script>
   </head>
   <body>
     <main>
       <h1>Delete your account</h1>
       <div class="card">
         <p>
-          Account deletion from the web is not available yet. It will be published here before the
-          app is released.
+          This permanently deletes everything we hold about you: your donations, receipts,
+          reminders, monthly giving, Eid plans, profile and your login. It cannot be undone.
+        </p>
+        <p>
+          You can also do this inside the app: Profile, then Delete my account &amp; data. The app
+          can export your data to a spreadsheet first.
+        </p>
+      </div>
+      <div class="card">
+        <h2>Delete with your email and password</h2>
+        <form id="delete-form">
+          <p>
+            <label for="email">Email</label><br />
+            <input id="email" type="email" autocomplete="username" required />
+          </p>
+          <p>
+            <label for="password">Password</label><br />
+            <input id="password" type="password" autocomplete="current-password" required />
+          </p>
+          <p><button id="delete-button" type="submit">Delete my account and data</button></p>
+        </form>
+        <p id="status" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>Signed in another way, or using the app without an account?</h2>
+        <p>
+          Open the app and use Profile, then Delete my account &amp; data. If you cannot use the
+          app, email <a href="mailto:support@muslimgive.app">support@muslimgive.app</a> from the
+          address on your account and we will delete it for you.
         </p>
       </div>
       <nav>

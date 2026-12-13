@@ -1,7 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["lib/**"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["lib/**", "hosting/public/delete-account/*.js"]
+    },
     "typecheck": { "dependsOn": ["^typecheck"] },
     "lint": {},
     "test": { "outputs": ["coverage/**"], "env": ["PROPERTY_RUNS"] },
