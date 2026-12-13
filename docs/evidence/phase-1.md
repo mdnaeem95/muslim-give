@@ -492,3 +492,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Why this exists: PR #76 was merged before its last two commits were pushed, so `main` kept the first version of the deploy setup (`source: "../functions"`), which the Firebase CLI refuses ("outside of project directory"). The two missing commits are applied here unchanged: `scripts/prepare-functions-deploy.mjs` builds into `firebase/functions-deploy/` and runs `npm install --omit=dev` there, and `firebase.json` points at that folder
 - Manual or device checks: done by the author on the PR #76 branch before this PR: `pnpm prepare:functions`, `npx firebase deploy --only functions --project staging` succeeded, and the `curl` check on `deleteAccount` answered `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`; the in-app delete of a guest on the staging build removed the Auth user
 - Not verified, and why: ESLint; the code is the same as on the PR #76 branch the author already ran
+
+## PR #78: Phase 2, web deletion page
+
+- Requirement or rule IDs: spec 9.7 (web deletion), 14.4, Google Play account deletion rule, decision D-24
+- CI run: PR #78 checks
+- Tests: `firebase/test/delete-account-core.test.ts` (34 cases), `firebase/test/hosting.test.ts` (changed and 3 added)
+- What the tests prove: each known address maps to its project and an unknown one (another site, localhost) to nothing, and an environment with no API key is "not ready" and sends nothing; the page signs in, then calls `deleteAccount` in Singapore with the signed-in person's token; wrong email or password (four sign-in service answers), too many attempts, a disabled account, an unrecognised answer, a body that is not JSON, a missing or empty token, no connection at either step and a refused call each give their own plain message and delete nothing unless the sign-in worked; no message holds a token or an address; the deletion page has exactly one script from its own site and no inline script, every other page has none; the page's security policy allows only its own script and three named addresses, and comes after the strict rule that covers every page
+- Mutation checks: not run
+- Manual or device checks: yes, after deploying hosting to dev (steps in the PR)
+- Not verified, and why: ESLint; that Firebase Hosting applies the later, more specific header rule over the `**` rule (its documentation says only that matching rules apply in order; if it does not, the page's script is blocked and it fails closed, and the `curl -I` check in the PR shows it); the page in a real browser; `connect-src` against the real sign-in and function calls
+- Not built, and why: Google and Apple sign-in on the web (no such sign-in in the app yet); the three web API keys (the author supplies them, they are public); a Playwright test of the page
+- Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`

@@ -1,15 +1,18 @@
 # Hosting for muslimgive.app
 
-The site is static pages in `firebase/hosting/public`, configured in `firebase/firebase.json` (spec 14.4, 19.1, decision D-24). Today it holds a landing page and placeholders for the privacy policy and the account deletion page. The placeholders say "being finalised" and are kept out of search results.
+The site is static pages in `firebase/hosting/public`, configured in `firebase/firebase.json` (spec 14.4, 19.1, decision D-24). Today it holds a landing page, a placeholder for the privacy policy ("being finalised", kept out of search results) and the working account deletion page.
 
 ## Why Firebase Hosting
 
-It is in the Firebase projects already, free at this size, serves HTTPS, and keeps the deletion page next to the `deleteAccount` function (Phase 2). The pages load no outside scripts, fonts or images, and a strict content security policy is sent with every page.
+It is in the Firebase projects already, free at this size, serves HTTPS, and keeps the deletion page next to the `deleteAccount` function (Phase 2). The pages load no outside fonts or images, and a strict content security policy is sent with every page. Only the deletion page runs a script (its own, `delete-account-page.js`), and its policy lets it talk to Google's sign-in service and our own functions in Singapore, nothing else.
 
 ## Author steps
 
-1. Preview on the dev project first (no domain needed):
+1. Preview on the dev project first (no domain needed). The deletion page's script is built from `firebase/web/src` and is not committed, so build before every hosting deploy:
    ```sh
+   cd ~/muslim-give
+   pnpm install
+   pnpm build
    cd firebase
    npx firebase deploy --only hosting --project dev
    ```
@@ -22,7 +25,15 @@ It is in the Firebase projects already, free at this size, serves HTTPS, and kee
 
 - `.well-known/apple-app-site-association`: needs the Apple Team ID (Apple Developer account > Membership) and the bundle ID `sg.muslimgive.app`.
 - `.well-known/assetlinks.json`: needs the SHA-256 fingerprint of the Play app signing key (Play Console > App integrity) and the package `sg.muslimgive.app`.
-- Real privacy policy (reviewed by a data-protection professional, spec 14) and the working deletion page (Phase 2).
+- Real privacy policy (reviewed by a data-protection professional, spec 14).
 - `support@muslimgive.app`: Cloudflare > Email > Email Routing, forward to the author's inbox.
 
 The header rules for both link files are already in `firebase.json` and tested.
+
+## The account deletion page
+
+`/delete-account` lets a person with an email-and-password account delete it from a browser, which Google Play requires. It signs in through Google's sign-in service, then calls the `deleteAccount` function with that person's own token, so it can only delete the account whose password was typed. Nothing is sent anywhere else and no cookie or storage is used.
+
+It needs each project's **web API key** (Firebase console > Project settings > General > Web API key). The key is public by design (it ships in every app) and only names the project. Put each one in `ENVIRONMENTS` in `firebase/web/src/delete-account-core.ts`. Until a key is there, the page answers "not available right now" and calls nothing. The page picks the environment from its address (`muslimgive-<env>.web.app`, and `muslimgive.app` for production).
+
+People who signed up with Google or Apple, or who use the app without an account, are told to delete from the app or to email `support@muslimgive.app`. Google and Apple sign-in on this page come with those sign-in methods in the app.
