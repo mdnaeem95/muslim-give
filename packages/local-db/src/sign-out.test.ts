@@ -3,7 +3,7 @@ import { createDonation } from './donations.js';
 import type { SqlExecutor } from './executor.js';
 import { pendingCount, acknowledge, takeBatch } from './outbox.js';
 import { firstOpen, readProfile, type FirstOpenInput } from './profile.js';
-import { wipeForSignOut } from './sign-out.js';
+import { wipeForDelete, wipeForSignOut } from './sign-out.js';
 import { openExecutor } from './test-support.js';
 
 const NOW = '2027-03-05T01:02:03.000Z' as Instant;
@@ -95,6 +95,29 @@ describe('wipeForSignOut (spec 8.7)', () => {
     sent();
     const result = wipeForSignOut(executor, { ...input('install-two'), homeCountryCode: 'bad' });
     expect(result).toEqual({ ok: false, error: { code: 'signout.failed' } });
+    expect(count('donations')).toBe(1);
+  });
+});
+
+describe('wipeForDelete (spec 9.7)', () => {
+  it('wipes even while changes wait to upload, because their account is gone', () => {
+    createDonation(executor, { id: 'a1', donation: gift, now: NOW, hlc: HLC });
+    executor.run("insert into sync_state (collection, cursor) values ('donations', '5')");
+    expect(pendingCount(executor)).toBeGreaterThan(0);
+    expect(wipeForDelete(executor, input('install-two')).ok).toBe(true);
+    expect(count('donations')).toBe(0);
+    expect(count('sync_state')).toBe(0);
+    const [device] = executor.all("select install_id from device where id = 'device'");
+    expect(device?.install_id).toBe('install-two');
+    expect(executor.all('select collection from outbox').map((row) => row.collection)).toEqual([
+      'profile',
+    ]);
+  });
+
+  it('undoes everything when the new profile cannot be stored', () => {
+    createDonation(executor, { id: 'a1', donation: gift, now: NOW, hlc: HLC });
+    const result = wipeForDelete(executor, { ...input('install-two'), homeCountryCode: 'bad' });
+    expect(result).toEqual({ ok: false, error: { code: 'delete.wipe_failed' } });
     expect(count('donations')).toBe(1);
   });
 });

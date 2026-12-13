@@ -862,7 +862,7 @@ All callable functions: App Check enforced, authentication required (except wher
 
 | Function | Trigger | What it does |
 | --- | --- | --- |
-| `deleteAccount` | Callable | Revokes Apple tokens if present; recursively deletes `users/{uid}`; deletes every object under `users/{uid}/` in Storage; deletes the Auth user; writes an audit entry (hashed uid, time, outcome). Retries safely if interrupted |
+| `deleteAccount` | Callable | Deletes the caller's own account only. A linked user must have signed in within the last 5 minutes (`auth_time`), otherwise it answers `unauthenticated`; a guest is exempt. Revokes Apple tokens if present; recursively deletes `users/{uid}`; deletes every object under `users/{uid}/` in Storage; deletes the Auth user last; writes an audit entry (hashed uid, stage, outcome). Retries safely if interrupted. App Check is enforced unless the deploy sets `ENFORCE_APP_CHECK=false` (staging only) |
 | `deleteGuest` | Callable, takes the old anonymous ID token | Verifies the token belongs to an anonymous user (never a linked account, never the caller), then deletes that user, its Firestore data and its Storage objects (merge flow, 9.5). App Check is enforced unless the deploy sets `ENFORCE_APP_CHECK=false`, which is for staging until the app sends App Check tokens |
 | `storeAppleToken` | Callable | Exchanges a Sign in with Apple authorisation code for a refresh token and stores it encrypted (Cloud KMS) for later revocation |
 | `onReceiptUploaded` | Storage object finalised | Checks size and real file type from magic bytes; deletes files that don't match the declared type |

@@ -6,6 +6,7 @@ import {
   readPromptState,
   recordPromptShown,
   resetForAccount,
+  wipeForDelete,
   wipeForSignOut,
 } from '@muslim-give/local-db';
 import { useRouter } from 'expo-router';
@@ -25,15 +26,19 @@ import { syncPause } from '../data/sync-pause';
 import { useProfile } from '../data/ProfileProvider';
 import { linkEmailAccount, type LinkResult } from '../lib/account';
 import { requestReset, signInToAccount, type ResetResult, type SignInResult } from '../lib/sign-in';
+import { deleteMyAccount, type DeleteResult } from '../lib/delete-account';
 import { signOutOfAccount, type SignOutResult } from '../lib/sign-out';
 import { logger } from '../observability/logger';
+import { deleteAccountOnServer } from '../platform/delete-account';
 import { newId } from '../platform/random';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import {
   firebaseAccountPort,
   firebaseSignInPort,
+  hasFirebaseUser,
   readAccountInfo,
   readGuestToken,
+  reauthenticateWithPassword,
 } from './firebase-auth';
 import { useAdoptUser, useGuest, useStartNewGuest } from './GuestProvider';
 
@@ -56,6 +61,8 @@ interface AccountApi {
   readonly sendReset: (email: string) => Promise<ResetResult>;
   /** Signs out and returns the phone to a fresh guest start (spec 8.7). */
   readonly signOut: () => Promise<SignOutResult>;
+  /** Deletes the account and all its data, then starts the phone again as a new guest (spec 9.7). */
+  readonly deleteAccount: (password: string) => Promise<DeleteResult>;
 }
 
 const AccountContext = createContext<AccountApi | null>(null);
@@ -209,6 +216,42 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
     return result;
   }, [db, refresh, startNewGuest]);
 
+  const deleteAccount = useCallback(
+    async (password: string): Promise<DeleteResult> => {
+      const result = await deleteMyAccount(
+        {
+          hasFirebaseUser,
+          linked: () => readAccountInfo().linked,
+          reauthenticate: reauthenticateWithPassword,
+          deleteOnServer: deleteAccountOnServer,
+          pauseSync: syncPause.pause,
+          resumeSync: syncPause.resume,
+          authSignOut: () => firebaseSignInPort.signOut(),
+          wipe: () => {
+            const wallMillis = readSystemMillis();
+            const wiped = wipeForDelete(db, {
+              installId: newId(wallMillis),
+              now: readSystemInstant(),
+              wallMillis,
+              homeCountryCode: HOME_COUNTRY,
+              homeCurrency: HOME_CURRENCY,
+            });
+            return wiped.ok;
+          },
+          startNewGuest,
+          report: (event, code) => {
+            logger.error(event, { code });
+          },
+        },
+        password,
+      );
+      refresh();
+      dataSignal.emit();
+      return result;
+    },
+    [db, refresh, startNewGuest],
+  );
+
   // Records and the profile pulled from the account change what the account card shows.
   useEffect(() => dataSignal.subscribe(refresh), [refresh]);
 
@@ -225,6 +268,7 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
         signIn,
         sendReset,
         signOut,
+        deleteAccount,
       }}
     >
       {children}

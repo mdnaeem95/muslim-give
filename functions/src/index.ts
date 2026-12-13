@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
 
 initializeApp();
@@ -12,25 +13,39 @@ initializeApp();
 /** Spec 12.1: every function runs in Singapore, next to the data. */
 const REGION = 'asia-southeast1';
 
-const ports: DeleteGuestPorts = {
-  verifyToken: async (token) => {
-    const decoded = await getAuth().verifyIdToken(token, true);
-    return { uid: decoded.uid, provider: decoded.firebase.sign_in_provider };
-  },
-  deleteData: async (uid) => {
+const baseSteps = {
+  deleteData: async (uid: string): Promise<void> => {
     await getFirestore().recursiveDelete(getFirestore().doc(`users/${uid}`));
     await getStorage()
       .bucket()
       .deleteFiles({ prefix: `users/${uid}/`, force: true });
   },
-  deleteUser: async (uid) => {
+  deleteUser: async (uid: string): Promise<void> => {
     try {
       await getAuth().deleteUser(uid);
     } catch (error: unknown) {
       if (!isUserNotFound(error)) throw error;
     }
   },
-  hash: (uid) => createHash('sha256').update(uid).digest('hex').slice(0, 16),
+  hash: (uid: string): string => createHash('sha256').update(uid).digest('hex').slice(0, 16),
+};
+
+const ports: DeleteGuestPorts = {
+  verifyToken: async (token) => {
+    const decoded = await getAuth().verifyIdToken(token, true);
+    return { uid: decoded.uid, provider: decoded.firebase.sign_in_provider };
+  },
+  ...baseSteps,
+  audit: (entry) => {
+    logger.info('audit', { ...entry });
+  },
+};
+
+const accountPorts: DeleteAccountPorts = {
+  // Sign in with Apple is not built yet, so no token is stored and there is nothing to revoke.
+  // `storeAppleToken` and the real revocation arrive with Apple sign-in (spec 12.2).
+  revokeApple: () => Promise.resolve(),
+  ...baseSteps,
   audit: (entry) => {
     logger.info('audit', { ...entry });
   },
@@ -44,6 +59,25 @@ export const deleteGuest = onCall(
   { region: REGION, enforceAppCheck: process.env.ENFORCE_APP_CHECK !== 'false' },
   async (request) => {
     const outcome = await handleDeleteGuest(ports, request.auth?.uid ?? null, request.data);
+    if (!outcome.ok) throw new HttpsError(outcome.failure, outcome.failure);
+    return { deleted: true };
+  },
+);
+
+/** Spec 9.7: the caller deletes their own account. Same App Check rule as `deleteGuest`. */
+export const deleteAccount = onCall(
+  { region: REGION, enforceAppCheck: process.env.ENFORCE_APP_CHECK !== 'false' },
+  async (request) => {
+    const { auth } = request;
+    const caller =
+      auth === undefined
+        ? null
+        : {
+            uid: auth.uid,
+            provider: auth.token.firebase.sign_in_provider,
+            authTime: auth.token.auth_time,
+          };
+    const outcome = await handleDeleteAccount(accountPorts, caller, Math.floor(Date.now() / 1000));
     if (!outcome.ok) throw new HttpsError(outcome.failure, outcome.failure);
     return { deleted: true };
   },
