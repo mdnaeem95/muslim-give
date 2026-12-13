@@ -484,3 +484,11 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: a CI deploy job (spec 19.2 "Merge to main"), because it needs a deploy service account and a GitHub secret the author must create first; production deploy (two approvers, later); the App Check client
 - Assumptions to confirm: `functions/.env.staging` is loaded by `firebase deploy --project staging` because `staging` is the alias in `.firebaserc`; if the CLI only loads files named with the project ID, rename it to `.env.muslimgive-staging`
 - Spec or docs updated: `docs/firebase-setup.md` (section 8), `docs/evidence/phase-1.md`
+
+## PR #77: Phase 2, functions deploy fix (what PR #76 missed)
+
+- Requirement or rule IDs: spec 12.1, 19.2; follow-up to PR #76
+- CI run: PR #77 checks
+- Why this exists: PR #76 was merged before its last two commits were pushed, so `main` kept the first version of the deploy setup (`source: "../functions"`), which the Firebase CLI refuses ("outside of project directory"). The two missing commits are applied here unchanged: `scripts/prepare-functions-deploy.mjs` builds into `firebase/functions-deploy/` and runs `npm install --omit=dev` there, and `firebase.json` points at that folder
+- Manual or device checks: done by the author on the PR #76 branch before this PR: `pnpm prepare:functions`, `npx firebase deploy --only functions --project staging` succeeded, and the `curl` check on `deleteAccount` answered `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`; the in-app delete of a guest on the staging build removed the Auth user
+- Not verified, and why: ESLint; the code is the same as on the PR #76 branch the author already ran
