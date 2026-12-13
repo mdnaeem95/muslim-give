@@ -471,3 +471,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: Apple token revocation (no Apple sign-in yet, so no token is stored; the port is in place and does nothing); re-authentication for Google and Apple users (their sign-in is not built; password users only for now); the web deletion page (next PR); deleting receipt files, scheduled notifications and secure-store entries from the phone (none exist yet; each feature adds its own wipe); the emulator test of the function against real Auth, Firestore and Storage; deploy of functions
 - Assumptions to confirm: the callable `auth_time` claim is the time of the last sign-in or re-authentication, and the app forces a new ID token (`getIdToken(true)`) after re-authenticating so the claim is current; a callable returns HTTP 401 for `unauthenticated`
 - Spec or docs updated: `docs/technical-spec.md` (12.2 `deleteAccount` row), `docs/evidence/phase-1.md`
+
+## PR #76: Phase 2, deploy the functions to staging
+
+- Requirement or rule IDs: spec 12.1 (functions in Singapore), 12.2 (`deleteGuest`, `deleteAccount`, App Check enforcement, threat T11), 19.2 (deploy functions; CI deploy not yet built)
+- CI run: PR #76 checks
+- Tests: none new; the new `pnpm build` step in `pnpm verify` and CI compiles `functions/` with Node's ESM rules, which is what Google will run
+- What this proves: the functions compile to `functions/lib/` with every import resolvable by Node (checked in the sandbox for the three files that do not need Firebase packages: `delete-account`, `delete-guest`, `system-clock` emit and load)
+- Mutation checks: not run
+- Manual or device checks: yes, a staging deploy and a `curl` check (steps in `docs/firebase-setup.md` section 8)
+- Not verified, and why: that `index.ts` compiles under NodeNext against the real `firebase-admin` and `firebase-functions` types (not installable here; CI's `pnpm build` is the check); that Firebase CLI 15 accepts `source: "../functions"` with the `$RESOURCE_DIR` predeploy and installs only `dependencies` with npm (no lockfile is uploaded); ESLint
+- Not built, and why: a CI deploy job (spec 19.2 "Merge to main"), because it needs a deploy service account and a GitHub secret the author must create first; production deploy (two approvers, later); the App Check client
+- Assumptions to confirm: `functions/.env.staging` is loaded by `firebase deploy --project staging` because `staging` is the alias in `.firebaserc`; if the CLI only loads files named with the project ID, rename it to `.env.muslimgive-staging`
+- Spec or docs updated: `docs/firebase-setup.md` (section 8), `docs/evidence/phase-1.md`

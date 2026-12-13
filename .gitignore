@@ -7,6 +7,8 @@ android/
 .env
 .env.*
 !.env.example
+!functions/.env.staging
+functions/lib/
 *.keystore
 *.jks
 *.p8
