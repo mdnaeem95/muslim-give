@@ -111,7 +111,11 @@ function rowOf(
 
 function upsert(db: SqlExecutor, table: string, row: ReadonlyMap<string, SqlValue>): void {
   const names = [...row.keys()];
-  const changes = names.filter((name) => name !== 'id').map((name) => `${name} = excluded.${name}`);
+  // `upload_state` is phone-only: a receipt that arrives from the account is in the cloud, and a
+  // later copy of a record this phone made must not change what it knows about its own upload.
+  const changes = names
+    .filter((name) => name !== 'id' && name !== 'upload_state')
+    .map((name) => `${name} = excluded.${name}`);
   db.run(
     `insert into ${table} (${names.join(', ')}) values (${names.map(() => '?').join(', ')})
      on conflict(id) do update set ${changes.join(', ')}`,
@@ -163,7 +167,9 @@ export function applyPage(
       try {
         // A document that cannot be stored is undone alone (a savepoint) and counted.
         db.transaction(() => {
-          upsert(db, table, rowOf(entry.doc.fields, columns));
+          const row = rowOf(entry.doc.fields, columns);
+          if (table === 'receipts') row.set('upload_state', 'uploaded');
+          upsert(db, table, row);
         });
       } catch {
         invalid += 1;

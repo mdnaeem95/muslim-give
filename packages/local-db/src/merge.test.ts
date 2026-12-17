@@ -363,3 +363,26 @@ describe('every choice', () => {
     expect(applyMerge(executor, choice, staged({}), WALL).ok).toBe(true);
   });
 });
+
+describe('applyMerge: receipt files', () => {
+  const attachUploaded = (): void => {
+    addGift('a1', 'Aisha');
+    executor.run(
+      `insert into receipts (id, created_at, updated_at, hlc, donation_id, file_name, mime_type,
+         size_bytes, sha256, local_path, upload_state, attempts)
+       values ('r1', '${NOW}', '${NOW}', '${hlcAt(1000)}', 'a1', 'a.pdf', 'application/pdf', 10,
+         '${'a'.repeat(64)}', 'file:///r/r1.pdf', 'uploaded', 3)`,
+    );
+  };
+  const receiptState = (): Record<string, unknown> | undefined =>
+    executor.all('select upload_state, attempts from receipts where id = ?', ['r1'])[0];
+
+  it.each(['combine', 'keep_phone'] as const)(
+    'puts the phone files back in the upload queue after %s, for the account user',
+    (choice) => {
+      attachUploaded();
+      applyMerge(executor, choice, staged({ donations: [remoteDonation('r1x')] }), WALL);
+      expect(receiptState()).toMatchObject({ upload_state: 'pending', attempts: 0 });
+    },
+  );
+});

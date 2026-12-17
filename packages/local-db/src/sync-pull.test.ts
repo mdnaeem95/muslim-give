@@ -257,3 +257,58 @@ describe('spec 7.2 the change clock follows what was pulled', () => {
     expect(bare.all('select id from donations')).toEqual([]);
   });
 });
+
+describe('receipts that arrive from the account', () => {
+  const receiptFields = (id: string, hlc: Hlc, over: Record<string, unknown> = {}) => ({
+    id,
+    createdAt: '2027-03-05T00:00:00.000Z',
+    updatedAt: '2027-03-05T00:00:00.000Z',
+    donationId: 'd1',
+    fileName: 'scan.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 100,
+    sha256: 'a'.repeat(64),
+    width: null,
+    height: null,
+    _hlc: hlc,
+    _deleted: false,
+    ...over,
+  });
+  const receiptDoc = (hlc: Hlc, serverMillis: number, over: Record<string, unknown> = {}) => ({
+    docId: 'r1',
+    fields: receiptFields('r1', hlc, over),
+    serverMillis,
+  });
+  const receiptRow = (): Record<string, unknown> | undefined =>
+    executor.all('select * from receipts where id = ?', ['r1'])[0];
+
+  it('are marked uploaded and have no file on this phone', async () => {
+    const port = server({
+      donations: [doc('d1', hlcAt(1_700_000_000_000), 1)],
+      receipts: [receiptDoc(hlcAt(1_700_000_000_001), 2)],
+    });
+    await pullAll(executor, port, context);
+    expect(receiptRow()).toMatchObject({ upload_state: 'uploaded', local_path: null });
+  });
+
+  it('do not change what this phone knows about its own upload when a newer copy arrives', async () => {
+    const port = server({
+      donations: [doc('d1', hlcAt(1_700_000_000_000), 1)],
+      receipts: [receiptDoc(hlcAt(1_700_000_000_001), 2)],
+    });
+    await pullAll(executor, port, context);
+    executor.run(
+      "update receipts set upload_state = 'pending', local_path = 'file:///r/r1.pdf' where id = 'r1'",
+    );
+    const newer = server({
+      donations: [doc('d1', hlcAt(1_700_000_000_000), 1)],
+      receipts: [receiptDoc(hlcAt(1_700_000_000_005), 9, { fileName: 'renamed.pdf' })],
+    });
+    await pullAll(executor, newer, context);
+    expect(receiptRow()).toMatchObject({
+      file_name: 'renamed.pdf',
+      upload_state: 'pending',
+      local_path: 'file:///r/r1.pdf',
+    });
+  });
+});

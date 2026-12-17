@@ -3,9 +3,15 @@ import {
   PULL_ORDER,
   pullAll,
   pushOutbox,
+  markRemovalDone,
+  markUploaded,
+  markUploadFailed,
+  markUploading,
   readInstallId,
   reconcileLocal,
+  removalJobs,
   retryParked,
+  uploadJobs,
 } from '@muslim-give/local-db';
 import { useEffect, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -21,10 +27,13 @@ import {
   firestoreCode,
   prepareUser,
 } from '../lib/firestore-port';
+import { processReceiptQueue, soonest, type RetryTimes } from '../lib/receipt-upload';
 import { CRASH_RETRY_MS, createSyncRunner, nextRetryMs, retryDelayMs } from '../lib/sync-runner';
 import { logger } from '../observability/logger';
 import { watchNetwork } from '../platform/network';
 import { randomUnit } from '../platform/random';
+import { createReceiptCloud } from '../platform/receipt-cloud';
+import { discardFile } from '../platform/receipt-storage';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import { schedule } from '../platform/timer';
 import { createFirestoreAccess, createFirestoreWatch } from './firestore-native';
@@ -52,6 +61,45 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
     const access = createFirestoreAccess(uid);
     const push = createFirestorePush(access, installId);
     const pull = createFirestorePull(access);
+    const cloud = createReceiptCloud(uid);
+    const receiptWaits: RetryTimes = new Map();
+    /** Sends receipt files and deletes removed ones (spec 10.11); it never makes the sync fail. */
+    const runReceipts = async (): Promise<number | null> => {
+      try {
+        return await processReceiptQueue(
+          {
+            uploadJobs: (limit) => uploadJobs(db, limit),
+            removalJobs: (limit) => removalJobs(db, limit),
+            upload: cloud.upload,
+            removeCloud: cloud.remove,
+            markUploading: (id) => {
+              markUploading(db, id);
+            },
+            markUploaded: (id) => {
+              markUploaded(db, id);
+              // The "saving" mark on the receipt turns off.
+              dataSignal.emit();
+            },
+            markFailed: (id, code) => {
+              markUploadFailed(db, id, code);
+            },
+            markRemovalDone: (id) => {
+              markRemovalDone(db, id);
+            },
+            discard: discardFile,
+            nowMs: readSystemMillis,
+            random: randomUnit,
+            report: (event, code) => {
+              logger.error(event, { code });
+            },
+          },
+          receiptWaits,
+        );
+      } catch (failure: unknown) {
+        logger.failure('receipt.queue_failed', failure);
+        return CRASH_RETRY_MS;
+      }
+    };
     let userReady = false;
     const runner = createSyncRunner({
       sync: async () => {
@@ -71,10 +119,11 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
         if (pulled.applied > 0) dataSignal.emit();
         const repaired = reconcileLocal(db, readSystemInstant(), readSystemMillis());
         if (!repaired.ok) logger.error('sync.reconcile_failed', { code: repaired.error.code });
+        const receiptRetry = await runReceipts();
         return {
-          retryInMs: nextRetryMs(
-            retryDelayMs(nextRetryAt(db), readSystemMillis()),
-            pulled.retryLater,
+          retryInMs: soonest(
+            nextRetryMs(retryDelayMs(nextRetryAt(db), readSystemMillis()), pulled.retryLater),
+            receiptRetry,
           ),
         };
       },
