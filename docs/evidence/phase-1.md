@@ -516,3 +516,17 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that the keys are accepted by Google's sign-in service (only a real sign-in shows that); ESLint
 - Notes: a Firebase web API key is public by design (it ships inside every app and web page and only names the project; passwords are still checked by the sign-in service), so it is committed. The keys were created by registering a web app in each Firebase project
 - Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
+
+## PR #80: Phase 2, receipts data layer
+
+- Requirement or rule IDs: spec 10.11 R-RCP-03, R-RCP-04, R-RCP-07; R-LOG-06; 7.2 (what is uploaded)
+- CI run: PR #80 checks
+- Tests: `packages/local-db/src/receipts.test.ts` (14 cases)
+- What the tests prove: attaching saves the row with its local file path and queues an upload that holds only the synced fields (no local path, upload state, attempts or error code); a donation that does not exist or was deleted is refused and nothing is queued; the eleventh receipt on a donation is refused, and removed receipts do not count toward ten; lists are oldest first and counts are per donation; a receipt pulled from the account has no local path and still reads; removing a receipt queues a delete and hands back the file path (or nothing when the file is not on this phone); a missing or already removed receipt is reported; deleting a donation removes every one of its receipts, queues each delete and leaves other donations alone; a clock failure keeps everything as it was
+- Mutation checks: not run
+- Manual or device checks: none, there is no screen yet
+- Not verified, and why: Jest branch counts and ESLint (stand-in runner only; 100% lines and branches there for `receipts.ts`)
+- Not built, and why: the attach, view and remove screens, file processing (resize, JPEG re-encode, EXIF removal), the upload queue, the Storage upload, `onReceiptUploaded`, and receipt files in wipes and exports; they are the next PRs
+- Notes: `payloadFields` now leaves out `local_path`, `upload_state`, `attempts` and `last_error_code`, because the Firestore rules refuse any field outside the receipt's key list
+- Manual verification recorded from earlier PRs (staging, by the author): PR #76/#77 `deleteAccount` deployed and answered `unauthenticated` without a token; in-app deletion of a guest removed the Auth user; PR #78/#79 web deletion works with a wrong and a right password; `curl` shows the deletion page has `script-src 'self'` and `connect-src`, and `/privacy` keeps the strict policy, so Firebase Hosting applies the later, more specific rule; the staging page holds three `AIza` keys
+- Spec or docs updated: `docs/evidence/phase-1.md`
