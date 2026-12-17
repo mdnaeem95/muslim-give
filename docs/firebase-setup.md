@@ -197,7 +197,7 @@ About half a minute after the upload the receipt that went over shows "Not backe
 
 After every check passes on `main`, the `deploy-staging` job in `.github/workflows/ci.yml` builds the functions and runs `firebase deploy --only firestore,storage,functions --project staging`: Firestore rules and indexes, Storage rules and the functions. It then calls `deleteAccount` with no sign-in and fails unless the answer is `UNAUTHENTICATED`. It uses Workload Identity Federation, so no key file or secret exists: GitHub proves to Google that the request comes from this repository's `main` branch, and Google lets it act as a deploy service account. Until the two variables in step 3 are set, the job is skipped and `main` stays green. It does not deploy hosting or production; a removed function is never deleted by CI (the deploy stops and asks for `--force` by hand).
 
-**1. Create the identity (once, in a terminal where `gcloud` is signed in as an owner of `muslimgive-staging`).**
+**1. Create the identity (once, in a terminal where `gcloud` is signed in as an owner of `muslimgive-staging`).** No `gcloud` on your computer? Either open Cloud Shell (the `>_` button at the top right of the Google Cloud console, signed in as the project owner; it already has `gcloud`, and you set the two variables in step 3 on GitHub's website), or install it with `brew install --cask google-cloud-sdk`, open a new terminal, and run `gcloud auth login`. Run all of step 1 in one terminal window, because the `PROJECT`, `REPO` and `SA` lines set variables the later commands use.
 
 ```sh
 PROJECT=muslimgive-staging
