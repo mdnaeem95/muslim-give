@@ -73,9 +73,7 @@ export function soonest(a: number | null, b: number | null): number | null {
 }
 
 export type ReceiptQueueEvent =
-  | 'receipt.upload_failed'
-  | 'receipt.removal_failed'
-  | 'receipt.rejections_failed';
+  'receipt.upload_failed' | 'receipt.removal_failed' | 'receipt.rejections_failed';
 
 /** What the receipt queue needs from the database, Storage and the clock, so it is tested without them. */
 export interface ReceiptQueueDeps {
