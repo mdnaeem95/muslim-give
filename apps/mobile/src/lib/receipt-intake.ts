@@ -35,6 +35,14 @@ const extensionOf = (name: string): string => {
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
 };
 
+/** The extension a stored file of this type gets, or null for a type the app does not accept. */
+export function extensionForMime(mimeType: string): string | null {
+  for (const [extension, kind] of ACCEPTED) {
+    if (kind.mimeType === mimeType) return extension;
+  }
+  return null;
+}
+
 /** What kind of file this is, or null when it cannot be attached (R-RCP-01). */
 export function classifyReceipt(
   name: string,

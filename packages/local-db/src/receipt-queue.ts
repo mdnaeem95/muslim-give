@@ -91,3 +91,11 @@ export function requeueReceiptUploads(db: SqlExecutor): void {
      where deleted = 0 and local_path is not null`,
   );
 }
+
+/**
+ * R-RCP-06: a receipt that arrived from the account now has its file on this phone. Phone-only,
+ * like the upload state: nothing is queued. A receipt removed meanwhile is left as it is.
+ */
+export function setReceiptFile(db: SqlExecutor, id: string, localPath: string): void {
+  db.run('update receipts set local_path = ? where id = ? and deleted = 0', [localPath, id]);
+}

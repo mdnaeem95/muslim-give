@@ -121,4 +121,6 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
   https://asia-southeast1-muslimgive-staging.cloudfunctions.net/deleteAccount
 ```
 
-Expect `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`. In the Firebase console under Functions, both functions show region `asia-southeast1` and Node.js 22.
+Expect `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`. In the Firebase console under Functions, the functions show region `asia-southeast1` and Node.js 22.
+
+**First deploy of a Storage trigger (`onReceiptUploaded`).** The first deploy on a project creates the Eventarc service identity, and Google takes a few minutes to give it access to the bucket. The deploy then fails for that one function with `Permission "storage.buckets.get" denied on "Bucket ... could not be validated"` (HTTP 403). Nothing is wrong with the code: wait about five minutes and run the same deploy again (this was enough on staging). If it still fails, grant `roles/pubsub.publisher` to the Cloud Storage service account (`service-<project number>@gs-project-accounts.iam.gserviceaccount.com`) and `roles/eventarc.serviceAgent` to the Eventarc one (`service-<project number>@gcp-sa-eventarc.iam.gserviceaccount.com`), then deploy again. Do the same wait on dev and production.

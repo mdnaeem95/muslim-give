@@ -9,6 +9,7 @@ import {
   markUploading,
   removalJobs,
   requeueReceiptUploads,
+  setReceiptFile,
   uploadJobs,
 } from './receipt-queue.js';
 import { addReceipt, removeReceipt } from './receipts.js';
@@ -184,5 +185,28 @@ describe('requeueReceiptUploads (spec 9.5)', () => {
     expect(uploadJobs(executor, 10).map((job) => job.id)).toEqual(['up', 'bad']);
     expect(stateOf('bad')).toMatchObject({ attempts: 0, last_error_code: null });
     expect(stateOf('remote')?.upload_state).toBe('uploaded');
+  });
+});
+
+describe('setReceiptFile (R-RCP-06)', () => {
+  it('records the downloaded file without queuing anything or touching the upload state', () => {
+    attach('r1');
+    markUploaded(executor, 'r1');
+    executor.run("update receipts set local_path = null where id = 'r1'");
+    const before = pendingCount(executor);
+    setReceiptFile(executor, 'r1', 'file:///r/new.pdf');
+    expect(stateOf('r1')).toMatchObject({
+      local_path: 'file:///r/new.pdf',
+      upload_state: 'uploaded',
+    });
+    expect(pendingCount(executor)).toBe(before);
+    expect(uploadJobs(executor, 10)).toEqual([]);
+  });
+
+  it('leaves a removed receipt alone', () => {
+    attach('r1');
+    removeReceipt(executor, 'r1', LATER, 2000);
+    setReceiptFile(executor, 'r1', 'file:///r/other.pdf');
+    expect(stateOf('r1')?.local_path).toBe('file:///r/r1.pdf');
   });
 });

@@ -591,3 +591,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that the trigger compiles under NodeNext against the real `firebase-functions` and `firebase-admin` types (not installable here; CI's `pnpm build` is the check); that a first Storage-triggered deploy needs no extra permission grant; ESLint
 - Not built, and why: the "flag" that lets the app say "Your receipt storage is full" (spec 12.4). Writing a flag into the receipt's Firestore document from the server could create a half-empty document before the phone's own record arrives, which the pull would reject; it needs its own place and rule first. Until then an over-quota file is deleted and the phone still shows it as saved, and a receipt whose file the server deleted cannot be opened on a second phone
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #86: Phase 2, open a receipt on a second phone (download on demand)
+
+- Requirement or rule IDs: spec 10.11 R-RCP-06, E-08 (receipts arrive on demand on a new phone), R-RCP-05
+- CI run: PR #86 checks
+- Tests: `apps/mobile/src/lib/receipt-download.test.ts` (8 cases), `receipt-intake.test.ts` (1 added), `packages/local-db/src/receipt-queue.test.ts` (2 added), `receipts.test.ts` (changed: receipts now carry their hash)
+- What the tests prove: a receipt is downloaded under its own ID with the right extension, its hash is checked against the record, and only then is the file recorded; a type the app never stores is refused without a download; "no connection" gives the offline message, a missing file the "not available yet" message, and any other Storage error a general failure, each reported by code only; a file whose hash does not match the record is deleted and refused ("could not be verified"); a file that cannot be read or recorded fails without being recorded; recording a downloaded file queues nothing, leaves the upload state alone and ignores a removed receipt
+- Mutation checks: not run
+- Manual or device checks: yes, with two phones or a phone and a simulator (steps in the PR)
+- Not verified, and why: the call into `writeToFile` from `@react-native-firebase/storage` against the real types and on both platforms; ESLint; Jest branch counts
+- Not built, and why: evicting cached receipt files when the cache passes 200 MB (R-RCP-06 says "can be evicted"; nothing grows without limit yet, because each file is at most 10 MB and a user at most 500 MB); the "Everything" ZIP export; the "storage full" message
+- Spec or docs updated: `docs/firebase-setup.md` (first deploy of a Storage trigger: wait about five minutes and deploy again, what to grant if that is not enough), `docs/evidence/phase-1.md`
+- Manual verification recorded from PR #84 and #85 (staging, by the author): a receipt file attached in the app appeared in Storage under `users/<uid>/receipts/`; `onReceiptUploaded` deployed on the second attempt after the first-deploy permission wait

@@ -91,6 +91,7 @@ describe('addReceipt (R-RCP-04)', () => {
         fileName: 'r1.jpg',
         mimeType: 'image/jpeg',
         sizeBytes: 2048,
+        sha256: 'a'.repeat(64),
         width: 800,
         height: 600,
         localPath: 'file:///receipts/r1.jpg',
