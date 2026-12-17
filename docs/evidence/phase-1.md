@@ -530,3 +530,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Notes: `payloadFields` now leaves out `local_path`, `upload_state`, `attempts` and `last_error_code`, because the Firestore rules refuse any field outside the receipt's key list
 - Manual verification recorded from earlier PRs (staging, by the author): PR #76/#77 `deleteAccount` deployed and answered `unauthenticated` without a token; in-app deletion of a guest removed the Auth user; PR #78/#79 web deletion works with a wrong and a right password; `curl` shows the deletion page has `script-src 'self'` and `connect-src`, and `/privacy` keeps the strict policy, so Firebase Hosting applies the later, more specific rule; the staging page holds three `AIza` keys
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #81: Phase 2, receipt intake logic
+
+- Requirement or rule IDs: spec 10.11 R-RCP-01, R-RCP-02 (settings), R-RCP-03, R-RCP-04; 7.3 (file names)
+- CI run: PR #81 checks
+- Tests: `apps/mobile/src/lib/receipt-intake.test.ts` (18 cases)
+- What the tests prove: the eleven accepted types in any letter case and nothing else (including names with no extension); file names lose folders, control characters and characters that break file systems, fall back to "receipt", and are cut to 100 characters with their extension kept; a photo is processed, stored privately and recorded as a JPEG with its pixel size, and a PDF is stored as it is with no pixel size; an unsupported type and an eleventh receipt are refused before any file is touched; the 10 MB limit is checked after processing (10 MB exactly is accepted, one byte more is refused and nothing is stored); a record the database refuses removes the stored file again; an unexpected error is reported by code only, with no path or message, and removes any stored file
+- Mutation checks: not run
+- Manual or device checks: none, there is no screen and no picker yet
+- Not verified, and why: Jest branch counts and ESLint (stand-in runner only: 100% lines, branches and functions for `receipt-intake.ts`); that a re-encoded image carries no EXIF (needs the real image manipulator, next PR)
+- Not built, and why: the picker, camera, image processing and file storage adapters and the screens, because they need native packages whose versions could not be looked up here (no registry access)
+- Spec or docs updated: `docs/evidence/phase-1.md`
