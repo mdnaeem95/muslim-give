@@ -129,10 +129,10 @@ Expect `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`. In 
 
 The app now attests itself to Firebase. Nothing enforces it yet, so turning it on changes nothing the person sees; enforcement is switched on later, one service at a time, after the metrics look right.
 
-| Build | Android | iOS |
-| --- | --- | --- |
-| development, staging | debug provider with a debug token | debug provider with a debug token |
-| production | Play Integrity | App Attest, with DeviceCheck as the fallback |
+| Build                | Android                           | iOS                                          |
+| -------------------- | --------------------------------- | -------------------------------------------- |
+| development, staging | debug provider with a debug token | debug provider with a debug token            |
+| production           | Play Integrity                    | App Attest, with DeviceCheck as the fallback |
 
 **Staging debug token (once).** A staging build is not on the Play Store or TestFlight's attested path, so it proves itself with a debug token that you register and keep secret:
 
