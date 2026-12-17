@@ -2,6 +2,16 @@
 export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 export const USER_QUOTA_BYTES = 500 * 1024 * 1024;
 
+/**
+ * The quota to enforce: `RECEIPT_QUOTA_BYTES` when it is a whole number of at least 1, otherwise 500 MB.
+ * Only staging sets it, to try the "storage full" message without uploading 500 MB.
+ */
+export function userQuotaBytes(setting: string | undefined): number {
+  if (setting === undefined || !/^\d+$/.test(setting)) return USER_QUOTA_BYTES;
+  const bytes = Number(setting);
+  return bytes >= 1 ? bytes : USER_QUOTA_BYTES;
+}
+
 /** The bytes at the start of a file that a check looks at. */
 export const HEADER_BYTES = 12;
 
@@ -53,6 +63,8 @@ export interface ReceiptAudit {
 
 /** What the check needs from Cloud Storage, so the rules are tested without it. */
 export interface ReceiptPorts {
+  /** What one user may hold under `users/{uid}/receipts/`, in bytes (`userQuotaBytes`). */
+  readonly quotaBytes: number;
   /** The first `count` bytes of the file. */
   readonly readHead: (name: string, count: number) => Promise<Uint8Array>;
   /** The bytes held under `users/{uid}/receipts/`, this file included. */
@@ -86,7 +98,7 @@ async function judge(
   if (signature === undefined) return 'type_not_allowed';
   const head = await ports.readHead(file.name, HEADER_BYTES);
   if (!signature(head)) return 'type_mismatch';
-  return (await ports.usedBytes(uid)) > USER_QUOTA_BYTES ? 'over_quota' : null;
+  return (await ports.usedBytes(uid)) > ports.quotaBytes ? 'over_quota' : null;
 }
 
 /**

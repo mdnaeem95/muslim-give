@@ -3,6 +3,7 @@ import {
   MAX_RECEIPT_BYTES,
   USER_QUOTA_BYTES,
   checkReceipt,
+  userQuotaBytes,
   type ReceiptAudit,
   type ReceiptPorts,
   type UploadedFile,
@@ -39,6 +40,7 @@ function harness(head: Uint8Array, used = 1000): Harness {
   const reads: { name: string; count: number }[] = [];
   const listed: string[] = [];
   const ports: ReceiptPorts = {
+    quotaBytes: USER_QUOTA_BYTES,
     readHead: (name, count) => {
       reads.push({ name, count });
       return Promise.resolve(head);
@@ -187,5 +189,17 @@ describe('checkReceipt: other paths', () => {
     expect(h.deleted).toEqual([]);
     expect(h.audits).toEqual([]);
     expect(h.reads).toEqual([]);
+  });
+});
+
+describe('userQuotaBytes', () => {
+  it('uses 500 MB unless staging sets a whole number of bytes', () => {
+    expect(userQuotaBytes(undefined)).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('0')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('-5')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('1.5')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('abc')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('100000')).toBe(100_000);
   });
 });

@@ -8,7 +8,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
-import { checkReceipt, type ReceiptPorts } from './receipt-check.js';
+import { checkReceipt, userQuotaBytes, type ReceiptPorts } from './receipt-check.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
 import {
   GUEST_DAYS,
@@ -64,6 +64,7 @@ const accountPorts: DeleteAccountPorts = {
 };
 
 const receiptPorts: ReceiptPorts = {
+  quotaBytes: userQuotaBytes(process.env.RECEIPT_QUOTA_BYTES),
   readHead: async (name, count) => {
     const [bytes] = await getStorage()
       .bucket()

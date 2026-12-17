@@ -695,10 +695,11 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 
 - Requirement or rule IDs: spec 12.4 (500 MB quota, D-14), 12.2 `onReceiptUploaded`, 10.11 R-RCP-04
 - CI run: PR #94 checks (`pnpm verify`, `pnpm test:rules`)
-- Tests: `functions/src/receipt-check.test.ts` (2 cases added), `packages/local-db/src/receipt-queue.test.ts` (4 cases added) and `receipts.test.ts`, `apps/mobile/src/lib/receipt-upload.test.ts` (6 cases added, existing ones changed for the new third argument and the 30-second wait), `apps/mobile/src/lib/receipt-view.test.ts` (3 cases), `firebase/test/firestore.rules.test.ts` (2 cases)
+- Tests: `functions/src/receipt-check.test.ts` (3 cases added, including the staging-only `RECEIPT_QUOTA_BYTES` setting), `packages/local-db/src/receipt-queue.test.ts` (4 cases added) and `receipts.test.ts`, `apps/mobile/src/lib/receipt-upload.test.ts` (6 cases added, existing ones changed for the new third argument and the 30-second wait), `apps/mobile/src/lib/receipt-view.test.ts` (3 cases), `firebase/test/firestore.rules.test.ts` (2 cases)
 - What the tests prove: a refused file is recorded under the right receipt with its reason, and a file that passes clears an earlier record; the app reads the records when the queue first runs and 30 seconds after an upload, retries a failed read after a minute, reports only a code, and ignores a reason it does not know; a refused receipt stays on the phone, is not uploaded again, and shows the right note; reading the same record twice changes nothing; the owner reads the records and no phone can write them
 - Mutation checks: not run
 - Manual or device checks: yes (steps in the PR)
 - Not verified, and why: ESLint; the real Jest branch counts; `readReceiptRejections` and the `SyncProvider` wiring against the real React Native Firebase types; the new rules cases against the emulator (`pnpm test:rules`)
+- Staging only: `RECEIPT_QUOTA_BYTES` (docs/firebase-setup.md section 11) lowers the quota so the message can be tried without 500 MB; production never sets it
 - Not built, and why: a "Try again" button (a refused receipt is removed and attached again after space is freed); a banner outside the receipt list; changing the 500 MB quota
 - Spec or docs updated: `docs/technical-spec.md` (12.2 and 12.4), `docs/evidence/phase-1.md`
