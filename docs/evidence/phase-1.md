@@ -653,3 +653,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: `functions/src/index.ts` (the Firebase Admin and scheduler calls: `listUsers`, the collection-group query with `select()`, `Timestamp.fromMillis`, `onSchedule` options) against the real types, and the Firestore indexes against the real query, because neither package can be installed here; that deploying a scheduled function works with the project's permissions; ESLint; Jest branch counts
 - Not built, and why: the once-a-day limit for `lastSeenAt` (the app already writes it once per app start, when sync prepares the user document, which is a handful of small writes a day at most; the job only needs the date); removing merge staging leftovers (the merge flow keeps staging in memory, so none exist); the failed-job alert (spec 17, with monitoring); a rules or emulator test of the tombstone query
 - Spec or docs updated: `docs/technical-spec.md` (12.2 table), `docs/firebase-setup.md` (section 10), `docs/evidence/phase-1.md`
+
+## PR #91: Phase 2, review of entries that look the same (after "Combine both")
+
+- Requirement or rule IDs: spec 9.5 step 3 ("likely duplicates are listed afterwards for the user to review"), E-02 and E-03 (the list was the missing part), R-LOG-06
+- CI run: PR #91 checks
+- Tests: `apps/mobile/src/lib/duplicates-view.test.ts` (6 cases)
+- What the tests prove: a group shows who it went to, the amount and date, and one numbered entry per donation with its note (or "No note") and where it came from; groups keep their order; a group the person chose to keep is left out, and shows again once an entry has left it (its key changed); a group with fewer than two entries still on the phone is skipped; no groups, no cards
+- Mutation checks: not run
+- Manual or device checks: yes, with two phones or a phone and a simulator (steps in the PR)
+- Not verified, and why: the new screen `app/modals/duplicates.tsx` and the hand-off from the merge screen (`dismissAll` then `push`) against the real React Native and Expo Router; ESLint; Jest branch counts
+- Not built, and why: remembering "Keep all" after the screen is closed (it would need a column or a table, and a migration; the list is shown once, right after the merge, and the screen is not reachable from anywhere else); a "Review duplicates" entry in Profile
+- Spec or docs updated: `docs/evidence/phase-1.md`; the copy for the merge toast no longer mentions the Log (`merge.done.duplicates.*` removed, `duplicates.*` added)

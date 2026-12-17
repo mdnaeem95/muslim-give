@@ -41,15 +41,10 @@ export default function MergeModal(): React.JSX.Element {
       setFailure(t(mergeFailureKey(result.failure)));
       return;
     }
-    const groups = result.duplicateGroups;
-    toast(
-      groups === 0
-        ? t('merge.done')
-        : groups === 1
-          ? t('merge.done.duplicates.one')
-          : t('merge.done.duplicates.other', { count: groups }),
-    );
+    toast(t('merge.done'));
     router.dismissAll();
+    // Spec 9.5: entries that look the same are listed for the person to review.
+    if (result.duplicateGroups > 0) router.push('/modals/duplicates');
   };
 
   const keepPhone = (): void => {

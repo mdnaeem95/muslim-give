@@ -47,6 +47,10 @@ export default function RootLayout(): React.JSX.Element | null {
                         <Stack.Screen name="modals/sign-in" options={{ presentation: 'modal' }} />
                         <Stack.Screen name="modals/receipt" options={{ presentation: 'modal' }} />
                         <Stack.Screen
+                          name="modals/duplicates"
+                          options={{ presentation: 'modal' }}
+                        />
+                        <Stack.Screen
                           name="modals/delete-account"
                           options={{ presentation: 'modal' }}
                         />
