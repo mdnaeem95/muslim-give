@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { Timestamp, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
@@ -79,6 +79,14 @@ const receiptPorts: ReceiptPorts = {
   },
   deleteFile: async (name) => {
     await getStorage().bucket().file(name).delete({ ignoreNotFound: true });
+  },
+  flag: async (uid, receiptId, reason) => {
+    await getFirestore()
+      .doc(`users/${uid}/receiptRejections/${receiptId}`)
+      .set({ reason, at: FieldValue.serverTimestamp() });
+  },
+  clearFlag: async (uid, receiptId) => {
+    await getFirestore().doc(`users/${uid}/receiptRejections/${receiptId}`).delete();
   },
   hash: baseSteps.hash,
   audit: (entry) => {

@@ -425,6 +425,8 @@
   "receipts.add.library": "Choose a photo",
   "receipts.add.file": "Choose a file",
   "receipts.saving": "Saving…",
+  "receipts.rejected.over_quota": "Not backed up: your receipt storage is full. Remove receipts you no longer need.",
+  "receipts.rejected.other": "Not backed up: the cloud could not keep this file.",
   "receipts.added": "Receipt attached",
   "receipts.open": "Open {name}",
   "receipts.remove": "Remove",

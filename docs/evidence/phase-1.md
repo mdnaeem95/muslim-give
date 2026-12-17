@@ -690,3 +690,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the platform file `export-zip.ts` (`File.open()`, `FileHandle.writeBytes`, `close`, `Sharing.shareAsync` for `application/zip`) against the real Expo types and on both platforms, the new screen and the hook against React Native and Expo Router; ESLint; Jest branch counts. Compression is not used: receipts are already compressed, and the other files are small
 - Not built, and why: ZIP64 (a phone export under 4 GiB is far beyond the 500 MB a user can store), downloading receipts in parallel, a "resume" for an interrupted export (it starts again), saving the ZIP to Files or Downloads directly (the share sheet offers that)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #94: Phase 2, "storage full" and other refused receipt files
+
+- Requirement or rule IDs: spec 12.4 (500 MB quota, D-14), 12.2 `onReceiptUploaded`, 10.11 R-RCP-04
+- CI run: PR #94 checks (`pnpm verify`, `pnpm test:rules`)
+- Tests: `functions/src/receipt-check.test.ts` (2 cases added), `packages/local-db/src/receipt-queue.test.ts` (4 cases added) and `receipts.test.ts`, `apps/mobile/src/lib/receipt-upload.test.ts` (6 cases added, existing ones changed for the new third argument and the 30-second wait), `apps/mobile/src/lib/receipt-view.test.ts` (3 cases), `firebase/test/firestore.rules.test.ts` (2 cases)
+- What the tests prove: a refused file is recorded under the right receipt with its reason, and a file that passes clears an earlier record; the app reads the records when the queue first runs and 30 seconds after an upload, retries a failed read after a minute, reports only a code, and ignores a reason it does not know; a refused receipt stays on the phone, is not uploaded again, and shows the right note; reading the same record twice changes nothing; the owner reads the records and no phone can write them
+- Mutation checks: not run
+- Manual or device checks: yes (steps in the PR)
+- Not verified, and why: ESLint; the real Jest branch counts; `readReceiptRejections` and the `SyncProvider` wiring against the real React Native Firebase types; the new rules cases against the emulator (`pnpm test:rules`)
+- Not built, and why: a "Try again" button (a refused receipt is removed and attached again after space is freed); a banner outside the receipt list; changing the 500 MB quota
+- Spec or docs updated: `docs/technical-spec.md` (12.2 and 12.4), `docs/evidence/phase-1.md`

@@ -96,6 +96,7 @@ describe('addReceipt (R-RCP-04)', () => {
         height: 600,
         localPath: 'file:///receipts/r1.jpg',
         uploadState: 'pending',
+        rejection: null,
       },
     ]);
     const [queued] = outbox();

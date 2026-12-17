@@ -26,6 +26,7 @@ const NAME = 'users/abc123/receipts/0190-aaaa-bbbb';
 interface Harness {
   readonly ports: ReceiptPorts;
   readonly deleted: string[];
+  readonly flags: string[];
   readonly audits: ReceiptAudit[];
   readonly reads: { name: string; count: number }[];
   readonly listed: string[];
@@ -33,6 +34,7 @@ interface Harness {
 
 function harness(head: Uint8Array, used = 1000): Harness {
   const deleted: string[] = [];
+  const flags: string[] = [];
   const audits: ReceiptAudit[] = [];
   const reads: { name: string; count: number }[] = [];
   const listed: string[] = [];
@@ -49,10 +51,18 @@ function harness(head: Uint8Array, used = 1000): Harness {
       deleted.push(name);
       return Promise.resolve();
     },
+    flag: (uid, receiptId, reason) => {
+      flags.push(`flag ${uid} ${receiptId} ${reason}`);
+      return Promise.resolve();
+    },
+    clearFlag: (uid, receiptId) => {
+      flags.push(`clear ${uid} ${receiptId}`);
+      return Promise.resolve();
+    },
     hash: (uid) => `hash-${String(uid.length)}`,
     audit: (entry) => audits.push(entry),
   };
-  return { ports, deleted, audits, reads, listed };
+  return { ports, deleted, flags, audits, reads, listed };
 }
 
 const file = (over: Partial<UploadedFile> = {}): UploadedFile => ({
@@ -132,6 +142,24 @@ describe('checkReceipt: files that are deleted', () => {
     expect(h.deleted).toEqual([NAME]);
     expect(h.listed).toEqual(['abc123']);
     expect(h.audits[0]?.outcome).toBe('over_quota');
+  });
+
+  it('records which receipt was refused and why, and clears the record when a file passes', async () => {
+    const over = harness(JPEG, USER_QUOTA_BYTES + 1);
+    await checkReceipt(over.ports, file());
+    expect(over.flags).toEqual(['flag abc123 0190-aaaa-bbbb over_quota']);
+    const big = harness(JPEG);
+    await checkReceipt(big.ports, file({ size: MAX_RECEIPT_BYTES + 1 }));
+    expect(big.flags).toEqual(['flag abc123 0190-aaaa-bbbb too_big']);
+    const fine = harness(JPEG);
+    await checkReceipt(fine.ports, file());
+    expect(fine.flags).toEqual(['clear abc123 0190-aaaa-bbbb']);
+  });
+
+  it('records nothing for a file outside the receipt path', async () => {
+    const h = harness(JPEG);
+    await checkReceipt(h.ports, file({ name: 'users/abc123/other/x' }));
+    expect(h.flags).toEqual([]);
   });
 
   it('reports only the outcome and a hash of the owner, never a name or an ID', async () => {

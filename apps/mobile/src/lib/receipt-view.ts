@@ -12,6 +12,17 @@ const FAILURE_COPY: Readonly<Record<ReceiptFailure, CopyKey>> = {
 /** The words for why a file was not attached (R-RCP-01, R-RCP-03). */
 export const receiptFailureKey = (failure: ReceiptFailure): CopyKey => FAILURE_COPY[failure];
 
+/**
+ * The note under a receipt's name (spec 10.11): why the cloud holds no copy of a file that is still
+ * on this phone, or "Saving…" while it is on its way, or none once it is safely uploaded.
+ */
+export function receiptNoteKey(rejection: string | null, uploadState: string): CopyKey | null {
+  if (rejection !== null) {
+    return rejection === 'over_quota' ? 'receipts.rejected.over_quota' : 'receipts.rejected.other';
+  }
+  return uploadState === 'uploaded' ? null : 'receipts.saving';
+}
+
 const KIB = 1024;
 const MIB = KIB * KIB;
 

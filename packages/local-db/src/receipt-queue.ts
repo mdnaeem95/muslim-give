@@ -18,13 +18,15 @@ export interface RemovalJob {
 
 /**
  * Receipts with a file on this phone that is not in the cloud yet: live, not `uploaded`. A receipt
- * left `uploading` by a closed app is tried again like any other.
+ * left `uploading` by a closed app is tried again like any other. One the cloud refused (see
+ * `markRejected`) is not tried again: the same file would be refused again.
  */
 export function uploadJobs(db: SqlExecutor, limit: number): UploadJob[] {
   return db
     .all(
       `select id, local_path, mime_type, attempts from receipts
        where deleted = 0 and local_path is not null and upload_state <> 'uploaded'
+         and (last_error_code is null or last_error_code not like 'rejected/%')
        order by created_at, id limit ?`,
       [limit],
     )
@@ -62,6 +64,22 @@ export function markUploaded(db: SqlExecutor, id: string): void {
   db.run(
     "update receipts set upload_state = 'uploaded', attempts = 0, last_error_code = null where id = ?",
     [id],
+  );
+}
+
+/** Prefix of `last_error_code` for a file the cloud refused after receiving it. */
+export const REJECTED_PREFIX = 'rejected/';
+
+/**
+ * The server deleted an uploaded file (too big, wrong type, or the user's 500 MB is used up). The
+ * receipt stays on this phone but is no longer in the cloud, and its reason is kept for the screen.
+ * Only a receipt this phone believes is `uploaded` changes, so reading the same record again does
+ * nothing. Phone-only, like the rest of the upload state.
+ */
+export function markRejected(db: SqlExecutor, id: string, reason: string): void {
+  db.run(
+    "update receipts set upload_state = 'failed', last_error_code = ? where id = ? and deleted = 0 and upload_state = 'uploaded'",
+    [`${REJECTED_PREFIX}${reason}`, id],
   );
 }
 
