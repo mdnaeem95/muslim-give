@@ -504,3 +504,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; that Firebase Hosting applies the later, more specific header rule over the `**` rule (its documentation says only that matching rules apply in order; if it does not, the page's script is blocked and it fails closed, and the `curl -I` check in the PR shows it); the page in a real browser; `connect-src` against the real sign-in and function calls
 - Not built, and why: Google and Apple sign-in on the web (no such sign-in in the app yet); the three web API keys (the author supplies them, they are public); a Playwright test of the page
 - Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
+
+## PR #79: Phase 2, web API keys for the deletion page
+
+- Requirement or rule IDs: spec 9.7 (web deletion), follow-up to PR #78
+- CI run: PR #79 checks
+- Tests: `firebase/test/delete-account-core.test.ts` (2 new cases)
+- What the tests prove: each project has a well-formed, different web API key (`AIza` and 35 characters), and the page is ready (not "not available") on the dev, staging, prod and custom-domain addresses
+- Mutation checks: not run
+- Manual or device checks: yes, after deploying hosting to staging (steps in the PR)
+- Not verified, and why: that the keys are accepted by Google's sign-in service (only a real sign-in shows that); ESLint
+- Notes: a Firebase web API key is public by design (it ships inside every app and web page and only names the project; passwords are still checked by the sign-in service), so it is committed. The keys were created by registering a web app in each Firebase project
+- Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
