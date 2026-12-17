@@ -112,5 +112,5 @@ export const deleteAccount = onCall(
 /** Spec 12.2: every uploaded receipt is checked for size, real file type and the owner's quota. */
 export const onReceiptUploaded = onObjectFinalized({ region: REGION }, async (event) => {
   const { name, size, contentType } = event.data;
-  await checkReceipt(receiptPorts, { name, size: Number(size), contentType });
+  await checkReceipt(receiptPorts, { name, size, contentType });
 });
