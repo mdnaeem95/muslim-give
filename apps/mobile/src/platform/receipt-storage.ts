@@ -11,9 +11,13 @@ const receiptsFolder = (): Directory => {
 };
 
 /** Copies a picked file into the private folder as `<id>.<extension>` and returns where it is. */
-export function storeReceiptFile(uri: string, id: string, extension: string): string {
+export async function storeReceiptFile(
+  uri: string,
+  id: string,
+  extension: string,
+): Promise<string> {
   const target = new File(receiptsFolder(), `${id}.${extension}`);
-  new File(uri).copy(target);
+  await new File(uri).copy(target);
   return target.uri;
 }
 

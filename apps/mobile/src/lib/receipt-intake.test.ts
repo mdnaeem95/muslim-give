@@ -43,7 +43,7 @@ function harness(overrides: Partial<IntakeDeps> = {}, count = 0): Harness {
     store: (uri, id, extension) => {
       const path = `file:///private/receipts/${id}.${extension}`;
       stored.push(`${uri} -> ${path}`);
-      return path;
+      return Promise.resolve(path);
     },
     discard: (path) => {
       discarded.push(path);
