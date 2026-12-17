@@ -40,6 +40,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // build machine; they are unset on a machine without them, and the config then has no path.
   const iosFirebaseFile: unknown = process.env.GOOGLE_SERVICE_INFO_PLIST;
   const androidFirebaseFile: unknown = process.env.GOOGLE_SERVICES_JSON;
+  // App Check debug token (spec 12.5): given to development and staging builds only, from an EAS
+  // secret, never committed. A production build never carries one.
+  const debugToken: unknown = process.env.APP_CHECK_DEBUG_TOKEN;
+  const appCheckDebugToken =
+    environment !== 'production' && typeof debugToken === 'string' && debugToken !== ''
+      ? debugToken
+      : undefined;
   return {
     ...config,
     name,
@@ -88,6 +95,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...(uploadSourceMaps ? [SENTRY_PLUGIN] : []),
     ],
     owner: EAS_OWNER,
-    extra: { appEnvironment: environment, eas: { projectId: EAS_PROJECT_ID } },
+    extra: {
+      appEnvironment: environment,
+      ...(appCheckDebugToken === undefined ? {} : { appCheckDebugToken }),
+      eas: { projectId: EAS_PROJECT_ID },
+    },
   };
 };

@@ -9,12 +9,15 @@ import { MonthlyGiving } from '../src/data/MonthlyGiving';
 import { ProfileProvider } from '../src/data/ProfileProvider';
 import { createClock } from '../src/lib/clock';
 import { startCrashReporting } from '../src/observability/sentry';
+import { startAppCheck } from '../src/platform/app-check';
 import { useAppFonts } from '../src/platform/fonts';
 import { readSystemDay } from '../src/platform/system-clock';
 import { SyncProvider } from '../src/sync/SyncProvider';
 import { ToastProvider } from '../src/ui/Toast';
 
 startCrashReporting();
+// Starts attesting before the first sync or sign-in; a failure to start is logged, not fatal.
+startAppCheck();
 
 const systemClock = createClock(readSystemDay);
 
