@@ -67,6 +67,23 @@ describe('environmentFor', () => {
     expect(environmentFor('muslimgive.app', empty)).toBeNull();
   });
 
+  it('has a different, well-formed web API key for each project', () => {
+    const keys = Object.values(ENVIRONMENTS).map((e) => e.apiKey);
+    for (const key of keys) expect(key).toMatch(/^AIza[\w-]{35}$/u);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('is ready on every known address with the real keys', () => {
+    for (const host of [
+      'muslimgive-dev.web.app',
+      'muslimgive-staging.web.app',
+      'muslimgive-prod.web.app',
+      'muslimgive.app',
+    ]) {
+      expect(environmentFor(host)?.projectId).toMatch(/^muslimgive-/u);
+    }
+  });
+
   it('names the three Singapore-region projects', () => {
     expect(Object.values(ENVIRONMENTS).map((e) => e.projectId)).toEqual([
       'muslimgive-dev',

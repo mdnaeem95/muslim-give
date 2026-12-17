@@ -13,13 +13,14 @@ export interface WebEnvironment {
 
 /**
  * The web API key is in the Firebase console under Project settings > General. It is public by
- * design (it ships in every app); it only names the project. Empty until the author adds it, and
- * the page then says it is not ready instead of calling anything.
+ * design (it ships in every app); it only names the project, and the sign-in service still checks
+ * every password. An environment with an empty key makes the page say it is not ready instead of
+ * calling anything.
  */
 export const ENVIRONMENTS: Readonly<Record<'dev' | 'staging' | 'prod', WebEnvironment>> = {
-  dev: { projectId: 'muslimgive-dev', apiKey: '' },
-  staging: { projectId: 'muslimgive-staging', apiKey: '' },
-  prod: { projectId: 'muslimgive-prod', apiKey: '' },
+  dev: { projectId: 'muslimgive-dev', apiKey: 'AIzaSyCDh8YGbvVLXWsfirSMG-uDBQJZUIJ_Vws' },
+  staging: { projectId: 'muslimgive-staging', apiKey: 'AIzaSyAwk7yI64r35mw6oMPBIEl8T4WjjQebZSM' },
+  prod: { projectId: 'muslimgive-prod', apiKey: 'AIzaSyCXG-Zb8fIINid82kjxUQ8Xhp-h6NHCzZ0' },
 };
 
 /** Which environment serves each address; the custom domain is production (decision D-24). */
