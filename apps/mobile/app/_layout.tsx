@@ -17,7 +17,7 @@ import { ToastProvider } from '../src/ui/Toast';
 
 startCrashReporting();
 // Starts attesting before the first sync or sign-in; a failure to start is logged, not fatal.
-void startAppCheck();
+startAppCheck();
 
 const systemClock = createClock(readSystemDay);
 
