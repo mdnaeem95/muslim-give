@@ -23,13 +23,13 @@ import {
   type RelationshipSide,
   type Result,
   err,
-  ok,
   parseCivilDate,
 } from '@muslim-give/domain';
 import { nextHlc } from './device.js';
 import type { SqlExecutor, SqlValue } from './executor.js';
 import { declineOccurrence } from './occurrences.js';
 import { recordChange } from './outbox.js';
+import { removeReceiptsOf } from './receipts.js';
 import { columnOf, payloadFields } from './payload.js';
 import { choice, nullableChoice, nullableText, text, whole } from './row.js';
 
@@ -218,7 +218,8 @@ export function deleteDonation(
     if (ruleId !== null) {
       declineOccurrence(db, ruleId, text(raw.occurrence_month) as MonthKey, now, hlc.value);
     }
-    return ok(undefined);
+    // R-LOG-06: the entry's receipts go with it.
+    return removeReceiptsOf(db, id, now, wallMillis);
   });
 }
 
