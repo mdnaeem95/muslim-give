@@ -579,3 +579,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the calls into `@react-native-firebase/storage` (`getStorage`, `ref`, `putFile`, `deleteObject`) against the real package types (not installable here); that `putFile` accepts a path without `file://` on both platforms; that the Storage error codes the code expects (`storage/object-not-found`, `storage/retry-limit-exceeded` for no connection) are what the package raises; the Storage rules against a real upload (`firebase/test/storage.rules.test.ts` covers the rules in the emulator); ESLint; Jest branch counts
 - Known gaps: choosing "Keep the account's records" in a merge deletes the phone's receipt rows but leaves their files in the app's folder until sign-out or account deletion; `onReceiptUploaded` (size, file type, quota) and downloading a receipt on a second phone are the next PRs, so until then a receipt can be uploaded but not yet read back on another phone, and the server does not yet check what was uploaded
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #85: Phase 2, `onReceiptUploaded` (server check of uploaded receipts)
+
+- Requirement or rule IDs: spec 12.2 (`onReceiptUploaded`), 12.4 (Storage rules), decision D-14 (10 MB per file, 500 MB per user), threat T5
+- CI run: PR #85 checks
+- Tests: `functions/src/receipt-check.test.ts` (21 cases)
+- What the tests prove: a real JPEG, PNG, WebP, PDF, Word (old and new), Outlook and email file is kept; a file of exactly 10 MB and a user at exactly 500 MB are kept; a file over 10 MB, a type the rules do not allow, no type at all, first bytes that do not match the declared type (nine mismatches, including an empty email and a WebP that is really a WAVE file), and an upload that takes its owner over 500 MB are each deleted; the size and type checks run before the file is read, and the quota listing runs last and only for the owner; paths outside `users/{uid}/receipts/{id}` (other folders, extra levels, spaces, odd characters) are left alone; the log holds only the outcome and a hash of the owner, never a path, ID or file name
+- Mutation checks: not run
+- Manual or device checks: yes, a staging deploy and an upload test (steps in the PR)
+- Not verified, and why: that the trigger compiles under NodeNext against the real `firebase-functions` and `firebase-admin` types (not installable here; CI's `pnpm build` is the check); that a first Storage-triggered deploy needs no extra permission grant; ESLint
+- Not built, and why: the "flag" that lets the app say "Your receipt storage is full" (spec 12.4). Writing a flag into the receipt's Firestore document from the server could create a half-empty document before the phone's own record arrives, which the pull would reject; it needs its own place and rule first. Until then an over-quota file is deleted and the phone still shows it as saved, and a receipt whose file the server deleted cannot be opened on a second phone
+- Spec or docs updated: `docs/evidence/phase-1.md`
