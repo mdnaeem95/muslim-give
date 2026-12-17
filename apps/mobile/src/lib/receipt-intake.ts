@@ -82,8 +82,7 @@ export const RECEIPT_FAILURES = [
 export type ReceiptFailure = (typeof RECEIPT_FAILURES)[number];
 
 export type IntakeOutcome =
-  | { readonly saved: true }
-  | { readonly saved: false; readonly failure: ReceiptFailure };
+  { readonly saved: true } | { readonly saved: false; readonly failure: ReceiptFailure };
 
 /** A picked file, as the system picker hands it over. */
 export interface PickedFile {
