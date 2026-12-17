@@ -52,17 +52,18 @@ const receipt = (id: string, over: Partial<ExportReceipt> = {}): ExportReceipt =
   ...over,
 });
 
-const TABLES: ExportTable[] = [
-  {
-    name: 'donations',
-    columns: ['id', 'recipient_name', 'note'],
-    rows: [
-      { id: 'd1', recipient_name: 'Aisha', note: null },
-      { id: 'd2', recipient_name: '=SUM(A1)', note: 'a, "b"' },
-    ],
-  },
-  { name: 'reminders', columns: ['id', 'label'], rows: [] },
-];
+const DONATIONS: ExportTable = {
+  name: 'donations',
+  columns: ['id', 'recipient_name', 'note'],
+  rows: [
+    { id: 'd1', recipient_name: 'Aisha', note: null },
+    { id: 'd2', recipient_name: '=SUM(A1)', note: 'a, "b"' },
+  ],
+};
+
+const REMINDERS: ExportTable = { name: 'reminders', columns: ['id', 'label'], rows: [] };
+
+const TABLES: ExportTable[] = [DONATIONS, REMINDERS];
 
 interface Entry {
   readonly name: string;
@@ -155,18 +156,18 @@ function harness(over: Partial<EverythingDeps> = {}, files: Record<string, strin
 
 describe('tableCsv and tableJson (R-EXP-04)', () => {
   it('writes the columns, then a row per record, with empty cells for nothing', () => {
-    expect(tableCsv(TABLES[0] as ExportTable)).toBe(
+    expect(tableCsv(DONATIONS)).toBe(
       `${CSV_BOM}id,recipient_name,note\r\nd1,Aisha,\r\nd2,'=SUM(A1),"a, ""b"""\r\n`,
     );
   });
 
   it('writes the header of a table with no rows, and an empty list as JSON', () => {
-    expect(tableCsv(TABLES[1] as ExportTable)).toBe(`${CSV_BOM}id,label\r\n`);
-    expect(tableJson(TABLES[1] as ExportTable)).toBe('[]');
+    expect(tableCsv(REMINDERS)).toBe(`${CSV_BOM}id,label\r\n`);
+    expect(tableJson(REMINDERS)).toBe('[]');
   });
 
   it('writes the records as JSON with the column names as keys', () => {
-    expect(JSON.parse(tableJson(TABLES[0] as ExportTable))).toEqual([
+    expect(JSON.parse(tableJson(DONATIONS))).toEqual([
       { id: 'd1', recipient_name: 'Aisha', note: null },
       { id: 'd2', recipient_name: '=SUM(A1)', note: 'a, "b"' },
     ]);
@@ -212,7 +213,7 @@ describe('exportEverything (R-EXP-04)', () => {
     ]);
     expect(textOf(entries[0])).toBe(say('exportAll.readme'));
     expect([...(entries[1]?.data.subarray(0, 3) ?? [])]).toEqual([0xef, 0xbb, 0xbf]);
-    expect(textOf(entries[2])).toBe(tableCsv(TABLES[0] as ExportTable));
+    expect(textOf(entries[2])).toBe(tableCsv(DONATIONS));
     expect(calls).toEqual([`open ${ZIP_FILE}`, 'close', `share file:///cache/${ZIP_FILE}`]);
     expect(progress).toEqual(['0/0']);
   });
