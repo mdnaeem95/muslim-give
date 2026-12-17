@@ -96,7 +96,7 @@ Each should list `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (as file
 
 ## 8. Deploy the functions (staging)
 
-The two callable functions, `deleteGuest` and `deleteAccount`, are built from `functions/` and deployed with the rest of the Firebase config. There is no CI deploy job yet (it needs a service account the author creates, see "Not built yet" in the PR that added this), so the author deploys staging by hand. Production is never deployed by hand (spec 12.1).
+The two callable functions, `deleteGuest` and `deleteAccount`, are built from `functions/` and deployed with the rest of the Firebase config. Once the CI deploy job is set up (section 12), merging to `main` deploys staging by itself and these commands are only for a manual deploy. Production is never deployed by hand (spec 12.1).
 
 The first deploy asks Google to turn on the Cloud Functions, Cloud Build, Artifact Registry and Cloud Run APIs for the project. The project must be on the Blaze plan (step 4).
 
@@ -192,3 +192,59 @@ RECEIPT_QUOTA_BYTES=100000
 ```
 
 About half a minute after the upload the receipt that went over shows "Not backed up: your receipt storage is full." **Remove the line and redeploy afterwards.** Production has no such file and always uses 500 MB.
+
+## 12. The CI deploy job (spec 12.1, 19.2)
+
+After every check passes on `main`, the `deploy-staging` job in `.github/workflows/ci.yml` builds the functions and runs `firebase deploy --only firestore,storage,functions --project staging`: Firestore rules and indexes, Storage rules and the functions. It then calls `deleteAccount` with no sign-in and fails unless the answer is `UNAUTHENTICATED`. It uses Workload Identity Federation, so no key file or secret exists: GitHub proves to Google that the request comes from this repository's `main` branch, and Google lets it act as a deploy service account. Until the two variables in step 3 are set, the job is skipped and `main` stays green. It does not deploy hosting or production; a removed function is never deleted by CI (the deploy stops and asks for `--force` by hand).
+
+**1. Create the identity (once, in a terminal where `gcloud` is signed in as an owner of `muslimgive-staging`).**
+
+```sh
+PROJECT=muslimgive-staging
+REPO=mdnaeem95/muslim-give
+PROJECT_NUMBER=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
+SA=github-deploy@$PROJECT.iam.gserviceaccount.com
+
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com --project $PROJECT
+
+gcloud iam service-accounts create github-deploy --project $PROJECT --display-name "GitHub Actions deploy (staging)"
+
+gcloud iam workload-identity-pools create github --project $PROJECT --location global --display-name "GitHub Actions"
+
+gcloud iam workload-identity-pools providers create-oidc github-main \
+  --project $PROJECT --location global --workload-identity-pool github \
+  --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
+  --attribute-condition "assertion.repository == '$REPO' && assertion.ref == 'refs/heads/main'"
+
+gcloud iam service-accounts add-iam-policy-binding $SA --project $PROJECT \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+```
+
+The provider's condition means only a run of `main` in this repository can use the identity: a pull request, a fork or another branch cannot.
+
+**2. Let the service account deploy.**
+
+```sh
+for ROLE in roles/firebase.admin roles/cloudfunctions.admin roles/run.admin roles/iam.serviceAccountUser \
+  roles/cloudbuild.builds.editor roles/artifactregistry.writer roles/serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding $PROJECT --member "serviceAccount:$SA" --role $ROLE --condition=None
+done
+```
+
+These are the roles a Firebase deploy of rules, indexes and functions normally needs, on staging only. If the first deploy fails with a permission error, the log names the missing permission: send it to me and I will name the one role to add. Production will get its own, narrower identity.
+
+**3. Tell GitHub (two variables, not secrets; neither is sensitive).**
+
+```sh
+PROVIDER=$(gcloud iam workload-identity-pools providers describe github-main --project $PROJECT --location global --workload-identity-pool github --format 'value(name)')
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --repo $REPO --body "$PROVIDER"
+gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --repo $REPO --body "$SA"
+```
+
+Or in GitHub: the repository, Settings, Secrets and variables, Actions, Variables, New repository variable. The first value looks like `projects/123456789/locations/global/workloadIdentityPools/github/providers/github-main`; the second is `github-deploy@muslimgive-staging.iam.gserviceaccount.com`.
+
+**4. First run.** Merge anything to `main` (or re-run the latest `CI` run on `main` from the Actions tab). The `deploy-staging` job appears after `verify`, `rules` and `bundle`. The first Storage-trigger deploy can fail once while Google settles permissions (section 8): re-run the job.
+
+**Turning it off.** Delete the variable `GCP_DEPLOY_SERVICE_ACCOUNT`; the job is skipped again.
