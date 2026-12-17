@@ -74,6 +74,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-build-properties',
         { ios: { useFrameworks: 'dynamic' }, android: { kotlinVersion: '2.4.0' } },
       ],
+      // The camera is asked for only when the person taps "Take a photo" on a receipt (spec 14.1).
+      // Choosing a photo uses the system picker, which needs no library permission.
+      [
+        'expo-image-picker',
+        {
+          cameraPermission: 'Muslim Give uses the camera only when you take a photo of a receipt.',
+          microphonePermission: false,
+          photosPermission: false,
+        },
+      ],
+      'expo-document-picker',
       ...(uploadSourceMaps ? [SENTRY_PLUGIN] : []),
     ],
     owner: EAS_OWNER,
