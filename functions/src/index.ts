@@ -5,7 +5,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
+import { checkReceipt, type ReceiptPorts } from './receipt-check.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
 import { nowSeconds } from './system-clock.js';
 
@@ -52,6 +54,29 @@ const accountPorts: DeleteAccountPorts = {
   },
 };
 
+const receiptPorts: ReceiptPorts = {
+  readHead: async (name, count) => {
+    const [bytes] = await getStorage()
+      .bucket()
+      .file(name)
+      .download({ start: 0, end: count - 1 });
+    return new Uint8Array(bytes);
+  },
+  usedBytes: async (uid) => {
+    const [files] = await getStorage()
+      .bucket()
+      .getFiles({ prefix: `users/${uid}/receipts/` });
+    return files.reduce((total, file) => total + Number(file.metadata.size ?? 0), 0);
+  },
+  deleteFile: async (name) => {
+    await getStorage().bucket().file(name).delete({ ignoreNotFound: true });
+  },
+  hash: baseSteps.hash,
+  audit: (entry) => {
+    logger.info('audit', { ...entry });
+  },
+};
+
 /**
  * App Check is enforced unless the deploy sets `ENFORCE_APP_CHECK=false` (staging only, until the
  * app sends App Check tokens). Production always enforces it (spec 12.2, threat T11).
@@ -83,3 +108,9 @@ export const deleteAccount = onCall(
     return { deleted: true };
   },
 );
+
+/** Spec 12.2: every uploaded receipt is checked for size, real file type and the owner's quota. */
+export const onReceiptUploaded = onObjectFinalized({ region: REGION }, async (event) => {
+  const { name, size, contentType } = event.data;
+  await checkReceipt(receiptPorts, { name, size, contentType });
+});
