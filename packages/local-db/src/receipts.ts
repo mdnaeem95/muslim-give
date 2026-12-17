@@ -55,9 +55,7 @@ export interface AddReceiptInput {
 }
 
 function rejectionOf(code: string | null): string | null {
-  return code !== null && code.startsWith(REJECTED_PREFIX)
-    ? code.slice(REJECTED_PREFIX.length)
-    : null;
+  return code?.startsWith(REJECTED_PREFIX) === true ? code.slice(REJECTED_PREFIX.length) : null;
 }
 
 function toReceipt(raw: Record<string, number | string | null>): StoredReceipt {
