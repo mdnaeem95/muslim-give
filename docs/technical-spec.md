@@ -868,7 +868,7 @@ All callable functions: App Check enforced (except `deleteAccount`, see below), 
 | `onReceiptUploaded` | Storage object finalised | Checks size and real file type from magic bytes; deletes files that don't match the declared type |
 | `publishOfficialDates` | Callable, staff role `reviewer` | Validates and publishes a reviewed official-dates draft; bumps the version; sends the topic message |
 | `publishReferenceList` | Callable, staff role `reviewer` | Same for mosque, charity and other lists |
-| `retentionSweep` | Scheduled daily | Deletes anonymous users with no activity for 365 days, and their data; purges tombstones older than 90 days; removes merge staging leftovers |
+| `retentionSweep` | Scheduled daily (03:00 Singapore) | Deletes anonymous users with no activity for 365 days (all of the Auth record's times and `lastSeenAt` older than a year; a guest with no usable time is kept; at most 200 a day), and their data; purges tombstones older than 90 days (and a receipt tombstone's file) through collection-group indexes on `_deleted` and `_serverUpdatedAt`; a failed step fails the run. Merge staging is held in memory (9.5), so there are no leftovers to remove |
 | `exportFirestore` | Scheduled daily | Managed export to a backup bucket in the same region, 35-day lifecycle rule |
 | `appleServerNotifications` | HTTPS (no auth; Apple-signed JWT verified) | Handles Sign in with Apple events (consent revoked, account deleted) |
 

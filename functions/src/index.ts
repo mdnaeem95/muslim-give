@@ -1,15 +1,24 @@
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
 import { checkReceipt, type ReceiptPorts } from './receipt-check.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
-import { nowSeconds } from './system-clock.js';
+import {
+  GUEST_DAYS,
+  TOMBSTONE_DAYS,
+  parseMillis,
+  retentionDays,
+  runRetentionSweep,
+  type RetentionPorts,
+} from './retention-sweep.js';
+import { nowMillis, nowSeconds } from './system-clock.js';
 
 initializeApp();
 
@@ -123,3 +132,73 @@ export const onReceiptUploaded = onObjectFinalized({ region: REGION }, async (ev
   const { name, size, contentType } = event.data;
   await checkReceipt(receiptPorts, { name, size, contentType });
 });
+
+const retentionPorts: RetentionPorts = {
+  listUsers: async (pageToken) => {
+    const page = await getAuth().listUsers(1000, pageToken);
+    return {
+      users: page.users.map((user) => ({
+        uid: user.uid,
+        anonymous: user.providerData.length === 0,
+        createdAt: parseMillis(user.metadata.creationTime),
+        signedInAt: parseMillis(user.metadata.lastSignInTime),
+        refreshedAt: parseMillis(user.metadata.lastRefreshTime ?? null),
+      })),
+      next: page.pageToken,
+    };
+  },
+  lastSeenMillis: async (uid) => {
+    const snapshot = await getFirestore().doc(`users/${uid}`).get();
+    const value: unknown = snapshot.get('lastSeenAt');
+    return typeof value === 'string' ? parseMillis(value) : null;
+  },
+  deleteData: baseSteps.deleteData,
+  deleteUser: baseSteps.deleteUser,
+  oldTombstones: async (collection, cutoffMillis, limit) => {
+    const found = await getFirestore()
+      .collectionGroup(collection)
+      .where('_deleted', '==', true)
+      .where('_serverUpdatedAt', '<', Timestamp.fromMillis(cutoffMillis))
+      .select()
+      .limit(limit)
+      .get();
+    return found.docs.map((document) => document.ref.path);
+  },
+  deleteDocs: async (paths) => {
+    const batch = getFirestore().batch();
+    for (const path of paths) batch.delete(getFirestore().doc(path));
+    await batch.commit();
+  },
+  deleteFile: async (name) => {
+    await getStorage().bucket().file(name).delete({ ignoreNotFound: true });
+  },
+  hash: baseSteps.hash,
+  audit: (entry) => {
+    logger.info('audit', { ...entry });
+  },
+};
+
+/**
+ * Spec 12.2, D-23: every day at 03:00 Singapore time, removes guests with no activity for a year
+ * and purges tombstones older than 90 days. `RETENTION_GUEST_DAYS` and `RETENTION_TOMBSTONE_DAYS`
+ * exist only so staging can try the job quickly; production has no such settings. A failed step
+ * makes the run fail, which the failed-job alert (spec 17) picks up.
+ */
+export const retentionSweep = onSchedule(
+  {
+    region: REGION,
+    schedule: 'every day 03:00',
+    timeZone: 'Asia/Singapore',
+    timeoutSeconds: 540,
+    retryCount: 0,
+  },
+  async () => {
+    const result = await runRetentionSweep(retentionPorts, nowMillis(), {
+      guestDays: retentionDays(process.env.RETENTION_GUEST_DAYS, GUEST_DAYS),
+      tombstoneDays: retentionDays(process.env.RETENTION_TOMBSTONE_DAYS, TOMBSTONE_DAYS),
+    });
+    if (result.failures > 0) {
+      throw new Error(`retentionSweep: ${String(result.failures)} step(s) failed`);
+    }
+  },
+);
