@@ -124,3 +124,30 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
 Expect `{"error":{"message":"unauthenticated","status":"UNAUTHENTICATED"}}`. In the Firebase console under Functions, the functions show region `asia-southeast1` and Node.js 22.
 
 **First deploy of a Storage trigger (`onReceiptUploaded`).** The first deploy on a project creates the Eventarc service identity, and Google takes a few minutes to give it access to the bucket. The deploy then fails for that one function with `Permission "storage.buckets.get" denied on "Bucket ... could not be validated"` (HTTP 403). Nothing is wrong with the code: wait about five minutes and run the same deploy again (this was enough on staging). If it still fails, grant `roles/pubsub.publisher` to the Cloud Storage service account (`service-<project number>@gs-project-accounts.iam.gserviceaccount.com`) and `roles/eventarc.serviceAgent` to the Eventarc one (`service-<project number>@gcp-sa-eventarc.iam.gserviceaccount.com`), then deploy again. Do the same wait on dev and production.
+
+## 9. App Check (spec 12.5)
+
+The app now attests itself to Firebase. Nothing enforces it yet, so turning it on changes nothing the person sees; enforcement is switched on later, one service at a time, after the metrics look right.
+
+| Build | Android | iOS |
+| --- | --- | --- |
+| development, staging | debug provider with a debug token | debug provider with a debug token |
+| production | Play Integrity | App Attest, with DeviceCheck as the fallback |
+
+**Staging debug token (once).** A staging build is not on the Play Store or TestFlight's attested path, so it proves itself with a debug token that you register and keep secret:
+
+1. Make a token: `uuidgen` (any random UUID).
+2. Firebase console for **staging**, App Check, Apps: for the Android app and for the iOS app, open the menu on the app's row, choose Manage debug tokens, add the token with the name `staging builds`. (If the app is not listed, register it first: choose the debug provider is not needed at that step, pick Play Integrity or App Attest and Save.)
+3. Give EAS the token as a secret for the staging profile (EAS environment `preview`):
+
+```sh
+npx eas-cli env:create --name APP_CHECK_DEBUG_TOKEN --value <the-uuid> --environment preview --visibility secret
+```
+
+The config reads it only for development and staging builds and never for production (`app.config.ts`). Anyone who has a staging build can pull the token out of it, so use a different token for each project and never register one in production.
+
+**Development builds** need no token: the first run logs one (search the device log for `Firebase App Check debug token`); add that one in the dev project's console the same way.
+
+**Production (later, before the first store build).** Register the Android app with Play Integrity (needs the app on Google Play and its signing certificate's SHA-256) and the iOS app with App Attest in the production project's console. iOS also needs the App Attest capability on the bundle ID; add `com.apple.developer.devicecheck.appattest-environment: production` to `ios.entitlements` in `app.config.ts` in the PR that prepares the first production build, and check that EAS syncs the capability.
+
+**Turning enforcement on.** Staging: App Check, Apps, the console's per-service enforcement for Cloud Firestore and Cloud Storage, only after the App Check metrics show the staging app's requests as verified. For the functions, delete `functions/.env.staging` and redeploy. Note for production: the web deletion page (`/delete-account`) cannot send App Check tokens, so `deleteAccount` with enforcement on would refuse it; see the PR that added this section for the decision.

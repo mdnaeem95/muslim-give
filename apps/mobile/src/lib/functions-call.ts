@@ -14,6 +14,8 @@ export interface FunctionsDeps {
   readonly projectId: string;
   /** The signed-in user's ID token: the call is refused without it. */
   readonly idToken: () => Promise<string>;
+  /** The App Check token that proves this is the real app (spec 12.5); null when there is none. */
+  readonly appCheckToken: () => Promise<string | null>;
 }
 
 /** Spec 12.1: every function runs in Singapore. */
@@ -27,13 +29,18 @@ export const FUNCTIONS_REGION = 'asia-southeast1';
  */
 async function postCallable(deps: FunctionsDeps, name: string, data: object): Promise<void> {
   const caller = await deps.idToken();
+  const appCheck = await deps.appCheckToken();
   let response: Awaited<ReturnType<FetchLike>>;
   try {
     response = await deps.fetch(
       `https://${FUNCTIONS_REGION}-${deps.projectId}.cloudfunctions.net/${name}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${caller}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${caller}`,
+          ...(appCheck === null ? {} : { 'X-Firebase-AppCheck': appCheck }),
+        },
         body: JSON.stringify({ data }),
       },
     );

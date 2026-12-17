@@ -604,3 +604,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: evicting cached receipt files when the cache passes 200 MB (R-RCP-06 says "can be evicted"; nothing grows without limit yet, because each file is at most 10 MB and a user at most 500 MB); the "Everything" ZIP export; the "storage full" message
 - Spec or docs updated: `docs/firebase-setup.md` (first deploy of a Storage trigger: wait about five minutes and deploy again, what to grant if that is not enough), `docs/evidence/phase-1.md`
 - Manual verification recorded from PR #84 and #85 (staging, by the author): a receipt file attached in the app appeared in Storage under `users/<uid>/receipts/`; `onReceiptUploaded` deployed on the second attempt after the first-deploy permission wait
+
+## PR #87: Phase 2, App Check client
+
+- Requirement or rule IDs: spec 12.5, 12.2 (callable functions enforce App Check), threats T2, T10, T11
+- CI run: PR #87 checks
+- Tests: `apps/mobile/src/lib/app-check-config.test.ts` (4 cases), `functions-call.test.ts` (2 added, 1 changed)
+- What the tests prove: production, a missing environment and any environment other than exactly `development` or `staging` get Play Integrity and App Attest with the DeviceCheck fallback, and a debug token is ignored there; development and staging get the debug provider with the given token, or none when no usable token was given; a callable function call carries the App Check token in `X-Firebase-AppCheck` when there is one and no such header when there is none
+- Mutation checks: not run
+- Manual or device checks: yes, on a rebuilt staging app (steps in the PR)
+- Not verified, and why: the calls into `@react-native-firebase/app-check` (`initializeAppCheck`, `ReactNativeFirebaseAppCheckProvider.configure`, `getToken`) against the real types, including whether `configure` requires the `web` entry the code passes; that the debug token reaches the build through `app.config.ts`; ESLint; Jest branch counts
+- Not built, and why: the App Attest entitlement and Play Integrity registration (production builds do not exist yet, and a wrong entitlement would fail the iOS build); turning enforcement on anywhere (spec 12.5 says to watch metrics first); an App Check token for the web deletion page
+- Decision for the author: with App Check enforced, the web deletion page cannot call `deleteAccount` (a plain web page has no attestation). Options are an exemption for `deleteAccount` (it still needs a password sign-in within 5 minutes for linked accounts), a reCAPTCHA-based App Check provider on the page, or keeping the page and enforcing only in the app. Nothing is enforced yet, so nothing breaks today
+- Spec or docs updated: `docs/firebase-setup.md` (section 9), `docs/evidence/phase-1.md`

@@ -15,12 +15,13 @@ function deps(
   status: number,
   sent: Sent[],
   idToken: () => Promise<string> = () => Promise.resolve('caller-token'),
+  appCheckToken: () => Promise<string | null> = () => Promise.resolve(null),
 ): FunctionsDeps {
   const fetch: FetchLike = (url, init) => {
     sent.push({ url, headers: init.headers, body: init.body });
     return Promise.resolve({ ok: status >= 200 && status < 300, status });
   };
-  return { fetch, projectId: 'muslimgive-staging', idToken };
+  return { fetch, projectId: 'muslimgive-staging', idToken, appCheckToken };
 }
 
 async function failureOf(run: () => Promise<void>): Promise<{ code?: string; message: string }> {
@@ -31,6 +32,24 @@ async function failureOf(run: () => Promise<void>): Promise<{ code?: string; mes
   }
   throw new Error('expected a failure');
 }
+
+describe('App Check (spec 12.5)', () => {
+  it('sends the App Check token in its own header when there is one', async () => {
+    const sent: Sent[] = [];
+    await callDeleteAccount(deps(200, sent, undefined, () => Promise.resolve('check-token')));
+    expect(sent[0]?.headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer caller-token',
+      'X-Firebase-AppCheck': 'check-token',
+    });
+  });
+
+  it('sends no App Check header when there is no token', async () => {
+    const sent: Sent[] = [];
+    await callDeleteAccount(deps(200, sent));
+    expect(Object.keys(sent[0]?.headers ?? {})).not.toContain('X-Firebase-AppCheck');
+  });
+});
 
 describe('callDeleteGuest', () => {
   it('posts the guest token to the Singapore function with the caller signed in', async () => {
@@ -90,6 +109,7 @@ describe('callDeleteAccount', () => {
       fetch: () => Promise.reject(new TypeError('Network request failed')),
       projectId: 'muslimgive-staging',
       idToken: () => Promise.resolve('caller-token'),
+      appCheckToken: () => Promise.resolve(null),
     };
     const failure = await failureOf(() => callDeleteAccount(offline));
     expect(failure.code).toBe('functions/network');
