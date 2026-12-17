@@ -8,6 +8,7 @@ export * from './account-switch.js';
 export * from './export-rows.js';
 export * from './receipts.js';
 export * from './receipt-queue.js';
+export * from './session.js';
 export * from './merge.js';
 export * from './sign-out.js';
 export * from './device.js';

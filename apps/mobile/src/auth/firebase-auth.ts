@@ -95,3 +95,10 @@ export async function reauthenticateWithPassword(password: string): Promise<void
   if (user === null || email === null) throw new Error('auth.no_user');
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
 }
+
+/** Asks Firebase to refresh the user. Rejects with an `auth/` code when the user was deleted (spec 9.6). */
+export async function validateCurrentUser(): Promise<void> {
+  const user = getAuth().currentUser;
+  if (user === null) throw new Error('auth.no_user');
+  await user.reload();
+}

@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AccountProvider } from '../src/auth/AccountProvider';
 import { MergeProvider } from '../src/auth/MergeProvider';
+import { SessionWatcher } from '../src/auth/SessionWatcher';
 import { GuestProvider } from '../src/auth/GuestProvider';
 import { ClockProvider } from '../src/clock/ClockProvider';
 import { DatabaseProvider } from '../src/data/DatabaseProvider';
@@ -34,6 +35,7 @@ export default function RootLayout(): React.JSX.Element | null {
               <ToastProvider>
                 <AccountProvider>
                   <MergeProvider>
+                    <SessionWatcher />
                     <MonthlyGiving>
                       <Stack screenOptions={{ headerShown: false }}>
                         <Stack.Screen name="donation/[id]" />

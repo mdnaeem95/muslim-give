@@ -617,3 +617,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the App Attest entitlement and Play Integrity registration (production builds do not exist yet, and a wrong entitlement would fail the iOS build); turning enforcement on anywhere (spec 12.5 says to watch metrics first); an App Check token for the web deletion page
 - Decision for the author: with App Check enforced, the web deletion page cannot call `deleteAccount` (a plain web page has no attestation). Options are an exemption for `deleteAccount` (it still needs a password sign-in within 5 minutes for linked accounts), a reCAPTCHA-based App Check provider on the page, or keeping the page and enforcing only in the app. Nothing is enforced yet, so nothing breaks today
 - Spec or docs updated: `docs/firebase-setup.md` (section 9), `docs/evidence/phase-1.md`
+
+## PR #88: Phase 2, session rules (a user removed on the server)
+
+- Requirement or rule IDs: spec 9.6 (sessions), 8.7, 9.7
+- CI run: PR #88 checks
+- Tests: `apps/mobile/src/lib/session-check.test.ts` (12 cases), `packages/local-db/src/session.test.ts` (3 cases)
+- What the tests prove: a phone with no user and a user that still exists change nothing; no connection changes nothing; any other error (a disabled user, an unknown error) is reported by code only and changes nothing; for a guest whose user is gone (three error codes), everything is queued again before signing out, then the phone signs in as a new guest, in that order, and if queuing fails or signing out fails nothing is signed out and sync resumes; for an account that was deleted, nothing happens until the person confirms, "not now" changes nothing, a confirmed clear signs out (a sign-out failure does not stop it), wipes and starts a new guest, and a failed wipe keeps sync paused and starts no guest; restarting as a new user drops what was queued for the old user, restarts the pull positions, queues every record and every receipt file again, and leaves the records as they were
+- Mutation checks: not run
+- Manual or device checks: yes, with a real deleted user (steps in the PR)
+- Not verified, and why: that Firebase's `reload()` fails with `auth/user-not-found`, `auth/user-token-expired` or `auth/invalid-user-token` for a user deleted on the server (the codes are from the Firebase documentation and the React Native package, not seen on a device; the PR steps show which one appears); ESLint; Jest branch counts
+- Not built, and why: updating `users/{uid}.lastSeenAt` once a day, which belongs with `retentionSweep` (spec 12.2); a re-check when a sync call is refused (only app open and return to the foreground, at most every 10 minutes, are checked)
+- Spec or docs updated: `docs/evidence/phase-1.md`
