@@ -3,6 +3,7 @@ import {
   PULL_ORDER,
   pullAll,
   pushOutbox,
+  markRejected,
   markRemovalDone,
   markUploaded,
   markUploadFailed,
@@ -27,7 +28,12 @@ import {
   firestoreCode,
   prepareUser,
 } from '../lib/firestore-port';
-import { processReceiptQueue, soonest, type RetryTimes } from '../lib/receipt-upload';
+import {
+  newRejectionWatch,
+  processReceiptQueue,
+  soonest,
+  type RetryTimes,
+} from '../lib/receipt-upload';
 import { CRASH_RETRY_MS, createSyncRunner, nextRetryMs, retryDelayMs } from '../lib/sync-runner';
 import { logger } from '../observability/logger';
 import { watchNetwork } from '../platform/network';
@@ -36,7 +42,11 @@ import { createReceiptCloud } from '../platform/receipt-cloud';
 import { discardFile } from '../platform/receipt-storage';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import { schedule } from '../platform/timer';
-import { createFirestoreAccess, createFirestoreWatch } from './firestore-native';
+import {
+  createFirestoreAccess,
+  createFirestoreWatch,
+  readReceiptRejections,
+} from './firestore-native';
 
 /**
  * Syncs once a guest account exists (spec 8.3 to 8.5): at start, when the app returns to the
@@ -63,6 +73,7 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
     const pull = createFirestorePull(access);
     const cloud = createReceiptCloud(uid);
     const receiptWaits: RetryTimes = new Map();
+    const rejectionWatch = newRejectionWatch();
     /** Sends receipt files and deletes removed ones (spec 10.11); it never makes the sync fail. */
     const runReceipts = async (): Promise<number | null> => {
       try {
@@ -86,6 +97,12 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
             markRemovalDone: (id) => {
               markRemovalDone(db, id);
             },
+            rejections: () => readReceiptRejections(uid),
+            markRejected: (id, reason) => {
+              markRejected(db, id, reason);
+              // The receipt's "saving" mark turns into the reason it is not in the cloud.
+              dataSignal.emit();
+            },
             discard: discardFile,
             nowMs: readSystemMillis,
             random: randomUnit,
@@ -94,6 +111,7 @@ export function SyncProvider({ children }: { readonly children: ReactNode }): Re
             },
           },
           receiptWaits,
+          rejectionWatch,
         );
       } catch (failure: unknown) {
         logger.failure('receipt.queue_failed', failure);

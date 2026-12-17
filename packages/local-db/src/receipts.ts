@@ -3,6 +3,7 @@ import { nextHlc } from './device.js';
 import type { SqlExecutor } from './executor.js';
 import { recordChange } from './outbox.js';
 import { payloadFields } from './payload.js';
+import { REJECTED_PREFIX } from './receipt-queue.js';
 import { choice, nullableText, text, whole } from './row.js';
 
 /** R-RCP-03: at most this many receipts on one donation. */
@@ -43,12 +44,18 @@ export interface StoredReceipt {
   /** Null on a phone that has not downloaded this receipt yet (R-RCP-06). */
   readonly localPath: string | null;
   readonly uploadState: UploadState;
+  /** Why the cloud refused this receipt's file (`over_quota`, `too_big`, ...), or null. */
+  readonly rejection: string | null;
 }
 
 export interface AddReceiptInput {
   readonly receipt: NewReceipt;
   readonly now: Instant;
   readonly hlc: Hlc;
+}
+
+function rejectionOf(code: string | null): string | null {
+  return code?.startsWith(REJECTED_PREFIX) === true ? code.slice(REJECTED_PREFIX.length) : null;
 }
 
 function toReceipt(raw: Record<string, number | string | null>): StoredReceipt {
@@ -63,6 +70,7 @@ function toReceipt(raw: Record<string, number | string | null>): StoredReceipt {
     height: raw.height === null ? null : whole(raw.height),
     localPath: nullableText(raw.local_path),
     uploadState: choice(UPLOAD_STATES, raw.upload_state),
+    rejection: rejectionOf(nullableText(raw.last_error_code)),
   };
 }
 

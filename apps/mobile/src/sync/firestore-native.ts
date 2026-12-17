@@ -25,6 +25,7 @@ import {
   withTimeout,
   type FirestoreAccess,
 } from '../lib/firestore-port';
+import type { ReceiptRejection } from '../lib/receipt-upload';
 import { readSystemInstant } from '../platform/system-clock';
 import { schedule } from '../platform/timer';
 
@@ -46,6 +47,22 @@ const timestampAt = (millis: number): Timestamp => {
 };
 
 const bounded = <T>(work: Promise<T>): Promise<T> => withTimeout(work, COMMIT_TIMEOUT_MS, schedule);
+
+/**
+ * The receipt files the server deleted after they were uploaded (`users/{uid}/receiptRejections`,
+ * written by `onReceiptUploaded`). Reads from the server, so a phone with no connection fails
+ * instead of reporting that nothing was refused. A record with no text reason is given an empty one,
+ * which the queue ignores.
+ */
+export async function readReceiptRejections(uid: string): Promise<ReceiptRejection[]> {
+  const snapshot = await bounded(
+    getDocs(collection(firestore(), 'users', uid, 'receiptRejections')),
+  );
+  return snapshot.docs.map((found) => {
+    const reason: unknown = found.data().reason;
+    return { id: found.id, reason: typeof reason === 'string' ? reason : '' };
+  });
+}
 
 /** Firestore (React Native Firebase, modular API) for one user, behind the app's own interface. */
 export function createFirestoreAccess(uid: string): FirestoreAccess {

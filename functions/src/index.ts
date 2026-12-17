@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { Timestamp, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
-import { checkReceipt, type ReceiptPorts } from './receipt-check.js';
+import { checkReceipt, userQuotaBytes, type ReceiptPorts } from './receipt-check.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
 import {
   GUEST_DAYS,
@@ -64,6 +64,7 @@ const accountPorts: DeleteAccountPorts = {
 };
 
 const receiptPorts: ReceiptPorts = {
+  quotaBytes: userQuotaBytes(process.env.RECEIPT_QUOTA_BYTES),
   readHead: async (name, count) => {
     const [bytes] = await getStorage()
       .bucket()
@@ -79,6 +80,14 @@ const receiptPorts: ReceiptPorts = {
   },
   deleteFile: async (name) => {
     await getStorage().bucket().file(name).delete({ ignoreNotFound: true });
+  },
+  flag: async (uid, receiptId, reason) => {
+    await getFirestore()
+      .doc(`users/${uid}/receiptRejections/${receiptId}`)
+      .set({ reason, at: FieldValue.serverTimestamp() });
+  },
+  clearFlag: async (uid, receiptId) => {
+    await getFirestore().doc(`users/${uid}/receiptRejections/${receiptId}`).delete();
   },
   hash: baseSteps.hash,
   audit: (entry) => {

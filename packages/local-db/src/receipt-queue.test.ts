@@ -3,6 +3,7 @@ import { createDonation } from './donations.js';
 import type { SqlExecutor } from './executor.js';
 import { firstOpen } from './profile.js';
 import {
+  markRejected,
   markRemovalDone,
   markUploaded,
   markUploadFailed,
@@ -12,7 +13,7 @@ import {
   setReceiptFile,
   uploadJobs,
 } from './receipt-queue.js';
-import { addReceipt, removeReceipt } from './receipts.js';
+import { addReceipt, receiptsOf, removeReceipt } from './receipts.js';
 import { pendingCount } from './outbox.js';
 import { openExecutor } from './test-support.js';
 
@@ -105,6 +106,61 @@ describe('uploadJobs (R-RCP-04)', () => {
     markUploadFailed(executor, 'f', 'storage/network');
     markUploading(executor, 'u');
     expect(uploadJobs(executor, 10).map((job) => job.id)).toEqual(['f', 'u']);
+  });
+});
+
+describe('markRejected: the cloud deleted an uploaded file', () => {
+  it('keeps the receipt here, remembers why, and stops uploading it', () => {
+    attach('r');
+    markUploaded(executor, 'r');
+    const queued = pendingCount(executor);
+    markRejected(executor, 'r', 'over_quota');
+    expect(stateOf('r')).toMatchObject({
+      upload_state: 'failed',
+      last_error_code: 'rejected/over_quota',
+    });
+    expect(receiptsOf(executor, 'd1')[0]).toMatchObject({
+      uploadState: 'failed',
+      rejection: 'over_quota',
+      localPath: 'file:///r/r.pdf',
+    });
+    expect(uploadJobs(executor, 10)).toEqual([]);
+    expect(pendingCount(executor)).toBe(queued);
+  });
+
+  it('reads the same record again without change, and leaves other receipts alone', () => {
+    attach('r');
+    attach('waiting', LATER);
+    markUploaded(executor, 'r');
+    markRejected(executor, 'r', 'too_big');
+    markRejected(executor, 'r', 'over_quota');
+    markRejected(executor, 'waiting', 'over_quota');
+    markRejected(executor, 'missing', 'over_quota');
+    expect(receiptsOf(executor, 'd1').map((receipt) => receipt.rejection)).toEqual([
+      'too_big',
+      null,
+    ]);
+    expect(uploadJobs(executor, 10).map((job) => job.id)).toEqual(['waiting']);
+  });
+
+  it('does not touch a receipt that was removed', () => {
+    attach('r');
+    markUploaded(executor, 'r');
+    removeReceipt(executor, 'r', LATER, 2000);
+    markRejected(executor, 'r', 'over_quota');
+    expect(stateOf('r')).toMatchObject({ upload_state: 'uploaded', last_error_code: null });
+  });
+
+  it('is forgotten when every receipt is queued again after an account merge', () => {
+    attach('r');
+    markUploaded(executor, 'r');
+    markRejected(executor, 'r', 'over_quota');
+    requeueReceiptUploads(executor);
+    expect(receiptsOf(executor, 'd1')[0]).toMatchObject({
+      uploadState: 'pending',
+      rejection: null,
+    });
+    expect(uploadJobs(executor, 10).map((job) => job.id)).toEqual(['r']);
   });
 });
 

@@ -1,5 +1,5 @@
 import { RECEIPT_FAILURES } from './receipt-intake';
-import { opensInApp, receiptFailureKey, sizeText } from './receipt-view';
+import { opensInApp, receiptFailureKey, receiptNoteKey, sizeText } from './receipt-view';
 
 describe('receiptFailureKey', () => {
   it('has its own words for every failure', () => {
@@ -27,5 +27,22 @@ describe('opensInApp', () => {
     expect(opensInApp('image/jpeg')).toBe(true);
     expect(opensInApp('application/pdf')).toBe(false);
     expect(opensInApp('message/rfc822')).toBe(false);
+  });
+});
+
+describe('receiptNoteKey', () => {
+  it('says the storage is full when the server refused the file for that reason', () => {
+    expect(receiptNoteKey('over_quota', 'failed')).toBe('receipts.rejected.over_quota');
+  });
+
+  it('gives one plain note for any other refusal, whatever the upload state', () => {
+    expect(receiptNoteKey('too_big', 'failed')).toBe('receipts.rejected.other');
+    expect(receiptNoteKey('type_mismatch', 'uploaded')).toBe('receipts.rejected.other');
+  });
+
+  it('says saving until the file is uploaded, then nothing', () => {
+    expect(receiptNoteKey(null, 'pending')).toBe('receipts.saving');
+    expect(receiptNoteKey(null, 'failed')).toBe('receipts.saving');
+    expect(receiptNoteKey(null, 'uploaded')).toBeNull();
   });
 });

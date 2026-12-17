@@ -3,6 +3,7 @@ import {
   MAX_RECEIPT_BYTES,
   USER_QUOTA_BYTES,
   checkReceipt,
+  userQuotaBytes,
   type ReceiptAudit,
   type ReceiptPorts,
   type UploadedFile,
@@ -26,6 +27,7 @@ const NAME = 'users/abc123/receipts/0190-aaaa-bbbb';
 interface Harness {
   readonly ports: ReceiptPorts;
   readonly deleted: string[];
+  readonly flags: string[];
   readonly audits: ReceiptAudit[];
   readonly reads: { name: string; count: number }[];
   readonly listed: string[];
@@ -33,10 +35,12 @@ interface Harness {
 
 function harness(head: Uint8Array, used = 1000): Harness {
   const deleted: string[] = [];
+  const flags: string[] = [];
   const audits: ReceiptAudit[] = [];
   const reads: { name: string; count: number }[] = [];
   const listed: string[] = [];
   const ports: ReceiptPorts = {
+    quotaBytes: USER_QUOTA_BYTES,
     readHead: (name, count) => {
       reads.push({ name, count });
       return Promise.resolve(head);
@@ -49,10 +53,18 @@ function harness(head: Uint8Array, used = 1000): Harness {
       deleted.push(name);
       return Promise.resolve();
     },
+    flag: (uid, receiptId, reason) => {
+      flags.push(`flag ${uid} ${receiptId} ${reason}`);
+      return Promise.resolve();
+    },
+    clearFlag: (uid, receiptId) => {
+      flags.push(`clear ${uid} ${receiptId}`);
+      return Promise.resolve();
+    },
     hash: (uid) => `hash-${String(uid.length)}`,
     audit: (entry) => audits.push(entry),
   };
-  return { ports, deleted, audits, reads, listed };
+  return { ports, deleted, flags, audits, reads, listed };
 }
 
 const file = (over: Partial<UploadedFile> = {}): UploadedFile => ({
@@ -134,6 +146,24 @@ describe('checkReceipt: files that are deleted', () => {
     expect(h.audits[0]?.outcome).toBe('over_quota');
   });
 
+  it('records which receipt was refused and why, and clears the record when a file passes', async () => {
+    const over = harness(JPEG, USER_QUOTA_BYTES + 1);
+    await checkReceipt(over.ports, file());
+    expect(over.flags).toEqual(['flag abc123 0190-aaaa-bbbb over_quota']);
+    const big = harness(JPEG);
+    await checkReceipt(big.ports, file({ size: MAX_RECEIPT_BYTES + 1 }));
+    expect(big.flags).toEqual(['flag abc123 0190-aaaa-bbbb too_big']);
+    const fine = harness(JPEG);
+    await checkReceipt(fine.ports, file());
+    expect(fine.flags).toEqual(['clear abc123 0190-aaaa-bbbb']);
+  });
+
+  it('records nothing for a file outside the receipt path', async () => {
+    const h = harness(JPEG);
+    await checkReceipt(h.ports, file({ name: 'users/abc123/other/x' }));
+    expect(h.flags).toEqual([]);
+  });
+
   it('reports only the outcome and a hash of the owner, never a name or an ID', async () => {
     const h = harness(PNG);
     await checkReceipt(h.ports, file());
@@ -159,5 +189,17 @@ describe('checkReceipt: other paths', () => {
     expect(h.deleted).toEqual([]);
     expect(h.audits).toEqual([]);
     expect(h.reads).toEqual([]);
+  });
+});
+
+describe('userQuotaBytes', () => {
+  it('uses 500 MB unless staging sets a whole number of bytes', () => {
+    expect(userQuotaBytes(undefined)).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('0')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('-5')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('1.5')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('abc')).toBe(USER_QUOTA_BYTES);
+    expect(userQuotaBytes('100000')).toBe(100_000);
   });
 });

@@ -251,6 +251,10 @@ service cloud.firestore {
         allow create, update: if owns(uid)
           && synced(request.resource.data, id, receiptKeys()) && receipt(request.resource.data);
       }
+      // Written only by `onReceiptUploaded` (admin access): which receipt files were refused, and why.
+      match /receiptRejections/{id} {
+        allow read: if owns(uid);
+      }
       match /recurringRules/{id} {
         allow read: if owns(uid);
         allow create, update: if owns(uid)

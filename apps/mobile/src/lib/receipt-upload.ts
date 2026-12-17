@@ -8,6 +8,28 @@ export const REMOVAL_RETRY_MS = 30_000;
 /** How many files one pass handles, so a long queue never blocks the rest of the sync. */
 export const PASS_LIMIT = 20;
 
+/** How long after an upload the app asks the cloud whether the server refused the file. */
+export const REJECTION_CHECK_MS = 30_000;
+/** How long a failed look at the refusals waits before it is tried again. */
+export const REJECTION_RETRY_MS = 60_000;
+
+/** Why the server deletes an uploaded receipt (`onReceiptUploaded`); anything else it records is ignored. */
+export const REJECTION_REASONS = [
+  'too_big',
+  'type_not_allowed',
+  'type_mismatch',
+  'over_quota',
+] as const;
+
+/** A receipt file the server refused after it was uploaded. */
+export interface ReceiptRejection {
+  readonly id: string;
+  readonly reason: string;
+}
+
+const isRejectionReason = (reason: string): boolean =>
+  (REJECTION_REASONS as readonly string[]).includes(reason);
+
 /** The Storage error that means there is no connection; the rest of the pass is not tried. */
 export const NETWORK_CODE = 'storage/retry-limit-exceeded';
 
@@ -29,6 +51,15 @@ export function storageCode(error: unknown): string {
   return 'storage/unknown';
 }
 
+/** The error's Firestore code, or a fixed one; a message is never kept. */
+export function firestoreCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const { code } = error as { readonly code: unknown };
+    if (typeof code === 'string' && code.startsWith('firestore/')) return code;
+  }
+  return 'firestore/unknown';
+}
+
 /** The path the native upload wants: no `file://`, and no URL escapes. */
 export function nativePath(uri: string): string {
   return decodeURI(uri.startsWith('file://') ? uri.slice('file://'.length) : uri);
@@ -41,7 +72,8 @@ export function soonest(a: number | null, b: number | null): number | null {
   return Math.min(a, b);
 }
 
-export type ReceiptQueueEvent = 'receipt.upload_failed' | 'receipt.removal_failed';
+export type ReceiptQueueEvent =
+  'receipt.upload_failed' | 'receipt.removal_failed' | 'receipt.rejections_failed';
 
 /** What the receipt queue needs from the database, Storage and the clock, so it is tested without them. */
 export interface ReceiptQueueDeps {
@@ -55,6 +87,10 @@ export interface ReceiptQueueDeps {
   readonly markUploaded: (id: string) => void;
   readonly markFailed: (id: string, code: string) => void;
   readonly markRemovalDone: (id: string) => void;
+  /** The server's record of refused files for this user; rejects when it cannot be read. */
+  readonly rejections: () => Promise<readonly ReceiptRejection[]>;
+  /** Marks an uploaded receipt as refused by the server, for a reason from `REJECTION_REASONS`. */
+  readonly markRejected: (id: string, reason: string) => void;
   readonly discard: (path: string) => void;
   readonly nowMs: () => number;
   readonly random: () => number;
@@ -63,6 +99,18 @@ export interface ReceiptQueueDeps {
 
 /** When each receipt may be tried again; it lives as long as the sync that owns it. */
 export type RetryTimes = Map<string, number>;
+
+/**
+ * When the refusals were last read: the server checks a file a moment after it arrives, so they are
+ * read once when the queue first runs and once after each batch of uploads.
+ */
+export interface RejectionWatch {
+  checked: boolean;
+  /** When the next look is due, or null when none is. */
+  checkAt: number | null;
+}
+
+export const newRejectionWatch = (): RejectionWatch => ({ checked: false, checkAt: null });
 
 /** Milliseconds until the first waiting receipt may be tried, or null when none waits. */
 function waitLeft(waiting: RetryTimes, now: number): number | null {
@@ -82,16 +130,37 @@ async function removeOne(deps: ReceiptQueueDeps, job: RemovalJob): Promise<strin
   return null;
 }
 
+async function readRejections(
+  deps: ReceiptQueueDeps,
+  watch: RejectionWatch,
+  now: number,
+): Promise<void> {
+  try {
+    for (const refused of await deps.rejections()) {
+      if (isRejectionReason(refused.reason)) deps.markRejected(refused.id, refused.reason);
+    }
+    watch.checked = true;
+    watch.checkAt = null;
+  } catch (failure: unknown) {
+    deps.report('receipt.rejections_failed', firestoreCode(failure));
+    watch.checkAt = now + REJECTION_RETRY_MS;
+  }
+}
+
 /**
  * One pass over the receipt queue (R-RCP-04, R-RCP-07): first the cloud copies of removed
  * receipts, then the files that are not uploaded yet. A failed file is counted, kept, and waits
  * longer each time; with no connection the pass stops at once. Returns how long until something
- * may be tried again, or null when nothing waits. Only error codes are reported.
+ * may be tried again, or null when nothing waits. Only error codes are reported. After an upload,
+ * and when it first runs, it also reads which files the server refused and marks those receipts
+ * (spec 10.11), so a file that is not in the cloud is never shown as saved.
  */
 export async function processReceiptQueue(
   deps: ReceiptQueueDeps,
   waiting: RetryTimes,
+  watch: RejectionWatch,
 ): Promise<number | null> {
+  let uploaded = 0;
   for (const job of deps.removalJobs(PASS_LIMIT)) {
     const key = `remove:${job.id}`;
     if ((waiting.get(key) ?? 0) > deps.nowMs()) continue;
@@ -118,6 +187,14 @@ export async function processReceiptQueue(
     }
     deps.markUploaded(job.id);
     waiting.delete(job.id);
+    uploaded += 1;
   }
-  return waitLeft(waiting, deps.nowMs());
+  if (uploaded > 0) watch.checkAt = deps.nowMs() + REJECTION_CHECK_MS;
+  const due = !watch.checked || (watch.checkAt !== null && watch.checkAt <= deps.nowMs());
+  if (due) await readRejections(deps, watch, deps.nowMs());
+  const now = deps.nowMs();
+  return soonest(
+    waitLeft(waiting, now),
+    watch.checkAt === null ? null : Math.max(watch.checkAt - now, 0),
+  );
 }

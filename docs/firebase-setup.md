@@ -173,3 +173,22 @@ RETENTION_TOMBSTONE_DAYS=1
 ```
 
 Then, in Logs, search for `retentionSweep`: each removed guest is one `audit` line with a hashed ID, and the last line is a summary with the counts. Guests whose last activity was more than a day ago are really removed, so only do this when the staging test phones are not needed. **Remove the two lines and redeploy afterwards.** Production has no such file and always uses 365 and 90 days.
+
+## 11. Receipt files the server refuses (spec 12.2, 12.4)
+
+`onReceiptUploaded` deletes an uploaded receipt that is over 10 MB, of a type that is not allowed, whose first bytes do not match its type, or that takes the owner over 500 MB. It records the refusal in `users/{uid}/receiptRejections/{receiptId}`, and the app marks that receipt "Not backed up". The new Firestore rule has to be live before the app can read the records:
+
+```
+cd ~/muslim-give/firebase
+npx firebase deploy --only firestore:rules --project staging
+```
+
+Then deploy the functions as in section 8.
+
+**Try the storage-full message on staging.** Nobody can upload 500 MB by hand, so staging can lower the limit. Put this line in `functions/.env.staging` (staging only, never in production), redeploy the functions, and attach two or three photos to a staging account (a 100 KB limit is used up by the first photo or two):
+
+```
+RECEIPT_QUOTA_BYTES=100000
+```
+
+About half a minute after the upload the receipt that went over shows "Not backed up: your receipt storage is full." **Remove the line and redeploy afterwards.** Production has no such file and always uses 500 MB.

@@ -1,12 +1,18 @@
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import { useReceipts } from '../data/useReceipts';
 import { t } from '../i18n';
-import { sizeText } from '../lib/receipt-view';
+import { receiptNoteKey, sizeText } from '../lib/receipt-view';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Card } from './Card';
 import { touchTarget } from './touch';
 import { useTheme } from './theme';
+
+/** The size, then why the cloud has no copy yet or "Saving…" while the file is on its way. */
+function noteText(rejection: string | null, uploadState: string, sizeBytes: number): string {
+  const note = receiptNoteKey(rejection, uploadState);
+  return note === null ? sizeText(sizeBytes) : `${sizeText(sizeBytes)} · ${t(note)}`;
+}
 
 /** A donation's receipts: each opens on tap and can be removed; three ways to attach one (spec 10.11). */
 export function ReceiptsCard({ donationId }: { readonly donationId: string }): React.JSX.Element {
@@ -33,9 +39,7 @@ export function ReceiptsCard({ donationId }: { readonly donationId: string }): R
             >
               <AppText weight="semibold">{receipt.fileName}</AppText>
               <AppText variant="caption" muted>
-                {receipt.uploadState === 'uploaded'
-                  ? sizeText(receipt.sizeBytes)
-                  : `${sizeText(receipt.sizeBytes)} · ${t('receipts.saving')}`}
+                {noteText(receipt.rejection, receipt.uploadState, receipt.sizeBytes)}
               </AppText>
             </Pressable>
             <Pressable

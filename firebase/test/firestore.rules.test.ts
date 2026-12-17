@@ -213,6 +213,28 @@ describe('users/{uid}', () => {
   });
 });
 
+describe('users/{uid}/receiptRejections', () => {
+  const path = 'users/alice/receiptRejections/r1';
+  const rejection = { reason: 'over_quota', at: '2026-12-17T00:00:00.000Z' };
+
+  it('lets only the owner read what the server recorded, and lists only their own', async () => {
+    await seed(path, rejection);
+    await assertSucceeds(getDoc(doc(asAlice(), path)));
+    await assertSucceeds(getDocs(collection(asAlice(), 'users/alice/receiptRejections')));
+    await assertFails(getDoc(doc(asBob(), path)));
+    await assertFails(getDoc(doc(signedOut(), path)));
+    await assertFails(getDocs(collection(asBob(), 'users/alice/receiptRejections')));
+  });
+
+  it('is written by the server only: no create, update or delete from a phone', async () => {
+    await assertFails(setDoc(doc(asAlice(), 'users/alice/receiptRejections/r2'), rejection));
+    await seed(path, rejection);
+    await assertFails(setDoc(doc(asAlice(), path), { ...rejection, reason: 'too_big' }));
+    await assertFails(deleteDoc(doc(asAlice(), path)));
+    await assertFails(setDoc(doc(asBob(), path), rejection));
+  });
+});
+
 describe('server-managed data', () => {
   const publicPaths = ['reference/mosques-SG', 'officialDates/SG_1448', 'config/app'];
 

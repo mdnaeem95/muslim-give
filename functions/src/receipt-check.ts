@@ -2,6 +2,16 @@
 export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 export const USER_QUOTA_BYTES = 500 * 1024 * 1024;
 
+/**
+ * The quota to enforce: `RECEIPT_QUOTA_BYTES` when it is a whole number of at least 1, otherwise 500 MB.
+ * Only staging sets it, to try the "storage full" message without uploading 500 MB.
+ */
+export function userQuotaBytes(setting: string | undefined): number {
+  if (setting === undefined || !/^\d+$/.test(setting)) return USER_QUOTA_BYTES;
+  const bytes = Number(setting);
+  return bytes >= 1 ? bytes : USER_QUOTA_BYTES;
+}
+
 /** The bytes at the start of a file that a check looks at. */
 export const HEADER_BYTES = 12;
 
@@ -53,11 +63,17 @@ export interface ReceiptAudit {
 
 /** What the check needs from Cloud Storage, so the rules are tested without it. */
 export interface ReceiptPorts {
+  /** What one user may hold under `users/{uid}/receipts/`, in bytes (`userQuotaBytes`). */
+  readonly quotaBytes: number;
   /** The first `count` bytes of the file. */
   readonly readHead: (name: string, count: number) => Promise<Uint8Array>;
   /** The bytes held under `users/{uid}/receipts/`, this file included. */
   readonly usedBytes: (uid: string) => Promise<number>;
   readonly deleteFile: (name: string) => Promise<void>;
+  /** Records that this receipt's file was refused, for the app to read (`users/{uid}/receiptRejections/{id}`). */
+  readonly flag: (uid: string, receiptId: string, reason: Rejection) => Promise<void>;
+  /** Removes the record of an earlier refusal of this receipt. */
+  readonly clearFlag: (uid: string, receiptId: string) => Promise<void>;
   readonly hash: (uid: string) => string;
   readonly audit: (entry: ReceiptAudit) => void;
 }
@@ -82,13 +98,14 @@ async function judge(
   if (signature === undefined) return 'type_not_allowed';
   const head = await ports.readHead(file.name, HEADER_BYTES);
   if (!signature(head)) return 'type_mismatch';
-  return (await ports.usedBytes(uid)) > USER_QUOTA_BYTES ? 'over_quota' : null;
+  return (await ports.usedBytes(uid)) > ports.quotaBytes ? 'over_quota' : null;
 }
 
 /**
  * Spec 12.2, `onReceiptUploaded`. A file that is too big, of a type the rules do not allow, whose
- * first bytes do not match its declared type, or that takes its owner over the quota is deleted.
- * Anything outside `users/{uid}/receipts/{id}` is left alone. Nothing but the outcome and a hash of
+ * first bytes do not match its declared type, or that takes its owner over the quota is deleted, and
+ * the refusal is recorded for the app, which then says the file is not in the cloud (spec 10.11).
+ * A file that passes clears any earlier record for that receipt. Anything outside `users/{uid}/receipts/{id}` is left alone. Nothing but the outcome and a hash of
  * the owner is logged.
  */
 export async function checkReceipt(ports: ReceiptPorts, file: UploadedFile): Promise<ReceiptCheck> {
@@ -96,7 +113,13 @@ export async function checkReceipt(ports: ReceiptPorts, file: UploadedFile): Pro
   const uid = match?.[1];
   if (uid === undefined) return 'ignored';
   const rejection = await judge(ports, file, uid);
-  if (rejection !== null) await ports.deleteFile(file.name);
+  const receiptId = file.name.slice(file.name.lastIndexOf('/') + 1);
+  if (rejection === null) {
+    await ports.clearFlag(uid, receiptId);
+  } else {
+    await ports.deleteFile(file.name);
+    await ports.flag(uid, receiptId, rejection);
+  }
   ports.audit({ event: 'receiptChecked', uidHash: ports.hash(uid), outcome: rejection ?? 'kept' });
   return rejection ?? 'kept';
 }
