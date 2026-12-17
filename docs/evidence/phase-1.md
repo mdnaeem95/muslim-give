@@ -555,3 +555,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Deviations from the spec: PDFs open through the system share sheet, not in an in-app viewer (R-RCP-05 asks for QuickLook or the Android renderer); receipts are shown on the donation's own screen, not at `/modals/receipts/[donationId]` (spec 10.11 route); the "saving" mark (R-RCP-04) comes with the upload queue
 - Not built, and why: upload to Cloud Storage, download on a second phone, `onReceiptUploaded`, receipt files in sign-out and delete wipes, the "Everything" ZIP export; they are the next PRs. Until then a receipt exists only on the phone it was attached on, and signing out or deleting the account does not yet delete its files
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #83: Phase 2, receipt files removed on sign-out and account deletion
+
+- Requirement or rule IDs: spec 8.7 (sign-out wipes receipt files), 9.7 and E-09 (delete removes receipts), R-RCP-04
+- CI run: PR #83 checks
+- Tests: none new; the change is one phone-only function (`platform/receipt-wipe.ts`) joined to the existing wipe step, and the flows that call the wipe are already tested (`sign-out.test.ts`, `delete-account.test.ts` cover a wipe that returns false)
+- What this proves: nothing new by test; the wipe step now returns false, so sign-out reports "failed" and delete retries once, when the receipts folder cannot be removed
+- Mutation checks: not run
+- Manual or device checks: yes, on the staging build (steps in the PR)
+- Not verified, and why: that `Directory.delete()` removes a folder with files in it on both platforms (the real file package only runs on a phone; checked by hand in the PR steps); ESLint
+- Not built, and why: upload, download and the cloud copy; `deleteAccount` already deletes everything under `users/{uid}` in Storage, so nothing changes on the server
+- Spec or docs updated: `docs/evidence/phase-1.md`
