@@ -542,3 +542,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: Jest branch counts and ESLint (stand-in runner only: 100% lines, branches and functions for `receipt-intake.ts`); that a re-encoded image carries no EXIF (needs the real image manipulator, next PR)
 - Not built, and why: the picker, camera, image processing and file storage adapters and the screens, because they need native packages whose versions could not be looked up here (no registry access)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #82: Phase 2, receipt screens (attach, view, remove)
+
+- Requirement or rule IDs: spec 10.11 R-RCP-01, R-RCP-02, R-RCP-03, R-RCP-04, R-RCP-05, R-RCP-07; R-LOG-06; 14.1 (camera permission only when used)
+- CI run: PR #82 checks
+- Tests: `apps/mobile/src/lib/receipt-view.test.ts` (3 cases)
+- What the tests prove: every failure has its own words; sizes read as bytes, kilobytes and megabytes; images open in the app and every other type in the system sheet
+- Mutation checks: not run
+- Manual or device checks: yes, on the staging build (steps in the PR). The camera needs a physical phone
+- Not verified, and why: that a re-encoded photo carries no EXIF and no GPS (the real image manipulator only runs on a phone; checked by hand in the PR steps); the calls into `expo-image-picker`, `expo-image-manipulator`, `expo-document-picker`, `expo-file-system` and `expo-crypto` against their real types (not installable here; `pnpm typecheck` is the check, and the method names used for the manipulator, `manipulate`, `renderAsync`, `resize`, `saveAsync`, and for files, `copy`, `bytes`, `size`, are from memory of the SDK 58 API); Jest branch counts; ESLint
+- Deviations from the spec: PDFs open through the system share sheet, not in an in-app viewer (R-RCP-05 asks for QuickLook or the Android renderer); receipts are shown on the donation's own screen, not at `/modals/receipts/[donationId]` (spec 10.11 route); the "saving" mark (R-RCP-04) comes with the upload queue
+- Not built, and why: upload to Cloud Storage, download on a second phone, `onReceiptUploaded`, receipt files in sign-out and delete wipes, the "Everything" ZIP export; they are the next PRs. Until then a receipt exists only on the phone it was attached on, and signing out or deleting the account does not yet delete its files
+- Spec or docs updated: `docs/evidence/phase-1.md`

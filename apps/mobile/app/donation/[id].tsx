@@ -1,4 +1,4 @@
-import { readDonation, deleteDonation } from '@muslim-give/local-db';
+import { deleteDonation, readDonation, receiptFilesOf } from '@muslim-give/local-db';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert as NativeAlert, Pressable, View } from 'react-native';
@@ -8,10 +8,12 @@ import { detailRows } from '../../src/lib/donation-detail';
 import { formatCivilDate } from '../../src/lib/format';
 import { formatMinor } from '../../src/lib/money-format';
 import { logger } from '../../src/observability/logger';
+import { discardFile } from '../../src/platform/receipt-storage';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
+import { ReceiptsCard } from '../../src/ui/ReceiptsCard';
 import { Screen } from '../../src/ui/Screen';
 import { useToast } from '../../src/ui/Toast';
 import { touchTarget } from '../../src/ui/touch';
@@ -58,12 +60,16 @@ export default function DonationDetail(): React.JSX.Element {
 
   const remove = (): void => {
     try {
+      // R-LOG-06: the receipt files go with the entry. They are listed first, because the rows
+      // are marked removed by the delete, and the files are deleted only once that succeeded.
+      const files = receiptFilesOf(db, donation.id);
       const result = deleteDonation(db, donation.id, readSystemInstant(), readSystemMillis());
       if (!result.ok) {
         logger.error('donation.delete_failed', { code: result.error.code });
         toast(t('detail.delete.failed'), 'over');
         return;
       }
+      for (const file of files) discardFile(file);
       toast(t('detail.deleted'));
       router.back();
     } catch (failure: unknown) {
@@ -91,6 +97,7 @@ export default function DonationDetail(): React.JSX.Element {
           </View>
         ))}
       </Card>
+      <ReceiptsCard donationId={donation.id} />
       <Button
         label={t('detail.edit')}
         onPress={() => {

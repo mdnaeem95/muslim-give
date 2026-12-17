@@ -112,7 +112,7 @@ export interface IntakeDeps {
   /** Lower-case hex SHA-256 of the file's bytes. */
   readonly sha256: (uri: string) => Promise<string>;
   /** Copies the file into the app's private receipts folder and returns where it is now. */
-  readonly store: (uri: string, id: string, extension: string) => string;
+  readonly store: (uri: string, id: string, extension: string) => Promise<string>;
   readonly discard: (path: string) => void;
   /** Saves the record and queues it, in one step (`addReceipt`). */
   readonly add: (receipt: NewReceipt) => Result<void, AppError>;
@@ -139,7 +139,7 @@ export async function attachReceipt(deps: IntakeDeps, picked: PickedFile): Promi
     const id = deps.newId();
     const extension = kind.image ? 'jpg' : kind.extension;
     const sha256 = await deps.sha256(processed.uri);
-    stored = deps.store(processed.uri, id, extension);
+    stored = await deps.store(processed.uri, id, extension);
     const added = deps.add({
       id,
       donationId: picked.donationId,
