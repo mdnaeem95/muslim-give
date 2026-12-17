@@ -677,3 +677,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the new tests were not run against the emulator (no firebase-tools in the sandbox; the author's `pnpm test:rules` and CI do that). To catch wrong expectations before then, every case, new and old, was run through a hand-written JavaScript copy of the rules in `firestore.rules`: 441 checks, no mismatches, and the 100-odd old cases agree with it. A copy is not the emulator, so a failing case in CI means my reading of one rule was wrong, not that a rule is broken; it needs a look at that rule
 - Not built, and why: a numeric rules-coverage gate (the emulator's coverage report is an HTTP endpoint whose format I could not check here); a rules test for `retentionSweep`, which uses the admin SDK and bypasses the rules
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #93: Phase 2, "Export everything" (ZIP with all tables and receipt files)
+
+- Requirement or rule IDs: spec 10.13 R-EXP-01, R-EXP-03, R-EXP-04 (PDPA access request), R-RCP-06
+- CI run: PR #93 checks
+- Tests: `apps/mobile/src/lib/zip.test.ts` (10 cases), `apps/mobile/src/lib/export-everything.test.ts` (16 cases), `packages/local-db/src/export-rows.test.ts` (5 cases added)
+- What the tests prove: the ZIP writer produces a plain ZIP that an independent reader (written in the test) reads back file by file, with the right CRC-32 (the standard check value), sizes, offsets, UTF-8 names, a date stamp from 1980, files handed to the sink as they are added, and refusals past 65,535 files or 4 GiB; every synced table is exported with the person's columns only (no clocks, deleted rows or upload bookkeeping), oldest first, with headers for empty tables, and a column named like a keyword (`group`) works; live receipts of live donations come in date order with where each file is; the export holds README, the readable donations.csv, every table as CSV (BOM, quoting, formula protection) and JSON, and the receipt files named by date and ID (an ID cannot leave the folder); receipts missing on this phone are downloaded, a receipt that cannot be had is listed in `receipts/MISSING.txt` and counted while the rest is exported; Cancel closes and deletes the partial file and shares nothing; no donations, no share sheet, a failure and a failed share each give the right outcome, report only a code, and clean up
+- Mutation checks: not run
+- Manual or device checks: yes (steps in the PR)
+- Verified here beyond the tests: a ZIP made by the writer, with a 300 KB binary file and non-ASCII names, passes `python3 -m zipfile -t` and `unzip -t`
+- Not verified, and why: the platform file `export-zip.ts` (`File.open()`, `FileHandle.writeBytes`, `close`, `Sharing.shareAsync` for `application/zip`) against the real Expo types and on both platforms, the new screen and the hook against React Native and Expo Router; ESLint; Jest branch counts. Compression is not used: receipts are already compressed, and the other files are small
+- Not built, and why: ZIP64 (a phone export under 4 GiB is far beyond the 500 MB a user can store), downloading receipts in parallel, a "resume" for an interrupted export (it starts again), saving the ZIP to Files or Downloads directly (the share sheet offers that)
+- Spec or docs updated: `docs/evidence/phase-1.md`

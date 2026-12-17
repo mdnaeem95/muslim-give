@@ -162,6 +162,16 @@ export default function ProfileScreen(): React.JSX.Element {
               {t('export.hint')}
             </AppText>
             <Button label={t('export.button')} tone="secondary" onPress={exportData} />
+            <AppText variant="caption" muted>
+              {t('exportAll.hint')}
+            </AppText>
+            <Button
+              label={t('exportAll.button')}
+              tone="secondary"
+              onPress={() => {
+                router.push('/modals/export-everything');
+              }}
+            />
             <Button
               label={t('delete.profile')}
               tone="danger"
