@@ -665,3 +665,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the new screen `app/modals/duplicates.tsx` and the hand-off from the merge screen (`dismissAll` then `push`) against the real React Native and Expo Router; ESLint; Jest branch counts
 - Not built, and why: remembering "Keep all" after the screen is closed (it would need a column or a table, and a migration; the list is shown once, right after the merge, and the screen is not reachable from anywhere else); a "Review duplicates" entry in Profile
 - Spec or docs updated: `docs/evidence/phase-1.md`; the copy for the merge toast no longer mentions the Log (`merge.done.duplicates.*` removed, `duplicates.*` added)
+
+## PR #92: Phase 2, rules tests for every field
+
+- Requirement or rule IDs: spec 12.3 and 17 ("every allow and deny path has a test", "100% of rule functions exercised"), threats T1 and T2
+- CI run: PR #92 checks (`pnpm test:rules`, against the emulators)
+- Tests: `firebase/test/firestore.fields.rules.test.ts` with the cases in `firebase/test/field-cases.ts`: for each of the 11 synced collections and singletons, a test per required field (refused when left out), one test that all optional fields can be left out, the limits and wrong types of each field (one test each), the limits of the sync columns (hlc, device id, schema, created and updated times), the `users/{uid}` limits, and listing and first writes of the public collections
+- What the tests prove: every field the rules check is checked at both of its edges; no required field can be missing; every optional field can be missing; a client can never create into the server-managed paths
+- Mutation checks: not run
+- Manual or device checks: not applicable
+- Not verified, and why: the new tests were not run against the emulator (no firebase-tools in the sandbox; the author's `pnpm test:rules` and CI do that). To catch wrong expectations before then, every case, new and old, was run through a hand-written JavaScript copy of the rules in `firestore.rules`: 441 checks, no mismatches, and the 100-odd old cases agree with it. A copy is not the emulator, so a failing case in CI means my reading of one rule was wrong, not that a rule is broken; it needs a look at that rule
+- Not built, and why: a numeric rules-coverage gate (the emulator's coverage report is an HTTP endpoint whose format I could not check here); a rules test for `retentionSweep`, which uses the admin SDK and bypasses the rules
+- Spec or docs updated: `docs/evidence/phase-1.md`
