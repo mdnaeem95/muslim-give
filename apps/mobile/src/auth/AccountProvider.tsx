@@ -31,6 +31,7 @@ import { signOutOfAccount, type SignOutResult } from '../lib/sign-out';
 import { logger } from '../observability/logger';
 import { deleteAccountOnServer } from '../platform/delete-account';
 import { newId } from '../platform/random';
+import { removeAllReceiptFiles } from '../platform/receipt-wipe';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import {
   firebaseAccountPort,
@@ -204,7 +205,8 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
           homeCurrency: HOME_CURRENCY,
         });
         if (!wiped.ok) logger.error('account.signout_wipe_failed', { code: wiped.error.code });
-        return wiped.ok;
+        // The receipt files go too (spec 8.7); a file left behind counts as a failed wipe.
+        return wiped.ok && removeAllReceiptFiles();
       },
       startNewGuest,
       report: (event, code) => {
@@ -236,7 +238,7 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
               homeCountryCode: HOME_COUNTRY,
               homeCurrency: HOME_CURRENCY,
             });
-            return wiped.ok;
+            return wiped.ok && removeAllReceiptFiles();
           },
           startNewGuest,
           report: (event, code) => {
