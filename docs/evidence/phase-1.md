@@ -629,3 +629,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that Firebase's `reload()` fails with `auth/user-not-found`, `auth/user-token-expired` or `auth/invalid-user-token` for a user deleted on the server (the codes are from the Firebase documentation and the React Native package, not seen on a device; the PR steps show which one appears); ESLint; Jest branch counts
 - Not built, and why: updating `users/{uid}.lastSeenAt` once a day, which belongs with `retentionSweep` (spec 12.2); a re-check when a sync call is refused (only app open and return to the foreground, at most every 10 minutes, are checked)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #89: Phase 2, `deleteAccount` without App Check enforcement
+
+- Requirement or rule IDs: spec 9.7 (web deletion page), 12.2, 12.5, threat T11, decision D-27
+- CI run: PR #89 checks
+- Tests: `functions/src/delete-account.test.ts` (4 cases added or changed, 13 in total)
+- What the tests prove: a linked user without App Check can still delete after a recent sign-in; an attested guest can delete; a guest call without a verified App Check token is refused with nothing touched and nothing audited when App Check is required; the same guest call is accepted where it is not required (staging)
+- Mutation checks: not run
+- Manual or device checks: yes, staging (steps in the PR)
+- Not verified, and why: that `request.app` is set for a call with a valid token when `enforceAppCheck` is false (from the Firebase documentation, not seen running); ESLint; Jest branch counts
+- Not built, and why: enforcement itself (staging still has `ENFORCE_APP_CHECK=false`, and spec 12.5 says to watch the metrics first)
+- Spec or docs updated: `docs/technical-spec.md` (12.2 function table, decision D-27), `docs/firebase-setup.md`, `docs/evidence/phase-1.md`

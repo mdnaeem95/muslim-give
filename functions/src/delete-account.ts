@@ -8,6 +8,8 @@ export interface AccountCaller {
   readonly provider: string;
   /** Seconds since 1970 of the caller's last sign-in or re-authentication. */
   readonly authTime: number;
+  /** True when the call carried an App Check token that Firebase verified. */
+  readonly attested: boolean;
 }
 
 export interface DeleteAccountAudit {
@@ -56,13 +58,23 @@ const refuse = (failure: DeleteAccountFailure): Refused => ({ ok: false, failure
  * the job: Apple token, then data, then the user last, so a failure before the last step leaves
  * the user in place and the person can try again. Nothing about the person or their records is
  * logged.
+ *
+ * This function does not enforce App Check, because the web deletion page (spec 9.7) is a plain
+ * web page and cannot attest. The two callers it must keep out are covered separately: a linked
+ * user needs a password sign-in within five minutes, and a guest, who has no password, must have
+ * an attested call when `guestNeedsAttestation` is true (threat T11: a captured guest token must
+ * not be enough to delete that guest). Only the app has guests, so the page is not affected.
  */
 export async function handleDeleteAccount(
   ports: DeleteAccountPorts,
   caller: AccountCaller | null,
   nowSeconds: number,
+  guestNeedsAttestation: boolean,
 ): Promise<DeleteAccountOutcome> {
   if (caller === null) return refuse('unauthenticated');
+  if (caller.provider === 'anonymous' && guestNeedsAttestation && !caller.attested) {
+    return refuse('unauthenticated');
+  }
   if (caller.provider !== 'anonymous' && nowSeconds - caller.authTime > RECENT_LOGIN_SECONDS) {
     return refuse('unauthenticated');
   }
