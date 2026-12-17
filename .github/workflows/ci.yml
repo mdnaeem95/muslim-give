@@ -83,3 +83,42 @@ jobs:
       - run: pnpm --filter @muslim-give/mobile bundle:check
         env:
           APP_ENV: staging
+  deploy-staging:
+    # Spec 12.1, 19.2: configuration is deployed from the repository by CI. Runs only on main, after
+    # every check above passed, and signs in to Google Cloud with Workload Identity Federation (no
+    # stored key). Skipped until the two repository variables below are set (docs/firebase-setup.md
+    # section 12). Production is not deployed from here yet.
+    needs: [verify, rules, bundle]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_DEPLOY_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A deploy is never cancelled half way: a newer push waits for the running one.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - run: pnpm prepare:functions
+      - name: Deploy rules, indexes and functions to staging
+        working-directory: firebase
+        run: pnpm exec firebase deploy --only firestore,storage,functions --project staging --non-interactive
+      - name: Check the deployed function answers
+        # With no sign-in the function must answer `unauthenticated`, not crash (docs/firebase-setup.md section 8).
+        run: |
+          answer=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
+            https://asia-southeast1-muslimgive-staging.cloudfunctions.net/deleteAccount)
+          echo "$answer"
+          echo "$answer" | grep -q UNAUTHENTICATED

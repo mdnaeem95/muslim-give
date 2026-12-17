@@ -703,3 +703,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Staging only: `RECEIPT_QUOTA_BYTES` (docs/firebase-setup.md section 11) lowers the quota so the message can be tried without 500 MB; production never sets it
 - Not built, and why: a "Try again" button (a refused receipt is removed and attached again after space is freed); a banner outside the receipt list; changing the 500 MB quota
 - Spec or docs updated: `docs/technical-spec.md` (12.2 and 12.4), `docs/evidence/phase-1.md`
+
+## PR #95: Phase 2, CI deploy job for staging
+
+- Requirement or rule IDs: spec 12.1 ("all configuration is deployed from the repository by CI"), 19.2 ("Merge to main")
+- CI run: PR #95 checks; the deploy job itself first runs after merge, once the author has set the two repository variables
+- Tests: none (a workflow file and documentation). The workflow was parsed as YAML and checked with Prettier; the `if` expression keeps `main` green while the variables are unset
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: yes, the author creates the identity and variables (`docs/firebase-setup.md` section 12), then watches the first run
+- Not verified, and why: the deploy itself, the Google sign-in step and the exact roles, because none of it can run outside the author's Google project and GitHub; `actionlint` is not installed here
+- Not built, and why: production deploys and hosting (production is not set up yet; it will get its own narrower identity and a manual approval); deleting removed functions (needs `--force` by hand on purpose)
+- Spec or docs updated: `docs/firebase-setup.md` (section 8 text and new section 12), `docs/evidence/phase-1.md`
