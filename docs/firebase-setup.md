@@ -151,3 +151,25 @@ The config reads it only for development and staging builds and never for produc
 **Production (later, before the first store build).** Register the Android app with Play Integrity (needs the app on Google Play and its signing certificate's SHA-256) and the iOS app with App Attest in the production project's console. iOS also needs the App Attest capability on the bundle ID; add `com.apple.developer.devicecheck.appattest-environment: production` to `ios.entitlements` in `app.config.ts` in the PR that prepares the first production build, and check that EAS syncs the capability.
 
 **Turning enforcement on.** Staging: App Check, Apps, the console's per-service enforcement for Cloud Firestore and Cloud Storage, only after the App Check metrics show the staging app's requests as verified. For the functions, delete `functions/.env.staging` and redeploy. Note for production: the web deletion page (`/delete-account`) cannot send App Check tokens, so `deleteAccount` is the one function that does not enforce it (decision D-27). A linked account still needs a password sign-in within five minutes; a guest's call must carry a verified token wherever the other functions enforce App Check.
+
+## 10. The daily retention job (spec 12.2, D-23)
+
+`retentionSweep` runs every day at 03:00 Singapore time. It removes guests (anonymous users) with no activity for 365 days, with their Firestore data and Storage files, and purges tombstones (deleted records) older than 90 days. A guest is removed only when the Auth record's creation, sign-in and token-refresh times and `users/{uid}.lastSeenAt` are all older than a year; a guest with no usable time at all is kept. Linked accounts are never touched. At most 200 guests are removed per run; the rest wait for the next day.
+
+**Deploy it (staging first).** The tombstone query needs a Firestore index, so deploy the indexes before the function, from the repo root:
+
+```
+cd ~/muslim-give/firebase
+npx firebase deploy --only firestore:indexes --project staging
+```
+
+Wait until the Firebase console, Firestore, Indexes shows the eight collection-group indexes as Enabled (a few minutes while empty). Then deploy the functions as in section 8. The first deploy of a scheduled function turns on the Cloud Scheduler API for the project; if the CLI asks to enable it, answer yes. If the deploy fails with a permission error, wait about five minutes and run it again (same as section 8).
+
+**Try it on staging.** The job only finds old data, so staging has nothing to remove for a year. To see it work, put these two lines in `functions/.env.staging` (staging only, never in production), redeploy the functions, and run the job from the Cloud Scheduler page in the Google Cloud console (the job named `firebase-schedule-retentionSweep-asia-southeast1`, menu, Force run):
+
+```
+RETENTION_GUEST_DAYS=1
+RETENTION_TOMBSTONE_DAYS=1
+```
+
+Then, in Logs, search for `retentionSweep`: each removed guest is one `audit` line with a hashed ID, and the last line is a summary with the counts. Guests whose last activity was more than a day ago are really removed, so only do this when the staging test phones are not needed. **Remove the two lines and redeploy afterwards.** Production has no such file and always uses 365 and 90 days.

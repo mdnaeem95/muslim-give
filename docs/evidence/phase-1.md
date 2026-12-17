@@ -641,3 +641,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that `request.app` is set for a call with a valid token when `enforceAppCheck` is false (from the Firebase documentation, not seen running); ESLint; Jest branch counts
 - Not built, and why: enforcement itself (staging still has `ENFORCE_APP_CHECK=false`, and spec 12.5 says to watch the metrics first)
 - Spec or docs updated: `docs/technical-spec.md` (12.2 function table, decision D-27), `docs/firebase-setup.md`, `docs/evidence/phase-1.md`
+
+## PR #90: Phase 2, `retentionSweep` (inactive guests and old tombstones)
+
+- Requirement or rule IDs: spec 12.2 (`retentionSweep`), 7.6, decision D-23, privacy retention limits (13)
+- CI run: PR #90 checks
+- Tests: `functions/src/retention-sweep.test.ts` (25 cases)
+- What the tests prove: a guest is removed (data, then user) only when every known time (Auth creation, sign-in, token refresh, `lastSeenAt`) is older than the cutoff of exactly 365 days; one recent time keeps it, and a guest with no usable time is kept; linked accounts are never read or touched; all pages of users are read; at most 200 guests a run; a failed lookup or failed step is counted, audited by stage with a hashed ID and no error text, and does not stop the other guests; a failure to list users does not stop the tombstone purge; every collection is queried with the 90-day cutoff, found tombstones are deleted and counted, a receipt's file is deleted before its document and a failed file delete keeps the document for the next run, pages continue while full and stop when short or at the per-run limit, one failing collection does not stop the others; the last audit line is a summary; the day settings accept only whole numbers of at least 1
+- Mutation checks: not run
+- Manual or device checks: yes, staging (steps in `docs/firebase-setup.md`, section 10)
+- Not verified, and why: `functions/src/index.ts` (the Firebase Admin and scheduler calls: `listUsers`, the collection-group query with `select()`, `Timestamp.fromMillis`, `onSchedule` options) against the real types, and the Firestore indexes against the real query, because neither package can be installed here; that deploying a scheduled function works with the project's permissions; ESLint; Jest branch counts
+- Not built, and why: the once-a-day limit for `lastSeenAt` (the app already writes it once per app start, when sync prepares the user document, which is a handful of small writes a day at most; the job only needs the date); removing merge staging leftovers (the merge flow keeps staging in memory, so none exist); the failed-job alert (spec 17, with monitoring); a rules or emulator test of the tombstone query
+- Spec or docs updated: `docs/technical-spec.md` (12.2 table), `docs/firebase-setup.md` (section 10), `docs/evidence/phase-1.md`
