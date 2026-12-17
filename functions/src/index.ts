@@ -90,24 +90,33 @@ export const deleteGuest = onCall(
   },
 );
 
-/** Spec 9.7: the caller deletes their own account. Same App Check rule as `deleteGuest`. */
-export const deleteAccount = onCall(
-  { region: REGION, enforceAppCheck: process.env.ENFORCE_APP_CHECK !== 'false' },
-  async (request) => {
-    const { auth } = request;
-    const caller =
-      auth === undefined
-        ? null
-        : {
-            uid: auth.uid,
-            provider: auth.token.firebase.sign_in_provider,
-            authTime: auth.token.auth_time,
-          };
-    const outcome = await handleDeleteAccount(accountPorts, caller, nowSeconds());
-    if (!outcome.ok) throw new HttpsError(outcome.failure, outcome.failure);
-    return { deleted: true };
-  },
-);
+/**
+ * Spec 9.7: the caller deletes their own account. App Check is not enforced here, because the web
+ * deletion page cannot attest. A token the app does send is still verified (`request.app`), and
+ * `handleDeleteAccount` requires it for guests wherever App Check is enforced, so a linked account
+ * is protected by the five-minute password sign-in and a guest by attestation.
+ */
+export const deleteAccount = onCall({ region: REGION, enforceAppCheck: false }, async (request) => {
+  const { auth } = request;
+  const caller =
+    auth === undefined
+      ? null
+      : {
+          uid: auth.uid,
+          provider: auth.token.firebase.sign_in_provider,
+          authTime: auth.token.auth_time,
+          attested: request.app !== undefined,
+        };
+  const guestNeedsAttestation = process.env.ENFORCE_APP_CHECK !== 'false';
+  const outcome = await handleDeleteAccount(
+    accountPorts,
+    caller,
+    nowSeconds(),
+    guestNeedsAttestation,
+  );
+  if (!outcome.ok) throw new HttpsError(outcome.failure, outcome.failure);
+  return { deleted: true };
+});
 
 /** Spec 12.2: every uploaded receipt is checked for size, real file type and the owner's quota. */
 export const onReceiptUploaded = onObjectFinalized({ region: REGION }, async (event) => {
