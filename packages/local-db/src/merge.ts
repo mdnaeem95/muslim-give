@@ -4,6 +4,7 @@ import { nextHlc, observeHlc } from './device.js';
 import type { SqlExecutor } from './executor.js';
 import { enqueue } from './outbox.js';
 import { payloadFields, uploadPayload } from './payload.js';
+import { requeueReceiptUploads } from './receipt-queue.js';
 import { text, whole } from './row.js';
 import {
   applyPage,
@@ -83,9 +84,14 @@ export function stagedCounts(staged: StagedAccount): MergeCounts {
 
 export type MergeChoice = 'keep_account' | 'keep_phone' | 'combine';
 
-/** Queues every local row for upload with its own clock, as it stands (spec 9.5 steps 4 and 6). */
+/**
+ * Queues every local row for upload with its own clock, as it stands (spec 9.5 steps 4 and 6),
+ * and puts every receipt file back in the upload queue: the files made under the old guest user
+ * are deleted with it, and the account's own folder starts empty.
+ */
 export function requeueAll(db: SqlExecutor): void {
   db.transaction(() => {
+    requeueReceiptUploads(db);
     for (const table of PULL_ORDER) {
       for (const raw of db.all(`select * from ${table}`)) {
         const hlc = text(raw.hlc) as Hlc;

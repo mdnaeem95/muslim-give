@@ -33,7 +33,9 @@ export function ReceiptsCard({ donationId }: { readonly donationId: string }): R
             >
               <AppText weight="semibold">{receipt.fileName}</AppText>
               <AppText variant="caption" muted>
-                {sizeText(receipt.sizeBytes)}
+                {receipt.uploadState === 'uploaded'
+                  ? sizeText(receipt.sizeBytes)
+                  : `${sizeText(receipt.sizeBytes)} · ${t('receipts.saving')}`}
               </AppText>
             </Pressable>
             <Pressable

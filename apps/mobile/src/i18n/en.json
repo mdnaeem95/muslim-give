@@ -417,6 +417,7 @@
   "receipts.add.camera": "Take a photo",
   "receipts.add.library": "Choose a photo",
   "receipts.add.file": "Choose a file",
+  "receipts.saving": "Saving…",
   "receipts.added": "Receipt attached",
   "receipts.open": "Open {name}",
   "receipts.remove": "Remove",

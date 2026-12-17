@@ -567,3 +567,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that `Directory.delete()` removes a folder with files in it on both platforms (the real file package only runs on a phone; checked by hand in the PR steps); ESLint
 - Not built, and why: upload, download and the cloud copy; `deleteAccount` already deletes everything under `users/{uid}` in Storage, so nothing changes on the server
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #84: Phase 2, receipt upload to Cloud Storage
+
+- Requirement or rule IDs: spec 10.11 R-RCP-04 (upload queue, back-off, "saving" mark), R-RCP-07 (cloud deletion), 9.5 (merge), 12.4 (Storage path)
+- CI run: PR #84 checks
+- Tests: `packages/local-db/src/receipt-queue.test.ts` (9 cases), `sync-pull.test.ts` (2 added), `merge.test.ts` (2 added), `apps/mobile/src/lib/receipt-upload.test.ts` (14 cases)
+- What the tests prove: the queue lists receipts with a file that is not in the cloud, oldest first, including failed ones and ones left mid-upload by a closed app, and leaves out uploaded, removed and fileless ones; upload states change only on the phone (nothing is queued for sync); a removed receipt that was uploaded or mid-upload is listed for cloud deletion, and a finished removal is not listed again; a receipt that arrives from the account is marked uploaded with no file here, and a newer copy of a receipt this phone made does not change its upload state; after a merge ("combine" or "keep phone") every receipt file goes back in the queue; a failed upload is counted by error code only, waits 5 seconds doubling to one hour, and does not stop the other receipts, except for "no connection", which stops the pass; a receipt that is still waiting is skipped; a failed cloud deletion, or a phone file that cannot be deleted, is kept and tried again after 30 seconds; no path or message is reported
+- Mutation checks: not run
+- Manual or device checks: yes, on a rebuilt staging app (steps in the PR)
+- Not verified, and why: the calls into `@react-native-firebase/storage` (`getStorage`, `ref`, `putFile`, `deleteObject`) against the real package types (not installable here); that `putFile` accepts a path without `file://` on both platforms; that the Storage error codes the code expects (`storage/object-not-found`, `storage/retry-limit-exceeded` for no connection) are what the package raises; the Storage rules against a real upload (`firebase/test/storage.rules.test.ts` covers the rules in the emulator); ESLint; Jest branch counts
+- Known gaps: choosing "Keep the account's records" in a merge deletes the phone's receipt rows but leaves their files in the app's folder until sign-out or account deletion; `onReceiptUploaded` (size, file type, quota) and downloading a receipt on a second phone are the next PRs, so until then a receipt can be uploaded but not yet read back on another phone, and the server does not yet check what was uploaded
+- Spec or docs updated: `docs/evidence/phase-1.md`
