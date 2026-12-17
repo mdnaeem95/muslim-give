@@ -75,7 +75,10 @@ function harness(
   return { deps, log, clock };
 }
 
-const rejects = (code: string) => (): Promise<void> => Promise.reject({ code });
+/** What the native Storage package raises: an Error that also carries a `storage/` code. */
+const storageError = (code: string): Error => Object.assign(new Error('native failure'), { code });
+
+const rejects = (code: string) => (): Promise<void> => Promise.reject(storageError(code));
 
 describe('uploadRetryMs (spec 8.3)', () => {
   it('doubles from five seconds and stops growing at an hour', () => {
@@ -212,7 +215,7 @@ describe('processReceiptQueue: removals (R-RCP-07)', () => {
       removals: [{ id: 'x', localPath: 'file:///r/x.pdf' }],
       removeCloud: () => {
         tries += 1;
-        return Promise.reject({ code: 'storage/unauthorized' });
+        return Promise.reject(storageError('storage/unauthorized'));
       },
     });
     const waiting: RetryTimes = new Map();
