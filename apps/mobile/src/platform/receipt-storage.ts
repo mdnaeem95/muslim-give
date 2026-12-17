@@ -10,6 +10,9 @@ const receiptsFolder = (): Directory => {
   return folder;
 };
 
+/** Where a receipt file called `name` goes in the private folder; the folder is created if needed. */
+export const receiptTarget = (name: string): string => new File(receiptsFolder(), name).uri;
+
 /** Copies a picked file into the private folder as `<id>.<extension>` and returns where it is. */
 export async function storeReceiptFile(
   uri: string,

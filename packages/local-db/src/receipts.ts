@@ -36,6 +36,8 @@ export interface StoredReceipt {
   readonly fileName: string;
   readonly mimeType: string;
   readonly sizeBytes: number;
+  /** Lower-case hex SHA-256 of the file, to check a download against. */
+  readonly sha256: string;
   readonly width: number | null;
   readonly height: number | null;
   /** Null on a phone that has not downloaded this receipt yet (R-RCP-06). */
@@ -56,6 +58,7 @@ function toReceipt(raw: Record<string, number | string | null>): StoredReceipt {
     fileName: text(raw.file_name),
     mimeType: text(raw.mime_type),
     sizeBytes: whole(raw.size_bytes),
+    sha256: text(raw.sha256),
     width: raw.width === null ? null : whole(raw.width),
     height: raw.height === null ? null : whole(raw.height),
     localPath: nullableText(raw.local_path),

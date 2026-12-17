@@ -3,11 +3,15 @@ import {
   receiptsOf,
   addReceipt,
   removeReceipt,
+  setReceiptFile,
   type StoredReceipt,
 } from '@muslim-give/local-db';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { useGuest } from '../auth/GuestProvider';
 import { t } from '../i18n';
+import type { CopyKey } from '../lib/log-view';
+import { downloadReceipt, type DownloadFailure } from '../lib/receipt-download';
 import { attachReceipt, type PickedFile } from '../lib/receipt-intake';
 import { opensInApp, receiptFailureKey } from '../lib/receipt-view';
 import { logger } from '../observability/logger';
@@ -17,6 +21,7 @@ import {
   takeReceiptPhoto,
   type PickedUri,
 } from '../platform/receipt-pickers';
+import { createReceiptCloud } from '../platform/receipt-cloud';
 import { openWithSystem } from '../platform/receipt-open';
 import {
   discardFile,
@@ -30,6 +35,13 @@ import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
 import { useToast } from '../ui/Toast';
 import { dataSignal, useDataVersion } from './data-signal';
 import { useDatabase } from './DatabaseProvider';
+
+const DOWNLOAD_COPY: Readonly<Record<DownloadFailure, CopyKey>> = {
+  offline: 'receipts.fail.offline',
+  unavailable: 'receipts.fail.unavailable',
+  corrupt: 'receipts.fail.corrupt',
+  failed: 'receipts.open.failed',
+};
 
 export type ReceiptSource = 'camera' | 'library' | 'file';
 
@@ -45,6 +57,7 @@ export function useReceipts(donationId: string): ReceiptsApi {
   const db = useDatabase();
   const router = useRouter();
   const toast = useToast();
+  const guest = useGuest();
   const version = useDataVersion();
   const [receipts, setReceipts] = useState<readonly StoredReceipt[]>(() =>
     receiptsOf(db, donationId),
@@ -114,19 +127,12 @@ export function useReceipts(donationId: string): ReceiptsApi {
     });
   };
 
-  const open = (receipt: StoredReceipt): void => {
-    if (receipt.localPath === null) {
-      toast(t('receipts.open.failed'), 'over');
-      return;
-    }
+  const show = (receipt: StoredReceipt, path: string): void => {
     if (opensInApp(receipt.mimeType)) {
-      router.push({
-        pathname: '/modals/receipt',
-        params: { uri: receipt.localPath, name: receipt.fileName },
-      });
+      router.push({ pathname: '/modals/receipt', params: { uri: path, name: receipt.fileName } });
       return;
     }
-    openWithSystem(receipt.localPath, receipt.mimeType)
+    openWithSystem(path, receipt.mimeType)
       .then((opened) => {
         if (!opened) toast(t('receipts.open.failed'), 'over');
       })
@@ -134,6 +140,48 @@ export function useReceipts(donationId: string): ReceiptsApi {
         fail('receipt.open_failed', failure);
         toast(t('receipts.open.failed'), 'over');
       });
+  };
+
+  /** R-RCP-06: a receipt from another phone is downloaded the first time it is opened, then kept. */
+  const fetchThenShow = (receipt: StoredReceipt, uid: string): void => {
+    const cloud = createReceiptCloud(uid);
+    toast(t('receipts.downloading'));
+    downloadReceipt(
+      {
+        fetch: cloud.download,
+        sha256: sha256OfFile,
+        discard: discardFile,
+        save: (id, path) => {
+          setReceiptFile(db, id, path);
+        },
+        report: (event, code) => {
+          logger.error(event, { code });
+        },
+      },
+      receipt,
+    )
+      .then((outcome) => {
+        if (outcome.ok) {
+          reload();
+          show(receipt, outcome.path);
+        } else {
+          toast(t(DOWNLOAD_COPY[outcome.failure]), 'over');
+        }
+      })
+      .catch((failure: unknown) => {
+        fail('receipt.download_failed', failure);
+        toast(t('receipts.open.failed'), 'over');
+      });
+  };
+
+  const open = (receipt: StoredReceipt): void => {
+    if (receipt.localPath !== null) {
+      show(receipt, receipt.localPath);
+    } else if (guest.status === 'guest') {
+      fetchThenShow(receipt, guest.uid);
+    } else {
+      toast(t('receipts.open.failed'), 'over');
+    }
   };
 
   const remove = (receipt: StoredReceipt): void => {

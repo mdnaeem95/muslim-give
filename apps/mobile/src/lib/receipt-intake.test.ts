@@ -3,6 +3,7 @@ import type { NewReceipt } from '@muslim-give/local-db';
 import {
   attachReceipt,
   classifyReceipt,
+  extensionForMime,
   jpegName,
   receiptFileName,
   type IntakeDeps,
@@ -92,6 +93,15 @@ describe('classifyReceipt (R-RCP-01)', () => {
     expect(classifyReceipt('notes.txt')).toBeNull();
     expect(classifyReceipt('receipt')).toBeNull();
     expect(classifyReceipt('archive.pdf.zip')).toBeNull();
+  });
+});
+
+describe('extensionForMime', () => {
+  it('gives each accepted type its first extension, and nothing for another type', () => {
+    expect(extensionForMime('image/jpeg')).toBe('jpg');
+    expect(extensionForMime('application/pdf')).toBe('pdf');
+    expect(extensionForMime('application/msword')).toBe('doc');
+    expect(extensionForMime('application/zip')).toBeNull();
   });
 });
 
