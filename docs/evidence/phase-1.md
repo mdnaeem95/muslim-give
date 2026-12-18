@@ -763,3 +763,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; `expo-web-browser`, the router route and `index.ts` against the real packages; above all Apple's real answer and Chrome's handling of the `intent:` redirect, which only an Android phone and Apple can show
 - Not built, and why: Apple's official button styling (next change); dev and production setup
 - Spec or docs updated: `docs/technical-spec.md` (9.4, function table, D-29), `docs/firebase-setup.md` (sections 14 and 15), `docs/dependencies.md`, `docs/evidence/phase-1.md`
+
+## PR #100: Phase 2, Apple's own button on iOS
+
+- Requirement or rule IDs: spec 9.4; Apple's Human Interface Guidelines for Sign in with Apple (the button must be Apple's own or follow its rules)
+- CI run: PR #100 checks (`pnpm verify`)
+- Tests: none. The change is a screen component (not in the coverage set) that swaps the app's text button for the system's `AppleAuthenticationButton` on iOS; no logic changed
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: yes (an iPhone with a staging build; the development simulator build has no Apple button because Apple is off in that environment)
+- Not verified, and why: ESLint; the component against the real `expo-apple-authentication` types
+- Not built, and why: Apple's logo on Android and Google's "G" on both platforms, which need the official artwork files from Apple's and Google's brand resources (not drawn by hand); Apple and Google for dev and production (those environments have no Firebase or Apple setup yet)
+- Spec or docs updated: `docs/evidence/phase-1.md`
