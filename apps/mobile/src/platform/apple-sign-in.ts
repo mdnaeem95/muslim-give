@@ -1,4 +1,4 @@
-import { OAuthProvider } from '@react-native-firebase/auth';
+import { OAuthProvider, type signInWithPopup } from '@react-native-firebase/auth';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import Constants from 'expo-constants';
@@ -14,15 +14,20 @@ const withCode = (code: string): Error => Object.assign(new Error(code), { code 
 const hex = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
+/** What the `...WithPopup` calls take: React Native Firebase's `AuthProvider` type. */
+type PopupProvider = Parameters<typeof signInWithPopup>[1];
+
 /**
  * The Firebase provider for Apple (spec 9.4). On Android, Firebase runs the whole sign-in itself in
  * a browser tab (`signInWithPopup`, `linkWithPopup`, `reauthenticateWithPopup`), using the Services
- * ID and key set up in the Firebase console. Only the email is asked for, never the name.
+ * ID and key set up in the Firebase console. Only the email is asked for, never the name. The
+ * `OAuthProvider` class is what those calls read at run time, but its type does not match their
+ * `AuthProvider` parameter (React Native Firebase's own examples cast it), so it is cast here, once.
  */
-export function appleBrowserProvider(): OAuthProvider {
+export function appleBrowserProvider(): PopupProvider {
   const provider = new OAuthProvider('apple.com');
   provider.addScope('email');
-  return provider;
+  return provider as unknown as PopupProvider;
 }
 
 /**
