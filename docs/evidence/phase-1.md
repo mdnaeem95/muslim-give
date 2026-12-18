@@ -811,3 +811,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: nothing further
 - Not built, and why: nothing
 - Spec or docs updated: `docs/firebase-setup.md` (section 16 table), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, production Apple and Google sign-in
+
+- Requirement or rule IDs: spec 9.4 (Apple guideline 4.8), 9.7, 12.2
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none new. The change is configuration: the production entry in `ENVIRONMENTS` (Web client ID, `appleSignIn`, `appleWeb`) and the production Key ID. The logic it switches on is covered by the existing tests for `google-config`, `apple-config` and `apple-web`
+- What the tests prove: that a configured environment gets the buttons and an unconfigured one does not; not that the production identifiers work
+- Mutation checks: not run
+- Manual or device checks: yes, only a production build can show it; none exists yet (steps in section 17)
+- Not verified, and why: that Apple accepts the production key and identifiers, and that Google sign-in works for production, because both need a production build; ESLint; the Android signing fingerprints do not exist yet
+- Not built, and why: the Android Apple logo and Google "G" (official artwork files are needed); dev environment sign-in
+- Spec or docs updated: `docs/firebase-setup.md` (sections 13, 14 and new 17), `docs/evidence/phase-1.md`

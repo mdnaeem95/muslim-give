@@ -43,9 +43,15 @@ const ENVIRONMENTS = {
   production: {
     id: 'sg.muslimgive.app',
     name: 'Muslim Give',
-    googleWebClientId: null,
-    appleSignIn: false,
-    appleWeb: null,
+    // Firebase console, muslimgive-prod, Authentication, Sign-in method, Google. Not a secret.
+    googleWebClientId: '653957660262-albhc9sq6n45i2etgdgmn4774eaq8c3i.apps.googleusercontent.com',
+    // The production App ID `sg.muslimgive.app` has Sign in with Apple, with its own Services ID
+    // and key (docs/firebase-setup.md section 17).
+    appleSignIn: true,
+    appleWeb: {
+      servicesId: 'sg.muslimgive.app.signin',
+      callbackUrl: 'https://asia-southeast1-muslimgive-prod.cloudfunctions.net/appleAuthCallback',
+    },
   },
 } as const;
 
