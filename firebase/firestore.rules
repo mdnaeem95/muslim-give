@@ -312,6 +312,7 @@ service cloud.firestore {
     match /config/{docId} {
       allow read: if true;
     }
-    // adminAudit, and every other path, has no client access at all.
+    // adminAudit, appleTokens (encrypted Sign in with Apple tokens, spec 12.2) and every other path
+    // have no client access at all.
   }
 }

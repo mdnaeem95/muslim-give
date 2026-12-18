@@ -277,4 +277,53 @@ Per environment (staging is done):
 5. Set `appleSignIn: true` for that environment in `ENVIRONMENTS` in `apps/mobile/app.config.ts`. That also adds the Sign in with Apple entitlement to the iOS build (`usesAppleSignIn`), so only an environment whose App ID has the capability should have it.
 6. Build again: `expo-apple-authentication` is a native package.
 
-On iOS the app shows the system sheet, gives Apple the SHA-256 of a random nonce and Firebase the nonce itself, and asks for the email only. On Android, Firebase opens the Apple sign-in in a browser tab. The person may hide their email; Firebase then holds a private relay address, which is fine. Deleting an account that signs in with Apple asks the person to sign in with Apple again. **Revoking Apple's token when an account is deleted is not built yet (the next change): no store build may ship Apple sign-in without it.**
+On iOS the app shows the system sheet, gives Apple the SHA-256 of a random nonce and Firebase the nonce itself, and asks for the email only. On Android, Firebase opens the Apple sign-in in a browser tab. The person may hide their email; Firebase then holds a private relay address, which is fine. Deleting an account that signs in with Apple asks the person to sign in with Apple again. Revoking Apple's token on deletion is set up in section 15: **no store build may ship Apple sign-in without it.**
+
+## 15. Revoking Apple's token (spec 9.4, 9.7, 12.2)
+
+Apple requires that deleting an account also revokes the person's Sign in with Apple token. On iOS the app sends the one-time code from the Apple sheet to `storeAppleToken`, which swaps it for a refresh token and keeps it encrypted; `deleteAccount` revokes it. Apple's own server messages (the person withdrew the app's access, or deleted their Apple ID) arrive at `appleServerNotifications`, which removes the stored token and logs it. On Android Firebase runs the browser sign-in itself and never gives the app the code, so nothing is stored there yet (decision D-29).
+
+The pieces, per project (staging is described; production repeats it with its own names):
+
+- **Settings that are not secret** are in `functions/.env.<alias>`: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_APP_ID` (the bundle ID, which the iOS code is issued to) and `APPLE_SERVICES_ID`.
+- **The Sign in with Apple key** (the `.p8` file) is a Secret Manager secret, `APPLE_SIGN_IN_KEY`. Functions use it to sign the short-lived `client_secret` Apple asks for. It is never in the repository, in an environment file or in chat.
+- **A Cloud KMS key** `apple-tokens/refresh-token` in `asia-southeast1` encrypts each refresh token. The user's ID is bound to the ciphertext, so a token copied to another user's record does not decrypt. Tokens live in `appleTokens/{uid}`, which no client rule allows anyone to read.
+
+Setup, in this order, before the change that adds these functions is merged (the deploy job needs the secret to exist):
+
+```
+gcloud config set project muslimgive-staging
+gcloud services enable cloudkms.googleapis.com secretmanager.googleapis.com
+gcloud kms keyrings create apple-tokens --location asia-southeast1
+gcloud kms keys create refresh-token --keyring apple-tokens --location asia-southeast1 --purpose encryption
+```
+
+Give the functions' own service account the right to use the key. First look up which account that is (it is the project's default Compute account unless it was changed; `deleteaccount` exists from the earlier deploy):
+
+```
+PROJECT_NUMBER=$(gcloud projects describe muslimgive-staging --format='value(projectNumber)')
+gcloud run services describe deleteaccount --region asia-southeast1 --format='value(spec.template.spec.serviceAccountName)'
+```
+
+Expect `${PROJECT_NUMBER}-compute@developer.gserviceaccount.com`. Then, using the account that was printed:
+
+```
+gcloud kms keys add-iam-policy-binding refresh-token --keyring apple-tokens --location asia-southeast1 --member "serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" --role roles/cloudkms.cryptoKeyEncrypterDecrypter
+```
+
+Store the key from the file on your computer (use the real path of the `.p8` you downloaded; do not paste its text anywhere):
+
+```
+cd ~/muslim-give/firebase
+npx firebase functions:secrets:set APPLE_SIGN_IN_KEY --project staging --data-file ~/Downloads/AuthKey_5B4WLD498Y.p8
+```
+
+Let the CI deploy identity (section 12) manage that one secret, which deploying a function that uses it needs:
+
+```
+gcloud secrets add-iam-policy-binding APPLE_SIGN_IN_KEY --member "serviceAccount:github-deploy@muslimgive-staging.iam.gserviceaccount.com" --role roles/secretmanager.admin
+```
+
+After the deploy, tell Apple where to send its messages: Apple Developer, Certificates, Identifiers, the App ID `sg.muslimgive.app.staging`, Sign in with Apple, Edit, **Server-to-Server Notification Endpoint**: `https://asia-southeast1-muslimgive-staging.cloudfunctions.net/appleServerNotifications`. Save.
+
+What to expect: after linking Apple on an iPhone, Firestore has an `appleTokens/<uid>` document holding only `ciphertext`, `clientId` and `updatedAt`. Deleting the account removes it, and the app no longer appears under Settings, your name, Sign-In & Security, Sign in with Apple. The logs hold audit entries with a hash of the user ID and an outcome, never a code, a token or an ID. If revocation cannot reach Apple, deleting the account stops with an error and can be tried again; nothing is deleted half way.

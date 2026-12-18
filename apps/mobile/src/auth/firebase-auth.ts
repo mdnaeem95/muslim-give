@@ -19,6 +19,7 @@ import { accountMethod, type AccountMethod, type AccountPort } from '../lib/acco
 import type { AuthPort } from '../lib/guest-session';
 import type { SignInPort } from '../lib/sign-in';
 import { appleBrowserProvider, readAppleCredential } from '../platform/apple-sign-in';
+import { passAppleCodeToServer } from '../platform/apple-token';
 import { readGoogleIdToken } from '../platform/google-sign-in';
 
 /**
@@ -55,8 +56,13 @@ export const firebaseAccountPort: AccountPort = {
   linkApple: async () => {
     const user = getAuth().currentUser;
     if (user === null) throw new Error('auth.no_user');
-    if (Platform.OS === 'ios') await linkWithCredential(user, await readAppleCredential());
-    else await linkWithPopup(user, appleBrowserProvider());
+    if (Platform.OS === 'ios') {
+      const { credential, code } = await readAppleCredential();
+      await linkWithCredential(user, credential);
+      await passAppleCodeToServer(code, false);
+    } else {
+      await linkWithPopup(user, appleBrowserProvider());
+    }
   },
 };
 
@@ -73,11 +79,13 @@ export const firebaseSignInPort: SignInPort = {
     return (await signInWithCredential(getAuth(), credential)).user.uid;
   },
   signInWithApple: async () => {
-    const credential =
-      Platform.OS === 'ios'
-        ? await signInWithCredential(getAuth(), await readAppleCredential())
-        : await signInWithPopup(getAuth(), appleBrowserProvider());
-    return credential.user.uid;
+    if (Platform.OS !== 'ios') {
+      return (await signInWithPopup(getAuth(), appleBrowserProvider())).user.uid;
+    }
+    const { credential, code } = await readAppleCredential();
+    const signedIn = await signInWithCredential(getAuth(), credential);
+    await passAppleCodeToServer(code, false);
+    return signedIn.user.uid;
   },
 };
 
@@ -149,7 +157,10 @@ export async function reauthenticateWithApple(): Promise<void> {
   const user = getAuth().currentUser;
   if (user === null) throw new Error('auth.no_user');
   if (Platform.OS === 'ios') {
-    await reauthenticateWithCredential(user, await readAppleCredential());
+    const { credential, code } = await readAppleCredential();
+    await reauthenticateWithCredential(user, credential);
+    // The fresh code lets the server revoke Apple's token; no account is deleted without it.
+    await passAppleCodeToServer(code, true);
   } else {
     await reauthenticateWithPopup(user, appleBrowserProvider());
   }
