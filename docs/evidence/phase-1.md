@@ -787,3 +787,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the deploy itself, the exact roles of the narrower identity and the Workload Identity condition for an environment, because none of it can run outside the author's Google project and GitHub; `actionlint` is not installed here
 - Not built, and why: production App Check enforcement (needs the app on Google Play and App Attest); the production Apple and Google identifiers (the next change); `.well-known` files and the privacy policy (need the store accounts)
 - Spec or docs updated: `docs/technical-spec.md` (19.2, D-30), `docs/firebase-setup.md` (sections 12 and 16), `docs/hosting.md`, `docs/evidence/phase-1.md`
+
+## PR: Phase 2, production deploy troubleshooting notes
+
+- Requirement or rule IDs: spec 12.1, 19.2; follows PR #101
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none (documentation only)
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: no. The commands are the ones that fixed the first production deploy on the author's project; the Workload Identity subject command was not re-run from scratch
+- Not verified, and why: that a brand new project passes with these steps alone (only the real project showed it)
+- Not built, and why: nothing
+- Spec or docs updated: `docs/firebase-setup.md` (section 16: cloudbilling API, zsh-safe variables, the repository's immutable subject, both runtime accounts, the one-time service-agent grants, and a table of the first deploy's errors), `docs/evidence/phase-1.md`
