@@ -58,6 +58,26 @@ export default function SignInModal(): React.JSX.Element {
     });
   };
 
+  const continueWithGoogle = (): void => {
+    setFailure(undefined);
+    setWorking(true);
+    void account.signInWithGoogle().then((result) => {
+      setWorking(false);
+      if (result.status === 'failed') {
+        // Closing the Google sheet is not an error: nothing is said (spec 9.4).
+        if (result.failure !== 'cancelled') setFailure(t(signInFailureKey(result.failure)));
+        return;
+      }
+      if (result.status === 'needs_merge') {
+        void merge.begin(result.uid, result.guestToken);
+        router.replace('/modals/merge');
+        return;
+      }
+      toast(t('signin.welcome'));
+      router.dismissAll();
+    });
+  };
+
   const sendReset = (): void => {
     const emailKey = checkEmail(email);
     setEmailError(emailKey === null ? undefined : t(emailKey));
@@ -118,6 +138,15 @@ export default function SignInModal(): React.JSX.Element {
       <AppText variant="title">{t('signin.title')}</AppText>
       <AppText muted>{t('signin.intro')}</AppText>
       <Card>
+        {account.googleAvailable ? (
+          <>
+            <Button
+              label={working ? t('account.google.working') : t('account.google.button')}
+              onPress={working ? () => undefined : continueWithGoogle}
+            />
+            <AppText muted>{t('account.google.or')}</AppText>
+          </>
+        ) : null}
         {emailField}
         <TextField
           label={t('account.create.password')}

@@ -1,10 +1,13 @@
 import {
+  accountMethod,
   checkEmail,
   checkPassword,
   codeOf,
   linkEmailAccount,
   linkFailure,
   linkFailureKey,
+  linkGoogleAccount,
+  GOOGLE_CANCELLED,
   type AccountPort,
   type LinkFailure,
 } from './account';
@@ -56,6 +59,8 @@ describe('linkFailure (spec 9.3)', () => {
     ['auth/too-many-requests', 'too_many'],
     ['auth/weak-password', 'weak_password'],
     ['auth/invalid-email', 'invalid_email'],
+    ['auth/google-cancelled', 'cancelled'],
+    ['auth/google-unavailable', 'google_unavailable'],
     ['auth/something-new', 'unknown'],
     ['auth.unknown', 'unknown'],
   ];
@@ -67,6 +72,8 @@ describe('linkFailure (spec 9.3)', () => {
     for (const [, failure] of cases) {
       expect(linkFailureKey(failure).startsWith('account.')).toBe(true);
     }
+    expect(linkFailureKey('merge_google')).toBe('account.fail.merge_google');
+    expect(linkFailureKey('google_unavailable')).toBe('account.fail.google_unavailable');
   });
 });
 
@@ -95,6 +102,10 @@ describe('linkEmailAccount', () => {
       },
       sendVerification: () => {
         calls.push('verify');
+        return Promise.resolve();
+      },
+      linkGoogle: () => {
+        calls.push('link google');
         return Promise.resolve();
       },
       ...over,
@@ -134,5 +145,86 @@ describe('linkEmailAccount', () => {
     const result = await linkEmailAccount(port, 'a@b.c', 'correct horse', report);
     expect(result).toEqual({ status: 'linked' });
     expect(reports).toEqual(['auth.verification_failed auth.unknown']);
+  });
+});
+
+describe('linkGoogleAccount', () => {
+  const portOf = (code?: string): AccountPort & { calls: string[] } => {
+    const calls: string[] = [];
+    return {
+      calls,
+      linkEmail: () => Promise.resolve(),
+      sendVerification: () => {
+        calls.push('verify');
+        return Promise.resolve();
+      },
+      linkGoogle: () => {
+        calls.push('link google');
+        return code === undefined
+          ? Promise.resolve()
+          : Promise.reject(Object.assign(new Error('a@b.c'), { code }));
+      },
+    };
+  };
+  const reports: string[] = [];
+  const report = (event: string, code: string): void => {
+    reports.push(`${event} ${code}`);
+  };
+  beforeEach(() => {
+    reports.length = 0;
+  });
+
+  it('links the Google account and sends no verification email', async () => {
+    const port = portOf();
+    expect(await linkGoogleAccount(port, report)).toEqual({ status: 'linked' });
+    expect(port.calls).toEqual(['link google']);
+    expect(reports).toEqual([]);
+  });
+
+  it('sends a Google account that already has an account to sign in instead', async () => {
+    const port = portOf('auth/credential-already-in-use');
+    expect(await linkGoogleAccount(port, report)).toEqual({
+      status: 'failed',
+      failure: 'merge_google',
+    });
+    expect(reports).toEqual(['auth.link_failed auth/credential-already-in-use']);
+  });
+
+  it('says nothing and reports nothing when the person closes the Google sheet', async () => {
+    expect(await linkGoogleAccount(portOf(GOOGLE_CANCELLED), report)).toEqual({
+      status: 'failed',
+      failure: 'cancelled',
+    });
+    expect(reports).toEqual([]);
+  });
+
+  it('reports any other failure by code only', async () => {
+    expect(await linkGoogleAccount(portOf('auth/google-unavailable'), report)).toEqual({
+      status: 'failed',
+      failure: 'google_unavailable',
+    });
+    expect(await linkGoogleAccount(portOf('auth/network-request-failed'), report)).toEqual({
+      status: 'failed',
+      failure: 'offline',
+    });
+    expect(reports).toEqual([
+      'auth.link_failed auth/google-unavailable',
+      'auth.link_failed auth/network-request-failed',
+    ]);
+    expect(reports.join(' ')).not.toContain('a@b.c');
+  });
+});
+
+describe('accountMethod', () => {
+  it('is null for a guest, who has no sign-in method', () => {
+    expect(accountMethod([])).toBeNull();
+  });
+
+  it('prefers the password, then Google, then anything else', () => {
+    expect(accountMethod(['password'])).toBe('password');
+    expect(accountMethod(['google.com', 'password'])).toBe('password');
+    expect(accountMethod(['google.com'])).toBe('google');
+    expect(accountMethod(['apple.com'])).toBe('other');
+    expect(accountMethod(['apple.com', 'google.com'])).toBe('google');
   });
 });

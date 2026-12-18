@@ -566,7 +566,7 @@ Linking always uses `currentUser.linkWithCredential(credential)` on the anonymou
 
 | Provider | iOS | Android | Notes |
 | --- | --- | --- | --- |
-| Google | Google Sign-In SDK, ID token | Credential Manager ("Sign in with Google" bottom sheet), ID token | Firebase `GoogleAuthProvider.credential(idToken)` |
+| Google | Google Sign-In SDK, ID token | Credential Manager ("Sign in with Google" bottom sheet), ID token | Firebase `GoogleAuthProvider.credential(idToken)`. `@react-native-google-signin/google-signin` 17.0.0 with the Web client ID of the Firebase project. The ID token is used once and never stored. A Google account that already has an account answers `merge_google` on a guest (sign in with it instead); deleting the account re-authenticates by choosing the same Google account again |
 | Apple | Native `ASAuthorizationController` via `expo-apple-authentication`, with a SHA-256 hashed nonce | Firebase OAuth provider `apple.com` in a browser tab (Custom Tabs) | Request the email scope only, not the name. Users may hide their email (relay address); that is fine. Send the authorization code to `storeAppleToken` so the server can revoke it on deletion |
 | Email | Email + password, linked with `EmailAuthProvider.credential` | Same | Minimum 8 characters (prototype), maximum 128, no composition rules, common and breached passwords rejected (NIST SP 800-63B approach). Verification email sent, but not required to use the app. "Forgot password" sends a reset email. Email enumeration protection enabled in Firebase |
 

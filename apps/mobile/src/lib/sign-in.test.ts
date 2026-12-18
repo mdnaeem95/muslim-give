@@ -3,6 +3,7 @@ import {
   signInFailure,
   signInFailureKey,
   signInToAccount,
+  signInWithGoogleAccount,
   type SignInDeps,
   type SignInFailure,
   type SignInPort,
@@ -17,6 +18,8 @@ describe('signInFailure', () => {
     ['auth/too-many-requests', 'too_many'],
     ['auth/user-disabled', 'disabled'],
     ['auth/invalid-email', 'invalid_email'],
+    ['auth/google-cancelled', 'cancelled'],
+    ['auth/google-unavailable', 'google_unavailable'],
     ['auth/internal-error', 'unknown'],
   ])('maps %s to %s', (code, expected) => {
     expect(signInFailure(code)).toBe(expected);
@@ -30,6 +33,8 @@ describe('signInFailure', () => {
       'disabled',
       'invalid_email',
       'reset_failed',
+      'cancelled',
+      'google_unavailable',
       'unknown',
     ];
     for (const failure of all) expect(signInFailureKey(failure)).not.toBe('');
@@ -63,6 +68,10 @@ function harness(options: {
       return (options.signOut ?? (() => Promise.resolve()))();
     },
     sendReset: () => Promise.resolve(),
+    signInWithGoogle: () => {
+      calls.push('signInWithGoogle');
+      return (options.signIn ?? (() => Promise.resolve('account-uid')))();
+    },
   };
   const deps: SignInDeps = {
     port,
@@ -161,6 +170,7 @@ describe('requestReset', () => {
     signIn: () => Promise.resolve(''),
     signOut: () => Promise.resolve(),
     sendReset,
+    signInWithGoogle: () => Promise.resolve(''),
   });
 
   it('sends the email to the trimmed address', async () => {
@@ -193,5 +203,42 @@ describe('requestReset', () => {
     );
     expect(result).toEqual({ status: 'failed', failure: 'offline' });
     expect(reports).toEqual(['auth.reset_failed:auth/network-request-failed']);
+  });
+});
+
+describe('signInWithGoogleAccount (spec 9.5)', () => {
+  it('shows the Google sheet, then resets, adopts and resumes like an email sign-in', async () => {
+    const { deps, calls } = harness({});
+    expect(await signInWithGoogleAccount(deps)).toEqual({ status: 'signed_in' });
+    expect(calls).toEqual(['pause', 'signInWithGoogle', 'reset', 'adopt:account-uid', 'resume']);
+  });
+
+  it('on a phone with records, signs in and leaves the choice to the merge screen', async () => {
+    const { deps, calls } = harness({ records: true });
+    expect(await signInWithGoogleAccount(deps)).toEqual({
+      status: 'needs_merge',
+      uid: 'account-uid',
+      guestToken: 'guest-token',
+    });
+    expect(calls).toEqual(['token', 'pause', 'signInWithGoogle']);
+  });
+
+  it('says nothing, reports nothing and resumes sync when the Google sheet is closed', async () => {
+    const { deps, calls, reports } = harness({
+      signIn: () => Promise.reject(authError('auth/google-cancelled')),
+    });
+    expect(await signInWithGoogleAccount(deps)).toEqual({ status: 'failed', failure: 'cancelled' });
+    expect(calls).toEqual(['pause', 'signInWithGoogle', 'resume']);
+    expect(reports).toEqual([]);
+  });
+
+  it('reports any other failure by code only and leaves the phone as it was', async () => {
+    const { deps, calls, reports } = harness({
+      signIn: () => Promise.reject(authError('auth/network-request-failed')),
+    });
+    expect(await signInWithGoogleAccount(deps)).toEqual({ status: 'failed', failure: 'offline' });
+    expect(calls).toEqual(['pause', 'signInWithGoogle', 'resume']);
+    expect(reports).toEqual(['auth.signin_existing_failed:auth/network-request-failed']);
+    expect(reports.join(' ')).not.toContain('x@y.z');
   });
 });

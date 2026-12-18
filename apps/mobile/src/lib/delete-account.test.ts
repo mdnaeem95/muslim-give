@@ -91,11 +91,18 @@ describe('deleteMyAccount (spec 9.7)', () => {
     ['auth/wrong-password', 'password_wrong'],
     ['auth/network-request-failed', 'offline'],
     ['auth/too-many-requests', 'too_many'],
+    ['auth/user-mismatch', 'wrong_account'],
     ['auth/something-else', 'failed'],
   ] as const)('a %s on re-authentication ends as %s and touches nothing', async (code, failure) => {
     const { deps, calls } = harness({ linked: true, reauthCode: code });
     expect(await deleteMyAccount(deps, 'bad')).toEqual({ status: 'failed', failure });
     expect(calls).toEqual(['reauth bad', `report delete.reauth_failed ${code}`]);
+  });
+
+  it('closing the Google sheet while confirming deletes nothing and reports nothing', async () => {
+    const { deps, calls } = harness({ linked: true, reauthCode: 'auth/google-cancelled' });
+    expect(await deleteMyAccount(deps, '')).toEqual({ status: 'failed', failure: 'cancelled' });
+    expect(calls).toEqual(['reauth ']);
   });
 
   it.each([
@@ -150,6 +157,8 @@ describe('deleteMyAccount (spec 9.7)', () => {
   it('has a message for every failure', () => {
     const all: DeleteFailure[] = [
       'password_wrong',
+      'wrong_account',
+      'cancelled',
       'offline',
       'too_many',
       'reauth_needed',
@@ -158,6 +167,8 @@ describe('deleteMyAccount (spec 9.7)', () => {
     ];
     expect(all.map(deleteFailureKey)).toEqual([
       'delete.fail.password',
+      'delete.fail.wrong_account',
+      'delete.fail.cancelled',
       'delete.fail.offline',
       'account.fail.too_many',
       'delete.fail.reauth',

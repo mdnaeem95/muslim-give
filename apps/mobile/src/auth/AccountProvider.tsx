@@ -24,12 +24,25 @@ import { dataSignal } from '../data/data-signal';
 import { HOME_COUNTRY, HOME_CURRENCY, useDatabase } from '../data/DatabaseProvider';
 import { syncPause } from '../data/sync-pause';
 import { useProfile } from '../data/ProfileProvider';
-import { linkEmailAccount, type LinkResult } from '../lib/account';
-import { requestReset, signInToAccount, type ResetResult, type SignInResult } from '../lib/sign-in';
+import {
+  linkEmailAccount,
+  linkGoogleAccount,
+  type AccountMethod,
+  type LinkResult,
+} from '../lib/account';
+import {
+  requestReset,
+  signInToAccount,
+  signInWithGoogleAccount,
+  type ResetResult,
+  type SignInDeps,
+  type SignInResult,
+} from '../lib/sign-in';
 import { deleteMyAccount, type DeleteResult } from '../lib/delete-account';
 import { signOutOfAccount, type SignOutResult } from '../lib/sign-out';
 import { logger } from '../observability/logger';
 import { deleteAccountOnServer } from '../platform/delete-account';
+import { googleAvailable } from '../platform/google-sign-in';
 import { newId } from '../platform/random';
 import { removeAllReceiptFiles } from '../platform/receipt-wipe';
 import { readSystemInstant, readSystemMillis } from '../platform/system-clock';
@@ -39,6 +52,7 @@ import {
   hasFirebaseUser,
   readAccountInfo,
   readGuestToken,
+  reauthenticateWithGoogle,
   reauthenticateWithPassword,
 } from './firebase-auth';
 import { useAdoptUser, useGuest, useStartNewGuest } from './GuestProvider';
@@ -50,6 +64,10 @@ interface AccountApi {
   /** A sign-in method is linked to this install's user. */
   readonly linked: boolean;
   readonly email: string | null;
+  /** How the person signs in (null for a guest). */
+  readonly method: AccountMethod | null;
+  /** This build can show the Google sheet (it has a Web client ID). */
+  readonly googleAvailable: boolean;
   readonly liveCount: number;
   readonly promptState: PromptState;
   /** Reads the account, the entry count and the prompt state again (after a save, say). */
@@ -57,8 +75,12 @@ interface AccountApi {
   /** Asks whether the "Create free account" prompt is due, and shows it if so (spec 9.2). */
   readonly evaluatePrompt: () => void;
   readonly linkEmail: (email: string, password: string) => Promise<LinkResult>;
+  /** "Continue with Google" on a guest: links the chosen Google account (spec 9.3). */
+  readonly linkGoogle: () => Promise<LinkResult>;
   /** Signs in to an existing account on a phone with no records (spec 9.5). */
   readonly signIn: (email: string, password: string) => Promise<SignInResult>;
+  /** The same with the Google sheet (spec 9.5). */
+  readonly signInWithGoogle: () => Promise<SignInResult>;
   readonly sendReset: (email: string) => Promise<ResetResult>;
   /** Signs out and returns the phone to a fresh guest start (spec 8.7). */
   readonly signOut: () => Promise<SignOutResult>;
@@ -146,40 +168,55 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
     [refresh],
   );
 
+  const linkGoogle = useCallback(async (): Promise<LinkResult> => {
+    const result = await linkGoogleAccount(firebaseAccountPort, (event, code) => {
+      logger.error(event, { code });
+    });
+    if (result.status === 'linked') refresh();
+    return result;
+  }, [refresh]);
+
+  const signInDeps = useCallback(
+    (): SignInDeps => ({
+      port: firebaseSignInPort,
+      hasRecords: () => hasUserRecords(db),
+      guestToken: async () => {
+        try {
+          return await readGuestToken();
+        } catch (error: unknown) {
+          logger.failure('auth.guest_token_failed', error);
+          return null;
+        }
+      },
+      pauseSync: syncPause.pause,
+      resumeSync: syncPause.resume,
+      resetLocal: () => {
+        const reset = resetForAccount(db);
+        if (!reset.ok) logger.error('account.reset_failed', { code: reset.error.code });
+        return reset.ok;
+      },
+      adopt,
+      report: (event, code) => {
+        logger.error(event, { code });
+      },
+    }),
+    [adopt, db],
+  );
+
   const signIn = useCallback(
     async (email: string, password: string): Promise<SignInResult> => {
-      const result = await signInToAccount(
-        {
-          port: firebaseSignInPort,
-          hasRecords: () => hasUserRecords(db),
-          guestToken: async () => {
-            try {
-              return await readGuestToken();
-            } catch (error: unknown) {
-              logger.failure('auth.guest_token_failed', error);
-              return null;
-            }
-          },
-          pauseSync: syncPause.pause,
-          resumeSync: syncPause.resume,
-          resetLocal: () => {
-            const reset = resetForAccount(db);
-            if (!reset.ok) logger.error('account.reset_failed', { code: reset.error.code });
-            return reset.ok;
-          },
-          adopt,
-          report: (event, code) => {
-            logger.error(event, { code });
-          },
-        },
-        email,
-        password,
-      );
+      const result = await signInToAccount(signInDeps(), email, password);
       if (result.status === 'signed_in') refresh();
       return result;
     },
-    [adopt, db, refresh],
+    [refresh, signInDeps],
   );
+
+  const signInWithGoogle = useCallback(async (): Promise<SignInResult> => {
+    const result = await signInWithGoogleAccount(signInDeps());
+    if (result.status === 'signed_in') refresh();
+    return result;
+  }, [refresh, signInDeps]);
 
   const sendReset = useCallback(
     (email: string): Promise<ResetResult> =>
@@ -224,7 +261,11 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
         {
           hasFirebaseUser,
           linked: () => readAccountInfo().linked,
-          reauthenticate: reauthenticateWithPassword,
+          // An account that signs in with Google confirms by choosing that account again.
+          reauthenticate: (password) =>
+            readAccountInfo().method === 'google'
+              ? reauthenticateWithGoogle()
+              : reauthenticateWithPassword(password),
           deleteOnServer: deleteAccountOnServer,
           pauseSync: syncPause.pause,
           resumeSync: syncPause.resume,
@@ -262,12 +303,16 @@ export function AccountProvider({ children }: { readonly children: ReactNode }):
       value={{
         linked: info.linked,
         email: info.email,
+        method: info.method,
+        googleAvailable,
         liveCount,
         promptState,
         refresh,
         evaluatePrompt,
         linkEmail,
+        linkGoogle,
         signIn,
+        signInWithGoogle,
         sendReset,
         signOut,
         deleteAccount,

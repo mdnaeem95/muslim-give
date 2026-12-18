@@ -1,4 +1,4 @@
-import { codeOf } from './account';
+import { codeOf, GOOGLE_CANCELLED, GOOGLE_UNAVAILABLE } from './account';
 import type { CopyKey } from './log-view';
 
 /** Why signing in to an existing account failed (spec 9.5 and 9.7). */
@@ -9,6 +9,8 @@ export type SignInFailure =
   | 'disabled'
   | 'invalid_email'
   | 'reset_failed'
+  | 'cancelled'
+  | 'google_unavailable'
   | 'unknown';
 
 /**
@@ -29,6 +31,10 @@ export function signInFailure(code: string): SignInFailure {
       return 'disabled';
     case 'auth/invalid-email':
       return 'invalid_email';
+    case GOOGLE_CANCELLED:
+      return 'cancelled';
+    case GOOGLE_UNAVAILABLE:
+      return 'google_unavailable';
     default:
       return 'unknown';
   }
@@ -41,6 +47,9 @@ const FAILURE_COPY: Readonly<Record<SignInFailure, CopyKey>> = {
   disabled: 'signin.fail.disabled',
   invalid_email: 'account.email.invalid',
   reset_failed: 'signin.fail.reset_failed',
+  // Cancelling the Google sheet says nothing (spec 9.4); this is never shown.
+  cancelled: 'account.fail.unknown',
+  google_unavailable: 'account.fail.google_unavailable',
   unknown: 'account.fail.unknown',
 };
 
@@ -53,6 +62,8 @@ export interface SignInPort {
   /** Signs out of the account just signed in to (the app then signs in as a guest on next launch). */
   signOut(): Promise<void>;
   sendReset(email: string): Promise<void>;
+  /** Shows the Google account sheet, signs in to that account and returns its user ID; rejects with an `auth/` code. */
+  signInWithGoogle(): Promise<string>;
 }
 
 export interface SignInDeps {
@@ -105,21 +116,17 @@ const failed = (failure: SignInFailure): SignInFailed => ({ status: 'failed', fa
  * adopts the new user, so nothing syncs under the wrong state. Sync is paused from the start,
  * because between the sign-in and the adoption the signed-in user is not the one sync uploads as.
  */
-export async function signInToAccount(
-  deps: SignInDeps,
-  email: string,
-  password: string,
-): Promise<SignInResult> {
+async function signInWith(deps: SignInDeps, attempt: () => Promise<string>): Promise<SignInResult> {
   const hasRecords = deps.hasRecords();
   const guestToken = hasRecords ? await deps.guestToken() : null;
   deps.pauseSync();
   let uid: string;
   try {
-    uid = await deps.port.signIn(email.trim(), password);
+    uid = await attempt();
   } catch (error: unknown) {
     deps.resumeSync();
     const code = codeOf(error);
-    deps.report('auth.signin_existing_failed', code);
+    if (code !== GOOGLE_CANCELLED) deps.report('auth.signin_existing_failed', code);
     return failed(signInFailure(code));
   }
   if (hasRecords) return { status: 'needs_merge', uid, guestToken };
@@ -136,6 +143,17 @@ export async function signInToAccount(
   deps.resumeSync();
   return { status: 'signed_in' };
 }
+
+/** Sign in to an existing account with an email and password (spec 9.5). */
+export const signInToAccount = (
+  deps: SignInDeps,
+  email: string,
+  password: string,
+): Promise<SignInResult> => signInWith(deps, () => deps.port.signIn(email.trim(), password));
+
+/** The same with "Continue with Google": the Google account sheet, then the same steps (spec 9.5). */
+export const signInWithGoogleAccount = (deps: SignInDeps): Promise<SignInResult> =>
+  signInWith(deps, () => deps.port.signInWithGoogle());
 
 export type ResetResult =
   { readonly status: 'sent' } | { readonly status: 'failed'; readonly failure: SignInFailure };
