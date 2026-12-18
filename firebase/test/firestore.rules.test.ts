@@ -258,4 +258,13 @@ describe('server-managed data', () => {
     await assertFails(setDoc(doc(asAlice(), 'anything/a2'), { value: 1 }));
     await assertFails(getDocs(collection(asAlice(), 'adminAudit')));
   });
+
+  it('appleTokens, where the server keeps encrypted Apple tokens, has no client access, not even for the owner', async () => {
+    await seed('appleTokens/alice', { ciphertext: 'CIPHER', clientId: 'sg.example.app' });
+    await assertFails(getDoc(doc(asAlice(), 'appleTokens/alice')));
+    await assertFails(getDoc(doc(signedOut(), 'appleTokens/alice')));
+    await assertFails(setDoc(doc(asAlice(), 'appleTokens/alice'), { ciphertext: 'OTHER' }));
+    await assertFails(deleteDoc(doc(asAlice(), 'appleTokens/alice')));
+    await assertFails(getDocs(collection(asAlice(), 'appleTokens')));
+  });
 });

@@ -30,28 +30,39 @@ export function appleBrowserProvider(): PopupProvider {
   return provider as unknown as PopupProvider;
 }
 
+/** What the Apple sheet gives: a Firebase credential, and the one-time code for the server. */
+export interface AppleSheetResult {
+  readonly credential: ReturnType<OAuthProvider['credential']>;
+  /** Spec 12.2: the server swaps it for a token it can revoke when the account is deleted. */
+  readonly code: string | null;
+}
+
 /**
- * iOS only: shows the system Sign in with Apple sheet and returns a Firebase credential for it.
- * Apple is given the SHA-256 of a random nonce and Firebase the nonce itself, so a stolen identity
- * token cannot be replayed. Rejects with an error whose `code` is `auth/apple-cancelled` when the
- * sheet is closed.
+ * iOS only: shows the system Sign in with Apple sheet and returns a Firebase credential for it,
+ * with the authorisation code Apple issued. Apple is given the SHA-256 of a random nonce and
+ * Firebase the nonce itself, so a stolen identity token cannot be replayed. Rejects with an error
+ * whose `code` is `auth/apple-cancelled` when the sheet is closed.
  */
-export async function readAppleCredential(): Promise<ReturnType<OAuthProvider['credential']>> {
+export async function readAppleCredential(): Promise<AppleSheetResult> {
   const rawNonce = hex(Crypto.getRandomBytes(32));
   const nonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
   let identityToken: string | null;
+  let code: string | null;
   try {
-    ({ identityToken } = await AppleAuthentication.signInAsync({
+    ({ identityToken, authorizationCode: code } = await AppleAuthentication.signInAsync({
       requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
       nonce,
     }));
   } catch (error: unknown) {
-    const code =
+    const failure =
       typeof error === 'object' && error !== null && 'code' in error
         ? (error as { readonly code: unknown }).code
         : undefined;
-    throw withCode(code === 'ERR_REQUEST_CANCELED' ? APPLE_CANCELLED : 'auth/apple-failed');
+    throw withCode(failure === 'ERR_REQUEST_CANCELED' ? APPLE_CANCELLED : 'auth/apple-failed');
   }
   if (identityToken === null) throw withCode('auth/apple-no-token');
-  return new OAuthProvider('apple.com').credential({ idToken: identityToken, rawNonce });
+  return {
+    credential: new OAuthProvider('apple.com').credential({ idToken: identityToken, rawNonce }),
+    code,
+  };
 }

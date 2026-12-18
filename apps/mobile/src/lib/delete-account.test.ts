@@ -93,6 +93,9 @@ describe('deleteMyAccount (spec 9.7)', () => {
     ['auth/too-many-requests', 'too_many'],
     ['auth/user-mismatch', 'wrong_account'],
     ['auth/something-else', 'failed'],
+    ['functions/network', 'offline'],
+    ['functions/http-503', 'failed'],
+    ['functions/no-code', 'failed'],
   ] as const)('a %s on re-authentication ends as %s and touches nothing', async (code, failure) => {
     const { deps, calls } = harness({ linked: true, reauthCode: code });
     expect(await deleteMyAccount(deps, 'bad')).toEqual({ status: 'failed', failure });

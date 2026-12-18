@@ -47,7 +47,7 @@ export interface DeleteDeps {
   /**
    * Proves the person is the account's owner: with the password, or, for an account that signs in
    * with Google or Apple, by choosing that account again (the password is then not used). Rejects
-   * with an `auth/` code.
+   * with an `auth/` code, or a `functions/` code when Apple's code could not reach the server.
    */
   readonly reauthenticate: (password: string) => Promise<void>;
   /** Asks the server to delete the account and its data; rejects with a `functions/` code. */
@@ -106,6 +106,9 @@ export async function deleteMyAccount(deps: DeleteDeps, password: string): Promi
       deps.report('delete.reauth_failed', code);
       // Another Google or Apple account was chosen than the one the account was made with.
       if (code === 'auth/user-mismatch') return failed('wrong_account');
+      // Passing Apple's one-time code to the server, so it can revoke Apple's token, did not work.
+      if (code === 'functions/network') return failed('offline');
+      if (code.startsWith('functions/')) return failed('failed');
       const reason = signInFailure(code);
       if (reason === 'wrong_credentials') return failed('password_wrong');
       if (reason === 'offline') return failed('offline');

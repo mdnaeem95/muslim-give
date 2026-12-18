@@ -739,3 +739,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; `expo-apple-authentication`, `OAuthProvider`, `signInWithPopup`, `linkWithPopup` and `reauthenticateWithPopup` against the real packages (they cannot be installed here); that the Android browser flow works with the Services ID and key (only a device shows it); whether passing the provider to the popup calls type-checks (React Native Firebase's own docs cast it)
 - Not built, and why: revoking Apple's token when an account is deleted and Apple's server notifications (the next change; needs a key in Google Cloud); Apple's official button styling (the buttons match the Google one for now); Apple for dev and production
 - Spec or docs updated: `docs/technical-spec.md` (9.4), `docs/firebase-setup.md` (section 14), `docs/evidence/phase-1.md`
+
+## PR #98: Phase 2, revoking Apple's token on deletion
+
+- Requirement or rule IDs: spec 9.4, 9.7, 12.2, 12.3 (no client access to `appleTokens`), 13 (nothing about the person in logs); decisions D-28, D-29; Apple guideline 5.1.1(v)
+- CI run: PR #98 checks (`pnpm verify`, `pnpm test:rules`)
+- Tests: `apple-jwt.test.ts` (the client secret is a real ES256 token that verifies; notifications are accepted only with a valid RS256 signature, issuer, audience and expiry), `apple-api.test.ts` (code exchange and revoke against a fake Apple, every answer shape), `kms.test.ts`, `apple-keys.test.ts` (key cache, rotation, hourly refresh), `apple-token.test.ts` (`storeAppleToken` rules: signed in, Apple ID linked to the caller, the code must belong to that Apple ID; revocation order and failure), `apple-notifications.test.ts`, `apple-code.test.ts`, and new cases in `delete-account.test.ts`, `functions-call.test.ts` and `firestore.rules.test.ts`
+- What the tests prove: nobody can attach another person's Apple code; Apple's refresh token is stored encrypted and bound to the user; deleting an account revokes it first and stops, keeping everything, if Apple cannot be reached; a token Apple already considers gone does not block deletion; notifications not signed by Apple for one of our clients do nothing; no log entry holds a code, token or user ID; no phone can read `appleTokens`
+- Mutation checks: not run
+- Manual or device checks: yes (steps in the PR; the key, the KMS setup and the notification address are the author's, `docs/firebase-setup.md` section 15)
+- Not verified, and why: ESLint; `index.ts` (the connection to `firebase-functions`, `firebase-admin`, `fetch` and Secret Manager) against the real packages; the rules case against the emulator; Apple's real answers, KMS and the deploy identity's Secret Manager role, because none of it can run outside the author's accounts
+- Not built, and why: revocation for accounts made with Apple on Android (Firebase's browser flow never gives the app the code; D-29, a later change); Apple's official button styling; production setup (not created yet)
+- Spec or docs updated: `docs/technical-spec.md` (9.4, 12.2 function table, decisions D-28 and D-29), `docs/firebase-setup.md` (sections 14 and 15), `docs/evidence/phase-1.md`

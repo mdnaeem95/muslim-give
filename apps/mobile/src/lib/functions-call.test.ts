@@ -1,6 +1,7 @@
 import {
   callDeleteAccount,
   callDeleteGuest,
+  callStoreAppleToken,
   type FetchLike,
   type FunctionsDeps,
 } from './functions-call';
@@ -113,6 +114,27 @@ describe('callDeleteAccount', () => {
     };
     const failure = await failureOf(() => callDeleteAccount(offline));
     expect(failure.code).toBe('functions/network');
+    expect(failure.message).not.toContain('caller-token');
+  });
+});
+
+describe('callStoreAppleToken', () => {
+  it('posts the code to the Singapore function with the caller signed in', async () => {
+    const sent: Sent[] = [];
+    await callStoreAppleToken(deps(200, sent), 'apple-code');
+    expect(sent).toEqual([
+      {
+        url: 'https://asia-southeast1-muslimgive-staging.cloudfunctions.net/storeAppleToken',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer caller-token' },
+        body: JSON.stringify({ data: { code: 'apple-code' } }),
+      },
+    ]);
+  });
+
+  it('rejects with the status as a code, and never puts the code or a token in the message', async () => {
+    const failure = await failureOf(() => callStoreAppleToken(deps(503, []), 'apple-code'));
+    expect(failure.code).toBe('functions/http-503');
+    expect(failure.message).not.toContain('apple-code');
     expect(failure.message).not.toContain('caller-token');
   });
 });
