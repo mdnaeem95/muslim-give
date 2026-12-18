@@ -799,3 +799,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that a brand new project passes with these steps alone (only the real project showed it)
 - Not built, and why: nothing
 - Spec or docs updated: `docs/firebase-setup.md` (section 16: cloudbilling API, zsh-safe variables, the repository's immutable subject, both runtime accounts, the one-time service-agent grants, and a table of the first deploy's errors), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, cleanup policy command needs the region
+
+- Requirement or rule IDs: spec 12.1; follows the production deploy troubleshooting notes
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none (documentation only)
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: no. The command with `--location asia-southeast1` is the one the author ran on the real project before the deploy went green
+- Not verified, and why: nothing further
+- Not built, and why: nothing
+- Spec or docs updated: `docs/firebase-setup.md` (section 16 table), `docs/evidence/phase-1.md`
