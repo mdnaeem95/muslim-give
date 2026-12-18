@@ -277,15 +277,15 @@ Per environment (staging is done):
 5. Set `appleSignIn: true` for that environment in `ENVIRONMENTS` in `apps/mobile/app.config.ts`. That also adds the Sign in with Apple entitlement to the iOS build (`usesAppleSignIn`), so only an environment whose App ID has the capability should have it.
 6. Build again: `expo-apple-authentication` is a native package.
 
-On iOS the app shows the system sheet, gives Apple the SHA-256 of a random nonce and Firebase the nonce itself, and asks for the email only. On Android, Firebase opens the Apple sign-in in a browser tab. The person may hide their email; Firebase then holds a private relay address, which is fine. Deleting an account that signs in with Apple asks the person to sign in with Apple again. Revoking Apple's token on deletion is set up in section 15: **no store build may ship Apple sign-in without it.**
+On iOS the app shows the system sheet, gives Apple the SHA-256 of a random nonce and Firebase the nonce itself, and asks for the email only. On Android the app opens Apple's sign-in page in a browser tab and gets the answer back through the `appleAuthCallback` function (section 15), with the same nonce rule. The person may hide their email; Firebase then holds a private relay address, which is fine. Deleting an account that signs in with Apple asks the person to sign in with Apple again. Revoking Apple's token on deletion is set up in section 15: **no store build may ship Apple sign-in without it.**
 
 ## 15. Revoking Apple's token (spec 9.4, 9.7, 12.2)
 
-Apple requires that deleting an account also revokes the person's Sign in with Apple token. On iOS the app sends the one-time code from the Apple sheet to `storeAppleToken`, which swaps it for a refresh token and keeps it encrypted; `deleteAccount` revokes it. Apple's own server messages (the person withdrew the app's access, or deleted their Apple ID) arrive at `appleServerNotifications`, which removes the stored token and logs it. On Android Firebase runs the browser sign-in itself and never gives the app the code, so nothing is stored there yet (decision D-29).
+Apple requires that deleting an account also revokes the person's Sign in with Apple token. On iOS the app sends the one-time code from the Apple sheet to `storeAppleToken`, which swaps it for a refresh token and keeps it encrypted; `deleteAccount` revokes it. Apple's own server messages (the person withdrew the app's access, or deleted their Apple ID) arrive at `appleServerNotifications`, which removes the stored token and logs it. On Android the app runs Apple's browser sign-in itself (decision D-29), because Firebase's own browser flow never hands over the code; the code is then issued to the Services ID instead of the bundle ID, and the same two functions store and revoke it.
 
 The pieces, per project (staging is described; production repeats it with its own names):
 
-- **Settings that are not secret** are in `functions/.env.<alias>`: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_APP_ID` (the bundle ID, which the iOS code is issued to) and `APPLE_SERVICES_ID`.
+- **Settings that are not secret** are in `functions/.env.<alias>`: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_APP_ID` (the bundle ID, which iOS codes are issued to), `APPLE_SERVICES_ID` (which Android's browser codes are issued to) and `APPLE_ANDROID_PACKAGE` (where `appleAuthCallback` sends the person back to).
 - **The Sign in with Apple key** (the `.p8` file) is a Secret Manager secret, `APPLE_SIGN_IN_KEY`. Functions use it to sign the short-lived `client_secret` Apple asks for. It is never in the repository, in an environment file or in chat.
 - **A Cloud KMS key** `apple-tokens/refresh-token` in `asia-southeast1` encrypts each refresh token. The user's ID is bound to the ciphertext, so a token copied to another user's record does not decrypt. Tokens live in `appleTokens/{uid}`, which no client rule allows anyone to read.
 
@@ -327,3 +327,13 @@ gcloud secrets add-iam-policy-binding APPLE_SIGN_IN_KEY --member "serviceAccount
 After the deploy, tell Apple where to send its messages: Apple Developer, Certificates, Identifiers, the App ID `sg.muslimgive.app.staging`, Sign in with Apple, Edit, **Server-to-Server Notification Endpoint**: `https://asia-southeast1-muslimgive-staging.cloudfunctions.net/appleServerNotifications`. Save.
 
 What to expect: after linking Apple on an iPhone, Firestore has an `appleTokens/<uid>` document holding only `ciphertext`, `clientId` and `updatedAt`. Deleting the account removes it, and the app no longer appears under Settings, your name, Sign-In & Security, Sign in with Apple. The logs hold audit entries with a hash of the user ID and an outcome, never a code, a token or an ID. If revocation cannot reach Apple, deleting the account stops with an error and can be tried again; nothing is deleted half way.
+
+### Android's browser sign-in: the return URL (once per environment)
+
+Apple sends the person back to the `appleAuthCallback` function, so Apple must be told about it. Apple Developer, Identifiers, Services IDs, `sg.muslimgive.app.staging.signin`, Configure (next to Sign in with Apple):
+
+1. Under **Domains and Subdomains** add `asia-southeast1-muslimgive-staging.cloudfunctions.net` (no `https://`).
+2. Under **Return URLs** add `https://asia-southeast1-muslimgive-staging.cloudfunctions.net/appleAuthCallback`. Keep the existing `https://muslimgive-staging.firebaseapp.com/__/auth/handler` line; the app no longer uses it, and it does no harm.
+3. Next, Done, Continue, Save.
+
+The app's side is `appleWeb` in `ENVIRONMENTS` in `apps/mobile/app.config.ts` (the Services ID and that URL; neither is secret). A build with no `appleWeb` has no Apple button on Android. `expo-web-browser` is a native package, so the Android app must be built again.

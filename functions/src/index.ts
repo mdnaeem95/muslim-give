@@ -14,12 +14,14 @@ import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { exchangeCode, revokeRefreshToken } from './apple-api.js';
+import { handleAppleCallback } from './apple-callback.js';
 import { buildClientSecret, verifyAppleJwt } from './apple-jwt.js';
 import { appleKeyStore } from './apple-keys.js';
 import { handleAppleNotification, type NotificationPorts } from './apple-notifications.js';
 import {
   handleStoreAppleToken,
   revokeStoredAppleToken,
+  type AppleClient,
   type RevokePorts,
   type StoreTokenPorts,
 } from './apple-token.js';
@@ -39,6 +41,9 @@ import {
 import { nowMillis, nowSeconds } from './system-clock.js';
 
 initializeApp();
+
+/** The app's URL scheme (`scheme` in `apps/mobile/app.config.ts`). */
+const APP_SCHEME = 'muslimgive';
 
 /** Spec 12.1: every function runs in Singapore, next to the data. */
 const REGION = 'asia-southeast1';
@@ -100,6 +105,10 @@ function appleSettings(): {
   };
 }
 
+/** iOS codes are issued to the app's bundle ID; Android's browser sign-in uses the Services ID. */
+const appleClientId = (client: AppleClient): string =>
+  client === 'web' ? appleSettings().servicesId : appleSettings().appId;
+
 const appleClientSecret = (clientId: string): string =>
   buildClientSecret(
     { teamId: appleSettings().teamId, keyId: appleSettings().keyId, clientId },
@@ -123,15 +132,15 @@ const storeTokenPorts: StoreTokenPorts = {
     const user = await getAuth().getUser(uid);
     return user.providerData.find((info) => info.providerId === 'apple.com')?.uid ?? null;
   },
-  exchange: (code) => {
-    const { appId } = appleSettings();
-    return exchangeCode(http, { clientId: appId, clientSecret: appleClientSecret(appId), code });
+  exchange: (code, client) => {
+    const clientId = appleClientId(client);
+    return exchangeCode(http, { clientId, clientSecret: appleClientSecret(clientId), code });
   },
-  save: async (uid, refreshToken) => {
+  save: async (uid, refreshToken, client) => {
     const ciphertext = await kms().encrypt(refreshToken, uid);
     await appleTokenDoc(uid).set({
       ciphertext,
-      clientId: appleSettings().appId,
+      clientId: appleClientId(client),
       updatedAt: FieldValue.serverTimestamp(),
     });
   },
@@ -302,6 +311,24 @@ export const appleServerNotifications = onRequest({ region: REGION }, async (req
   }
   const status = await handleAppleNotification(notificationPorts, request.body);
   response.status(status).send();
+});
+
+/**
+ * Spec 9.4: where Apple's browser sign-in (Android) returns to. It is the return URL on the
+ * Services ID. Apple posts here, and the person's browser tab is sent on to the app.
+ */
+export const appleAuthCallback = onRequest({ region: REGION }, (request, response) => {
+  const { APPLE_ANDROID_PACKAGE: androidPackage } = process.env;
+  if (request.method !== 'POST' || androidPackage === undefined) {
+    response.status(405).send();
+    return;
+  }
+  const outcome = handleAppleCallback(request.body, { androidPackage, scheme: APP_SCHEME });
+  if (outcome.status === 400) {
+    response.status(400).send();
+    return;
+  }
+  response.redirect(302, outcome.location);
 });
 
 /** Spec 12.2: every uploaded receipt is checked for size, real file type and the owner's quota. */

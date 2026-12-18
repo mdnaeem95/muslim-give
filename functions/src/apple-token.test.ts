@@ -2,7 +2,7 @@ import type { ExchangeResult, RevokeResult } from './apple-api.js';
 import {
   CODE_MAX,
   handleStoreAppleToken,
-  readCode,
+  readStoreRequest,
   revokeStoredAppleToken,
   type RevokePorts,
   type StoreTokenAudit,
@@ -10,19 +10,23 @@ import {
   type StoredAppleToken,
 } from './apple-token.js';
 
-describe('readCode', () => {
-  it('reads a code string of a sensible size', () => {
-    expect(readCode({ code: 'c1' })).toBe('c1');
-    expect(readCode({ code: 'x'.repeat(CODE_MAX) })).toBe('x'.repeat(CODE_MAX));
+describe('readStoreRequest', () => {
+  it('reads a code string of a sensible size, from the app unless the web client is named', () => {
+    expect(readStoreRequest({ code: 'c1' })).toEqual({ code: 'c1', client: 'app' });
+    expect(readStoreRequest({ code: 'c1', client: 'app' })).toEqual({ code: 'c1', client: 'app' });
+    expect(readStoreRequest({ code: 'c1', client: 'web' })).toEqual({ code: 'c1', client: 'web' });
+    expect(readStoreRequest({ code: 'x'.repeat(CODE_MAX) })?.code).toBe('x'.repeat(CODE_MAX));
   });
 
   it('refuses everything else', () => {
-    expect(readCode(null)).toBeNull();
-    expect(readCode('code')).toBeNull();
-    expect(readCode({})).toBeNull();
-    expect(readCode({ code: 5 })).toBeNull();
-    expect(readCode({ code: '' })).toBeNull();
-    expect(readCode({ code: 'x'.repeat(CODE_MAX + 1) })).toBeNull();
+    expect(readStoreRequest(null)).toBeNull();
+    expect(readStoreRequest('code')).toBeNull();
+    expect(readStoreRequest({})).toBeNull();
+    expect(readStoreRequest({ code: 5 })).toBeNull();
+    expect(readStoreRequest({ code: '' })).toBeNull();
+    expect(readStoreRequest({ code: 'x'.repeat(CODE_MAX + 1) })).toBeNull();
+    expect(readStoreRequest({ code: 'c1', client: 'other' })).toBeNull();
+    expect(readStoreRequest({ code: 'c1', client: 5 })).toBeNull();
   });
 });
 
@@ -46,12 +50,12 @@ function harness(
   const ports: StoreTokenPorts = {
     appleSubject: () =>
       subject instanceof Error ? Promise.reject(subject) : Promise.resolve(subject),
-    exchange: (code) => {
-      calls.push(`exchange ${code}`);
+    exchange: (code, client) => {
+      calls.push(`exchange ${code} ${client}`);
       return exchange instanceof Error ? Promise.reject(exchange) : Promise.resolve(exchange);
     },
-    save: (uid, token) => {
-      calls.push(`save ${uid} ${token}`);
+    save: (uid, token, client) => {
+      calls.push(`save ${uid} ${token} ${client}`);
       return over.save === undefined ? Promise.resolve() : Promise.reject(over.save);
     },
     hash: (uid) => `hash(${uid})`,
@@ -64,10 +68,18 @@ describe('handleStoreAppleToken', () => {
   it('stores the refresh token when the code belongs to the linked Apple ID', async () => {
     const h = harness();
     expect(await handleStoreAppleToken(h.ports, 'uid-1', { code: 'c1' })).toEqual({ ok: true });
-    expect(h.calls).toEqual(['exchange c1', 'save uid-1 r-token']);
+    expect(h.calls).toEqual(['exchange c1 app', 'save uid-1 r-token app']);
     expect(h.audits).toEqual([
       { event: 'storeAppleToken', uidHash: 'hash(uid-1)', outcome: 'stored' },
     ]);
+  });
+
+  it("passes the web client through, so Android's token is issued and stored for it", async () => {
+    const h = harness();
+    expect(await handleStoreAppleToken(h.ports, 'uid-1', { code: 'c1', client: 'web' })).toEqual({
+      ok: true,
+    });
+    expect(h.calls).toEqual(['exchange c1 web', 'save uid-1 r-token web']);
   });
 
   it('refuses a caller who is not signed in, and a call without a code', async () => {
@@ -102,7 +114,7 @@ describe('handleStoreAppleToken', () => {
       ok: false,
       failure: 'permission-denied',
     });
-    expect(h.calls).toEqual(['exchange c1']);
+    expect(h.calls).toEqual(['exchange c1 app']);
   });
 
   it('answers invalid-argument when Apple refuses the code, unavailable when it cannot be asked', async () => {

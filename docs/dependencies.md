@@ -24,6 +24,7 @@ Every dependency needs an entry (spec 18.4): need, maintenance, New Architecture
 | @expo-google-fonts/noto-sans                                              | mobile       | Noto Sans files (400, 500, 600, 700) bundled in the app                    | MIT, OFL   |
 | @expo-google-fonts/fraunces                                               | mobile       | Fraunces SemiBold, the display face for figures and headings (ADR 022)     | MIT, OFL   |
 | expo-crypto                                                               | mobile       | Secure random bytes for record and install IDs (spec 7.2)                  | MIT        |
+| expo-web-browser                                                          | mobile       | Opens Apple's sign-in in a browser tab on Android (spec 9.4)               | MIT        |
 | @react-native-firebase/app, auth, firestore                               | mobile       | Native Firebase SDK, anonymous sign-in and cloud copy (spec 5.2, 8.3, 9.1) | Apache-2.0 |
 | expo-build-properties                                                     | mobile       | Builds iOS Firebase pods as dynamic frameworks (v27 needs it)              | MIT        |
 | expo-network                                                              | mobile       | Tells the sync when the phone is back online (spec 8.5)                    | MIT        |

@@ -21,6 +21,7 @@ const ENVIRONMENTS = {
     name: 'Muslim Give (Dev)',
     googleWebClientId: null,
     appleSignIn: false,
+    appleWeb: null,
   },
   staging: {
     id: 'sg.muslimgive.app.staging',
@@ -29,6 +30,13 @@ const ENVIRONMENTS = {
     googleWebClientId: '913550892079-02m7j7ir8jqmsfnhn8qf6b88l8tdb9j6.apps.googleusercontent.com',
     // Sign in with Apple is on for the App ID and the Firebase project (Services ID, key).
     appleSignIn: true,
+    // Android's Apple sign-in runs in a browser tab: the Services ID and the `appleAuthCallback`
+    // function, which is the return URL set on that Services ID. Not secrets.
+    appleWeb: {
+      servicesId: 'sg.muslimgive.app.staging.signin',
+      callbackUrl:
+        'https://asia-southeast1-muslimgive-staging.cloudfunctions.net/appleAuthCallback',
+    },
   },
   // An environment with no Web client ID yet has no "Continue with Google" button, and one with
   // `appleSignIn: false` has no "Continue with Apple" button and no Sign in with Apple entitlement.
@@ -37,6 +45,7 @@ const ENVIRONMENTS = {
     name: 'Muslim Give',
     googleWebClientId: null,
     appleSignIn: false,
+    appleWeb: null,
   },
 } as const;
 
@@ -49,7 +58,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Typed `unknown`: the environment's own typing is looser than it looks.
   const requested: unknown = process.env.APP_ENV;
   const environment: AppEnvironment = isEnvironment(requested) ? requested : 'development';
-  const { id, name, googleWebClientId, appleSignIn } = ENVIRONMENTS[environment];
+  const { id, name, googleWebClientId, appleSignIn, appleWeb } = ENVIRONMENTS[environment];
   // Source maps are uploaded only where the token exists (the EAS staging and production builds),
   // so local builds and CI never need it and never try to upload.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
@@ -123,6 +132,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       appEnvironment: environment,
       ...(googleWebClientId === null ? {} : { googleWebClientId }),
       ...(appleSignIn ? { appleSignIn } : {}),
+      ...(appleWeb === null ? {} : { appleWeb }),
       ...(appCheckDebugToken === undefined ? {} : { appCheckDebugToken }),
       eas: { projectId: EAS_PROJECT_ID },
     },

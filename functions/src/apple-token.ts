@@ -14,10 +14,10 @@ export interface StoreTokenAudit {
 export interface StoreTokenPorts {
   /** The Apple ID (`sub`) linked to this user in Firebase Auth, or null when there is none. */
   readonly appleSubject: (uid: string) => Promise<string | null>;
-  /** Exchanges the code with Apple. */
-  readonly exchange: (code: string) => Promise<ExchangeResult>;
+  /** Exchanges the code with Apple, as the client it was issued to. */
+  readonly exchange: (code: string, client: AppleClient) => Promise<ExchangeResult>;
   /** Encrypts the refresh token and stores it for this user, replacing an older one. */
-  readonly save: (uid: string, refreshToken: string) => Promise<void>;
+  readonly save: (uid: string, refreshToken: string, client: AppleClient) => Promise<void>;
   readonly hash: (uid: string) => string;
   readonly audit: (entry: StoreTokenAudit) => void;
 }
@@ -34,14 +34,27 @@ export const STORE_TOKEN_FAILURES = [
 export type StoreTokenFailure = (typeof STORE_TOKEN_FAILURES)[number];
 
 export type StoreTokenOutcome =
-  { readonly ok: true } | { readonly ok: false; readonly failure: StoreTokenFailure };
+  | { readonly ok: true }
+  | { readonly ok: false; readonly failure: StoreTokenFailure };
 
-/** The `code` string in the call's data, or null when it is missing or the wrong size. */
-export function readCode(data: unknown): string | null {
+/** Which Apple client the code was issued to: the iOS app itself, or the Services ID (Android's web flow). */
+export type AppleClient = 'app' | 'web';
+
+export interface StoreRequest {
+  readonly code: string;
+  readonly client: AppleClient;
+}
+
+/**
+ * The code and client in the call's data, or null when the code is missing or the wrong size or
+ * the client is not one we know. A call without `client` is from iOS, so it means `app`.
+ */
+export function readStoreRequest(data: unknown): StoreRequest | null {
   if (typeof data !== 'object' || data === null || !('code' in data)) return null;
   const { code } = data as { readonly code: unknown };
   if (typeof code !== 'string' || code.length === 0 || code.length > CODE_MAX) return null;
-  return code;
+  const client = 'client' in data ? (data as { readonly client: unknown }).client : 'app';
+  return client === 'app' || client === 'web' ? { code, client } : null;
 }
 
 /**
@@ -56,8 +69,8 @@ export async function handleStoreAppleToken(
   data: unknown,
 ): Promise<StoreTokenOutcome> {
   if (uid === null) return { ok: false, failure: 'unauthenticated' };
-  const code = readCode(data);
-  if (code === null) return { ok: false, failure: 'invalid-argument' };
+  const request = readStoreRequest(data);
+  if (request === null) return { ok: false, failure: 'invalid-argument' };
   const uidHash = ports.hash(uid);
   const end = (outcome: 'refused' | 'failed', failure: StoreTokenFailure): StoreTokenOutcome => {
     ports.audit({ event: 'storeAppleToken', uidHash, outcome });
@@ -68,7 +81,7 @@ export async function handleStoreAppleToken(
   try {
     subject = await ports.appleSubject(uid);
     if (subject === null) return end('refused', 'permission-denied');
-    exchanged = await ports.exchange(code);
+    exchanged = await ports.exchange(request.code, request.client);
   } catch {
     return end('failed', 'internal');
   }
@@ -79,7 +92,7 @@ export async function handleStoreAppleToken(
   }
   if (exchanged.subject !== subject) return end('refused', 'permission-denied');
   try {
-    await ports.save(uid, exchanged.refreshToken);
+    await ports.save(uid, exchanged.refreshToken, request.client);
   } catch {
     return end('failed', 'internal');
   }
