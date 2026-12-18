@@ -775,3 +775,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; the component against the real `expo-apple-authentication` types
 - Not built, and why: Apple's logo on Android and Google's "G" on both platforms, which need the official artwork files from Apple's and Google's brand resources (not drawn by hand); Apple and Google for dev and production (those environments have no Firebase or Apple setup yet)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## PR #101: Phase 2, production deploy job
+
+- Requirement or rule IDs: spec 12.1 ("deployed from the repository by CI"), 19.2 (production deploys); decision D-30
+- CI run: PR #101 checks. The new job is skipped on pull requests and until the repository variable is set, so these checks are unchanged
+- Tests: none (a workflow file, an environment file and documentation). The workflow was parsed as YAML and checked with Prettier
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: yes, the author creates the identity, the key and encryption setup, the GitHub environment and the variables (`docs/firebase-setup.md` section 16), then approves the first run
+- Not verified, and why: the deploy itself, the exact roles of the narrower identity and the Workload Identity condition for an environment, because none of it can run outside the author's Google project and GitHub; `actionlint` is not installed here
+- Not built, and why: production App Check enforcement (needs the app on Google Play and App Attest); the production Apple and Google identifiers (the next change); `.well-known` files and the privacy policy (need the store accounts)
+- Spec or docs updated: `docs/technical-spec.md` (19.2, D-30), `docs/firebase-setup.md` (sections 12 and 16), `docs/hosting.md`, `docs/evidence/phase-1.md`

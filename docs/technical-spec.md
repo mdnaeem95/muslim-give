@@ -1294,7 +1294,8 @@ The three apps install side by side, each with its own icon badge and name suffi
 | Nightly on `main` | iOS E2E on macOS runners, property tests at 10,000 runs, Reassure benchmarks, staging build |
 | Merge to `main` | Deploy rules, indexes and functions to staging; EAS staging build or OTA update |
 | Tag `v*` on a release branch | Production EAS builds, SBOM, upload source maps to Sentry, EAS Submit to TestFlight and the Play internal track |
-| Manual, two approvers | Deploy backend to production; promote store builds; start or advance roll-outs |
+| Merge to `main`, then an approval | Deploy rules, indexes, functions and hosting to production, after staging was deployed and checked; one approver while there is one maintainer (decision D-30), two when a second joins |
+| Manual, two approvers | Promote store builds; start or advance roll-outs |
 
 ### 19.3 Release cadence
 
@@ -1454,6 +1455,7 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 | D-27 | `deleteAccount` does not enforce App Check, so the web deletion page can call it; a guest's call must still carry a verified token wherever App Check is enforced | 2026-12-17 | Decided by the author. A linked account needs a password sign-in within five minutes; threat T11 stays covered for guests. Staging keeps `ENFORCE_APP_CHECK=false` |
 | D-28 | When Apple reports `consent-revoked` or `account-delete`, the server removes the stored Apple token and logs it, and does nothing else | 2026-12-18 | Decided by the author. The person may have email or Google linked too, so no data is deleted and nobody is signed out; deleting an account stays the person's own action |
 | D-29 | On Android the app runs Apple's browser sign-in itself, through the `appleAuthCallback` function, instead of Firebase's popup flow | 2026-12-18 | Decided by the author. Firebase's Android flow never gives the app the authorisation code Apple needs to revoke a token on deletion; running the flow in the app does, so both platforms revoke. Costs one package (`expo-web-browser`) and a second return URL on the Services ID |
+| D-30 | Production backend deploys run in CI after a merge to `main` and staging's deploy, then wait for one approval in the GitHub `production` environment | 2026-12-18 | Decided by the author. The spec's two approvers is not possible with one maintainer; the gate, the narrower identity and the `main`-only rule remain. Change the environment to two reviewers when a second person joins |
 | D-10 | Yes: one Eid plan per year, with "Copy people from last year" | 2026-11-29 | As written in 10.8; no change needed |
 | D-18 | A minimal approved event list through Firebase Analytics, advertising ID collection off | 2026-11-29 | The list and rules are in 20.1; ADR 021; the privacy policy names Google as the processor; analytics is not built yet |
 

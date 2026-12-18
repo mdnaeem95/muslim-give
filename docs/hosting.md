@@ -19,7 +19,7 @@ It is in the Firebase projects already, free at this size, serves HTTPS, and kee
    Open `https://muslimgive-dev.web.app` and check the four pages: `/`, `/privacy`, `/delete-account` and a wrong address for the 404.
 2. Connect the domain to the **production** project only: Firebase console > `muslimgive-prod` > **Hosting > Add custom domain** > `muslimgive.app`. The console shows DNS records.
 3. In Cloudflare > `muslimgive.app` > **DNS**, add exactly the records the console shows. Set each record to **DNS only** (grey cloud), not proxied, so Firebase can issue the certificate. Wait for the console to show the domain as connected.
-4. Production hosting is deployed by CI only (spec 12.1). A deploy job for hosting is not built yet; until it is, step 2 serves the console's first release, so deploy the placeholder pages once with `--project prod` only if you accept that one manual exception, and tell me so it is recorded.
+4. Production hosting is deployed by CI only (spec 12.1): the `deploy-production` job builds the deletion page's script and publishes these pages after you approve it (`docs/firebase-setup.md` section 16). Step 2 can be done before or after the first deploy.
 
 ## Still to add (needs the store accounts)
 

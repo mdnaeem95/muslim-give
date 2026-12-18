@@ -122,3 +122,46 @@ jobs:
             https://asia-southeast1-muslimgive-staging.cloudfunctions.net/deleteAccount)
           echo "$answer"
           echo "$answer" | grep -q UNAUTHENTICATED
+  deploy-production:
+    # Spec 12.1, 19.2: production is deployed by CI only, after staging was deployed and checked,
+    # and only once a person approves it: the `production` environment (GitHub, Settings,
+    # Environments) holds the required reviewers and limits it to `main`. It signs in with its own
+    # Workload Identity Federation identity, which only a run of that environment can use
+    # (docs/firebase-setup.md section 16). Skipped until the repository variable below is set.
+    needs: [deploy-staging]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROD_DEPLOY_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    # A deploy is never cancelled half way: a newer push waits for the running one.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROD_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_PROD_DEPLOY_SERVICE_ACCOUNT }}
+      # The deletion page's script is built, not committed.
+      - run: pnpm build
+      - run: pnpm prepare:functions
+      - name: Deploy rules, indexes, functions and hosting to production
+        working-directory: firebase
+        run: pnpm exec firebase deploy --only firestore,storage,functions,hosting --project prod --non-interactive
+      - name: Check the deployed function answers
+        # With no sign-in the function must answer `unauthenticated`, not crash.
+        run: |
+          answer=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
+            https://asia-southeast1-muslimgive-prod.cloudfunctions.net/deleteAccount)
+          echo "$answer"
+          echo "$answer" | grep -q UNAUTHENTICATED
