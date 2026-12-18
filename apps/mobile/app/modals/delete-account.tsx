@@ -27,7 +27,7 @@ const ITEMS: readonly CopyKey[] = [
 /**
  * Delete my account & data (spec 9.7): says what goes, offers an export first, asks a linked
  * person for their password, then asks the server. Nothing is removed from the phone until the
- * server confirms.
+ * server confirms. A person who signs in with Google confirms by choosing that account again.
  */
 export default function DeleteAccountModal(): React.JSX.Element {
   const router = useRouter();
@@ -54,7 +54,7 @@ export default function DeleteAccountModal(): React.JSX.Element {
   };
 
   const submit = (): void => {
-    const missing = account.linked && password === '';
+    const missing = account.method === 'password' && password === '';
     setPasswordError(missing ? t('delete.password.empty') : undefined);
     if (missing) return;
     NativeAlert.alert(t('delete.title'), t('delete.warning'), [
@@ -75,7 +75,8 @@ export default function DeleteAccountModal(): React.JSX.Element {
         <Button label={t('delete.export')} tone="secondary" onPress={exportData} />
       </Card>
       <Card>
-        {account.linked ? (
+        {account.method === 'google' ? <AppText muted>{t('delete.google.hint')}</AppText> : null}
+        {account.method === 'password' ? (
           <>
             <AppText muted>{t('delete.password.hint')}</AppText>
             <TextField

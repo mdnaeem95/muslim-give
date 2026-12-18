@@ -248,3 +248,20 @@ Or in GitHub: the repository, Settings, Secrets and variables, Actions, Variable
 **4. First run.** Merge anything to `main` (or re-run the latest `CI` run on `main` from the Actions tab). The `deploy-staging` job appears after `verify`, `rules` and `bundle`. The first Storage-trigger deploy can fail once while Google settles permissions (section 8): re-run the job.
 
 **Turning it off.** Delete the variable `GCP_DEPLOY_SERVICE_ACCOUNT`; the job is skipped again.
+
+## 13. Google sign-in (spec 9.4)
+
+Per Firebase project (staging is done; dev and production follow the same steps):
+
+1. Firebase console, Authentication, Sign-in method, Google: enable it, set the public-facing name and a support email, save, and copy the **Web client ID** (it ends in `.apps.googleusercontent.com`; it is not a secret).
+2. Project settings, the Android app: add the **SHA-1 and SHA-256** of every keystore that signs builds of that app (`npx eas-cli credentials --platform android` shows the EAS one; a local debug keystore has its own).
+3. Download `google-services.json` and `GoogleService-Info.plist` again. Enabling Google adds the iOS reversed client ID to the plist and the OAuth clients to the JSON, so the old files are out of date.
+4. Give EAS the new files: from `apps/mobile`, `npx eas-cli env:update --environment preview` (use `development` or `production` for the others), choose `GOOGLE_SERVICES_JSON`, give the new file's path, then the same for `GOOGLE_SERVICE_INFO_PLIST`. `eas env:list --environment preview` should still list both.
+5. Put the Web client ID in `ENVIRONMENTS` in `apps/mobile/app.config.ts` (`googleWebClientId`). An environment with no ID has no "Continue with Google" button.
+6. Build again: Google sign-in is a native package, so `eas build --profile staging --platform all`.
+
+The app asks Google for an ID token only and never keeps it: Firebase turns it into the sign-in. Closing the Google sheet changes nothing and shows no message. A Google account that already has a Muslim Give account is not linked to a guest; the person chooses "I already have an account" and signs in with it, which brings the merge screen if the phone has records.
+
+**Deleting an account that signs in with Google.** There is no password to confirm with, so the delete screen asks the person to choose their Google account again (Firebase re-authentication), and the server's 5-minute rule (`auth_time`) is met in the same way. Choosing a different Google account is refused ("That isn't the Google account you signed in with").
+
+**Apple.** Apple guideline 4.8 needs Sign in with Apple wherever Google is offered (spec 9.4). Google is offered on staging builds only until Apple sign-in is built; no store build may carry Google without it.

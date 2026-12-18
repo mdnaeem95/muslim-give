@@ -715,3 +715,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the deploy itself, the Google sign-in step and the exact roles, because none of it can run outside the author's Google project and GitHub; `actionlint` is not installed here
 - Not built, and why: production deploys and hosting (production is not set up yet; it will get its own narrower identity and a manual approval); deleting removed functions (needs `--force` by hand on purpose)
 - Spec or docs updated: `docs/firebase-setup.md` (section 8 text and new section 12), `docs/evidence/phase-1.md`
+
+## PR #96: Phase 2, Continue with Google (staging)
+
+- Requirement or rule IDs: spec 9.3, 9.4 (Google), 9.5 (sign in and merge), 9.7 (re-authenticate before deleting), 13 (codes only in logs)
+- CI run: PR #96 checks (`pnpm verify`)
+- Tests: `account.test.ts` (`linkGoogleAccount`, `accountMethod`, new failure codes), `sign-in.test.ts` (`signInWithGoogleAccount`: sign-in order, merge, cancel, other failure), `delete-account.test.ts` (Google cancel, wrong Google account), `google-config.test.ts`
+- What the tests prove: a Google link or sign-in follows the same steps as email (pause sync, sign in, reset, adopt, resume, or hand the choice to the merge screen); closing the sheet is silent and reported nowhere; any other failure is reported by code only; a Google account that already has an account is told to sign in instead; an account with no password is confirmed for deletion by choosing the Google account again, and another account is refused; a build with no Web client ID gets no Google button
+- Mutation checks: not run
+- Manual or device checks: yes (steps in the PR; needs a new staging build)
+- Not verified, and why: ESLint; the Google sheet itself, `GoogleAuthProvider`, `signInWithCredential` and the config plugin against the real packages (they cannot be installed here, so `pnpm-lock.yaml` also needs the author's commit); the exact shape of the package's `signIn()` result
+- Not built, and why: Sign in with Apple (the next change; no store build may ship Google without it, guideline 4.8); Google for dev and production (no Web client ID yet); signing in with Google when the same address already has an email and password account (Firebase's one-account-per-email rule decides; not tried)
+- Spec or docs updated: `docs/technical-spec.md` (9.4), `docs/firebase-setup.md` (section 13), `docs/evidence/phase-1.md`

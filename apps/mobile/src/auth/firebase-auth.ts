@@ -1,17 +1,20 @@
 import {
   EmailAuthProvider,
   getAuth,
+  GoogleAuthProvider,
   linkWithCredential,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInAnonymously,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signOut,
 } from '@react-native-firebase/auth';
-import type { AccountPort } from '../lib/account';
+import { accountMethod, type AccountMethod, type AccountPort } from '../lib/account';
 import type { AuthPort } from '../lib/guest-session';
 import type { SignInPort } from '../lib/sign-in';
+import { readGoogleIdToken } from '../platform/google-sign-in';
 
 /**
  * Firebase Authentication behind the app's own small interface (spec 9.1). The native SDK keeps
@@ -38,6 +41,11 @@ export const firebaseAccountPort: AccountPort = {
     if (user === null) throw new Error('auth.no_user');
     await sendEmailVerification(user);
   },
+  linkGoogle: async () => {
+    const user = getAuth().currentUser;
+    if (user === null) throw new Error('auth.no_user');
+    await linkWithCredential(user, GoogleAuthProvider.credential(await readGoogleIdToken()));
+  },
 };
 
 /** Signing in to an account made on another phone, and the password reset email (spec 9.4, 9.5). */
@@ -48,6 +56,10 @@ export const firebaseSignInPort: SignInPort = {
   },
   signOut: () => signOut(getAuth()),
   sendReset: (email) => sendPasswordResetEmail(getAuth(), email),
+  signInWithGoogle: async () => {
+    const credential = GoogleAuthProvider.credential(await readGoogleIdToken());
+    return (await signInWithCredential(getAuth(), credential)).user.uid;
+  },
 };
 
 /**
@@ -78,11 +90,18 @@ export interface AccountInfo {
   /** A sign-in method has been linked: the user is no longer an anonymous guest. */
   readonly linked: boolean;
   readonly email: string | null;
+  /** How the person signs in, which decides how deleting the account is confirmed. */
+  readonly method: AccountMethod | null;
 }
 
 export function readAccountInfo(): AccountInfo {
   const user = getAuth().currentUser;
-  return { linked: user !== null && !user.isAnonymous, email: user?.email ?? null };
+  return {
+    linked: user !== null && !user.isAnonymous,
+    email: user?.email ?? null,
+    method:
+      user === null ? null : accountMethod(user.providerData.map((entry) => entry.providerId)),
+  };
 }
 
 /** True when a Firebase user exists; a local-only guest has none. */
@@ -94,6 +113,16 @@ export async function reauthenticateWithPassword(password: string): Promise<void
   const email = user?.email ?? null;
   if (user === null || email === null) throw new Error('auth.no_user');
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
+}
+
+/** Proves the signed-in person owns the Google account, by choosing it again (spec 9.7). */
+export async function reauthenticateWithGoogle(): Promise<void> {
+  const user = getAuth().currentUser;
+  if (user === null) throw new Error('auth.no_user');
+  await reauthenticateWithCredential(
+    user,
+    GoogleAuthProvider.credential(await readGoogleIdToken()),
+  );
 }
 
 /** Asks Firebase to refresh the user. Rejects with an `auth/` code when the user was deleted (spec 9.6). */

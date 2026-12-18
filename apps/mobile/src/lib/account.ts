@@ -67,10 +67,30 @@ export function checkPassword(password: string): CopyKey | null {
   return null;
 }
 
+/** Codes the Google sign-in step uses for what Firebase has no code for (`platform/google-sign-in.ts`). */
+export const GOOGLE_CANCELLED = 'auth/google-cancelled';
+export const GOOGLE_UNAVAILABLE = 'auth/google-unavailable';
+
+/** How a person signs in; an account with a password is confirmed by that password (spec 9.7). */
+export type AccountMethod = 'password' | 'google' | 'other';
+
+/**
+ * From the sign-in providers Firebase lists for the user (`password`, `google.com`, ...): the
+ * password wins when there is one, then Google; null for a user with none (a guest).
+ */
+export function accountMethod(providerIds: readonly string[]): AccountMethod | null {
+  if (providerIds.length === 0) return null;
+  if (providerIds.includes('password')) return 'password';
+  return providerIds.includes('google.com') ? 'google' : 'other';
+}
+
 /** Why linking failed, from the table in spec 9.3. */
 export type LinkFailure =
   | 'offline'
   | 'merge'
+  | 'merge_google'
+  | 'cancelled'
+  | 'google_unavailable'
   | 'already_linked'
   | 'too_many'
   | 'weak_password'
@@ -92,6 +112,10 @@ export function linkFailure(code: string): LinkFailure {
       return 'weak_password';
     case 'auth/invalid-email':
       return 'invalid_email';
+    case GOOGLE_CANCELLED:
+      return 'cancelled';
+    case GOOGLE_UNAVAILABLE:
+      return 'google_unavailable';
     default:
       return 'unknown';
   }
@@ -100,6 +124,10 @@ export function linkFailure(code: string): LinkFailure {
 const FAILURE_COPY: Readonly<Record<LinkFailure, CopyKey>> = {
   offline: 'account.fail.offline',
   merge: 'account.fail.merge',
+  merge_google: 'account.fail.merge_google',
+  // Cancelling the Google sheet says nothing (spec 9.3); this is never shown.
+  cancelled: 'account.fail.unknown',
+  google_unavailable: 'account.fail.google_unavailable',
   already_linked: 'account.fail.already_linked',
   too_many: 'account.fail.too_many',
   weak_password: 'account.fail.weak_password',
@@ -114,6 +142,8 @@ export interface AccountPort {
   /** Links the email and password to the current anonymous user; rejects with an `auth/` code. */
   linkEmail(email: string, password: string): Promise<void>;
   sendVerification(): Promise<void>;
+  /** Shows the Google account sheet and links the chosen account; rejects with an `auth/` code. */
+  linkGoogle(): Promise<void>;
 }
 
 export type LinkResult =
@@ -150,6 +180,27 @@ export async function linkEmailAccount(
     await port.sendVerification();
   } catch (error: unknown) {
     report('auth.verification_failed', codeOf(error));
+  }
+  return { status: 'linked' };
+}
+
+/**
+ * "Continue with Google" on a guest (spec 9.3, 9.4): links the Google account to the guest user, so
+ * no record moves. A Google account that already has an account answers `merge_google`: the person
+ * signs in with it instead, which brings the merge screen. Cancelling the sheet is not an error and
+ * is not reported; a Google account has a verified address, so no verification email is sent.
+ */
+export async function linkGoogleAccount(
+  port: AccountPort,
+  report: (event: 'auth.link_failed', code: string) => void,
+): Promise<LinkResult> {
+  try {
+    await port.linkGoogle();
+  } catch (error: unknown) {
+    const code = codeOf(error);
+    if (code !== GOOGLE_CANCELLED) report('auth.link_failed', code);
+    const failure = linkFailure(code);
+    return { status: 'failed', failure: failure === 'merge' ? 'merge_google' : failure };
   }
   return { status: 'linked' };
 }

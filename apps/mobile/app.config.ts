@@ -16,9 +16,19 @@ const SENTRY_PLUGIN: [string, object] = [
  * Final identifiers depend on the domain chosen in spec section 22.
  */
 const ENVIRONMENTS = {
-  development: { id: 'sg.muslimgive.app.dev', name: 'Muslim Give (Dev)' },
-  staging: { id: 'sg.muslimgive.app.staging', name: 'Muslim Give (Staging)' },
-  production: { id: 'sg.muslimgive.app', name: 'Muslim Give' },
+  development: {
+    id: 'sg.muslimgive.app.dev',
+    name: 'Muslim Give (Dev)',
+    googleWebClientId: null,
+  },
+  staging: {
+    id: 'sg.muslimgive.app.staging',
+    name: 'Muslim Give (Staging)',
+    // Firebase console, muslimgive-staging, Authentication, Sign-in method, Google. Not a secret.
+    googleWebClientId: '913550892079-02m7j7ir8jqmsfnhn8qf6b88l8tdb9j6.apps.googleusercontent.com',
+  },
+  // An environment with no Web client ID yet has no "Continue with Google" button.
+  production: { id: 'sg.muslimgive.app', name: 'Muslim Give', googleWebClientId: null },
 } as const;
 
 type AppEnvironment = keyof typeof ENVIRONMENTS;
@@ -30,7 +40,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Typed `unknown`: the environment's own typing is looser than it looks.
   const requested: unknown = process.env.APP_ENV;
   const environment: AppEnvironment = isEnvironment(requested) ? requested : 'development';
-  const { id, name } = ENVIRONMENTS[environment];
+  const { id, name, googleWebClientId } = ENVIRONMENTS[environment];
   // Source maps are uploaded only where the token exists (the EAS staging and production builds),
   // so local builds and CI never need it and never try to upload.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
@@ -92,11 +102,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       'expo-document-picker',
+      // Google sign-in (spec 9.4). With Firebase it needs no options: it reads each platform's
+      // `googleServicesFile` above, which is why those files are given to the build.
+      '@react-native-google-signin/google-signin',
       ...(uploadSourceMaps ? [SENTRY_PLUGIN] : []),
     ],
     owner: EAS_OWNER,
     extra: {
       appEnvironment: environment,
+      ...(googleWebClientId === null ? {} : { googleWebClientId }),
       ...(appCheckDebugToken === undefined ? {} : { appCheckDebugToken }),
       eas: { projectId: EAS_PROJECT_ID },
     },
