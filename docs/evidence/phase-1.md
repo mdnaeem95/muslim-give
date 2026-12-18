@@ -835,3 +835,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; the image import against real Metro and the `.png` type declaration; how the image looks on each screen, which only a device shows
 - Not built, and why: the Apple button on Android (needs Apple's official logo file, not yet supplied); the dev environment
 - Spec or docs updated: `apps/mobile/assets/brand/google/README.md`, `docs/evidence/phase-1.md`
+
+## PR #106: Phase 2, Apple's button on Android
+
+- Requirement or rule IDs: spec 9.4; Apple's Human Interface Guidelines for custom Sign in with Apple buttons (only Apple's downloaded logo artwork; 44-point height for the PNG files; title and colour rules)
+- CI run: PR #106 checks (`pnpm verify`)
+- Tests: none. The change is a screen component and image files (neither is in the coverage set); no logic changed
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: yes (an Android phone or emulator with a staging build; Apple is on in staging)
+- Not verified, and why: ESLint; the image import against real Metro; how the button looks and whether its title fits in one line on narrow screens, which only a device shows
+- Not built, and why: the dev environment; the Android signing fingerprints and the Play signing certificate (section 17)
+- Spec or docs updated: `apps/mobile/assets/brand/apple/README.md`, `docs/evidence/phase-1.md`
+
