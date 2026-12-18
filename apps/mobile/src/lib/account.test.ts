@@ -6,8 +6,10 @@ import {
   linkEmailAccount,
   linkFailure,
   linkFailureKey,
+  linkAppleAccount,
   linkGoogleAccount,
   GOOGLE_CANCELLED,
+  isCancelled,
   type AccountPort,
   type LinkFailure,
 } from './account';
@@ -60,6 +62,8 @@ describe('linkFailure (spec 9.3)', () => {
     ['auth/weak-password', 'weak_password'],
     ['auth/invalid-email', 'invalid_email'],
     ['auth/google-cancelled', 'cancelled'],
+    ['auth/apple-cancelled', 'cancelled'],
+    ['auth/web-context-canceled', 'cancelled'],
     ['auth/google-unavailable', 'google_unavailable'],
     ['auth/something-new', 'unknown'],
     ['auth.unknown', 'unknown'],
@@ -73,6 +77,7 @@ describe('linkFailure (spec 9.3)', () => {
       expect(linkFailureKey(failure).startsWith('account.')).toBe(true);
     }
     expect(linkFailureKey('merge_google')).toBe('account.fail.merge_google');
+    expect(linkFailureKey('merge_apple')).toBe('account.fail.merge_apple');
     expect(linkFailureKey('google_unavailable')).toBe('account.fail.google_unavailable');
   });
 });
@@ -106,6 +111,10 @@ describe('linkEmailAccount', () => {
       },
       linkGoogle: () => {
         calls.push('link google');
+        return Promise.resolve();
+      },
+      linkApple: () => {
+        calls.push('link apple');
         return Promise.resolve();
       },
       ...over,
@@ -160,6 +169,12 @@ describe('linkGoogleAccount', () => {
       },
       linkGoogle: () => {
         calls.push('link google');
+        return code === undefined
+          ? Promise.resolve()
+          : Promise.reject(Object.assign(new Error('a@b.c'), { code }));
+      },
+      linkApple: () => {
+        calls.push('link apple');
         return code === undefined
           ? Promise.resolve()
           : Promise.reject(Object.assign(new Error('a@b.c'), { code }));
@@ -224,7 +239,83 @@ describe('accountMethod', () => {
     expect(accountMethod(['password'])).toBe('password');
     expect(accountMethod(['google.com', 'password'])).toBe('password');
     expect(accountMethod(['google.com'])).toBe('google');
-    expect(accountMethod(['apple.com'])).toBe('other');
+    expect(accountMethod(['apple.com'])).toBe('apple');
     expect(accountMethod(['apple.com', 'google.com'])).toBe('google');
+    expect(accountMethod(['apple.com', 'password'])).toBe('password');
+    expect(accountMethod(['facebook.com'])).toBe('other');
+  });
+});
+
+describe('isCancelled', () => {
+  it('is true for a closed Google sheet, a closed Apple sheet or a closed browser tab', () => {
+    expect(isCancelled('auth/google-cancelled')).toBe(true);
+    expect(isCancelled('auth/apple-cancelled')).toBe(true);
+    expect(isCancelled('auth/web-context-canceled')).toBe(true);
+  });
+
+  it('is false for every real failure', () => {
+    expect(isCancelled('auth/network-request-failed')).toBe(false);
+    expect(isCancelled('auth.unknown')).toBe(false);
+  });
+});
+
+describe('linkAppleAccount', () => {
+  const portOf = (code?: string): AccountPort & { calls: string[] } => {
+    const calls: string[] = [];
+    const fail = (): Promise<void> =>
+      code === undefined
+        ? Promise.resolve()
+        : Promise.reject(Object.assign(new Error('a@b.c'), { code }));
+    return {
+      calls,
+      linkEmail: () => Promise.resolve(),
+      sendVerification: () => Promise.resolve(),
+      linkGoogle: () => Promise.resolve(),
+      linkApple: () => {
+        calls.push('link apple');
+        return fail();
+      },
+    };
+  };
+  const reports: string[] = [];
+  const report = (event: string, code: string): void => {
+    reports.push(`${event} ${code}`);
+  };
+  beforeEach(() => {
+    reports.length = 0;
+  });
+
+  it('links the Apple ID and reports nothing', async () => {
+    const port = portOf();
+    expect(await linkAppleAccount(port, report)).toEqual({ status: 'linked' });
+    expect(port.calls).toEqual(['link apple']);
+    expect(reports).toEqual([]);
+  });
+
+  it('sends an Apple ID that already has an account to sign in instead', async () => {
+    expect(await linkAppleAccount(portOf('auth/credential-already-in-use'), report)).toEqual({
+      status: 'failed',
+      failure: 'merge_apple',
+    });
+    expect(reports).toEqual(['auth.link_failed auth/credential-already-in-use']);
+  });
+
+  it('says nothing and reports nothing when the person closes the Apple sheet or browser tab', async () => {
+    for (const code of ['auth/apple-cancelled', 'auth/web-context-canceled']) {
+      expect(await linkAppleAccount(portOf(code), report)).toEqual({
+        status: 'failed',
+        failure: 'cancelled',
+      });
+    }
+    expect(reports).toEqual([]);
+  });
+
+  it('reports any other failure by code only', async () => {
+    expect(await linkAppleAccount(portOf('auth/network-request-failed'), report)).toEqual({
+      status: 'failed',
+      failure: 'offline',
+    });
+    expect(reports).toEqual(['auth.link_failed auth/network-request-failed']);
+    expect(reports.join(' ')).not.toContain('a@b.c');
   });
 });

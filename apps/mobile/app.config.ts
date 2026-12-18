@@ -20,15 +20,24 @@ const ENVIRONMENTS = {
     id: 'sg.muslimgive.app.dev',
     name: 'Muslim Give (Dev)',
     googleWebClientId: null,
+    appleSignIn: false,
   },
   staging: {
     id: 'sg.muslimgive.app.staging',
     name: 'Muslim Give (Staging)',
     // Firebase console, muslimgive-staging, Authentication, Sign-in method, Google. Not a secret.
     googleWebClientId: '913550892079-02m7j7ir8jqmsfnhn8qf6b88l8tdb9j6.apps.googleusercontent.com',
+    // Sign in with Apple is on for the App ID and the Firebase project (Services ID, key).
+    appleSignIn: true,
   },
-  // An environment with no Web client ID yet has no "Continue with Google" button.
-  production: { id: 'sg.muslimgive.app', name: 'Muslim Give', googleWebClientId: null },
+  // An environment with no Web client ID yet has no "Continue with Google" button, and one with
+  // `appleSignIn: false` has no "Continue with Apple" button and no Sign in with Apple entitlement.
+  production: {
+    id: 'sg.muslimgive.app',
+    name: 'Muslim Give',
+    googleWebClientId: null,
+    appleSignIn: false,
+  },
 } as const;
 
 type AppEnvironment = keyof typeof ENVIRONMENTS;
@@ -40,7 +49,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Typed `unknown`: the environment's own typing is looser than it looks.
   const requested: unknown = process.env.APP_ENV;
   const environment: AppEnvironment = isEnvironment(requested) ? requested : 'development';
-  const { id, name, googleWebClientId } = ENVIRONMENTS[environment];
+  const { id, name, googleWebClientId, appleSignIn } = ENVIRONMENTS[environment];
   // Source maps are uploaded only where the token exists (the EAS staging and production builds),
   // so local builds and CI never need it and never try to upload.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
@@ -68,6 +77,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       bundleIdentifier: id,
       supportsTablet: false,
+      // The Sign in with Apple capability, only where it is set up for the identifier.
+      ...(appleSignIn ? { usesAppleSignIn: true } : {}),
       ...(typeof iosFirebaseFile === 'string' && iosFirebaseFile !== ''
         ? { googleServicesFile: iosFirebaseFile }
         : {}),
@@ -111,6 +122,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     extra: {
       appEnvironment: environment,
       ...(googleWebClientId === null ? {} : { googleWebClientId }),
+      ...(appleSignIn ? { appleSignIn } : {}),
       ...(appCheckDebugToken === undefined ? {} : { appCheckDebugToken }),
       eas: { projectId: EAS_PROJECT_ID },
     },

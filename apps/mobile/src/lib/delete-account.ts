@@ -1,4 +1,4 @@
-import { codeOf, GOOGLE_CANCELLED } from './account';
+import { codeOf, isCancelled } from './account';
 import type { CopyKey } from './log-view';
 import { signInFailure } from './sign-in';
 
@@ -46,7 +46,7 @@ export interface DeleteDeps {
   readonly linked: () => boolean;
   /**
    * Proves the person is the account's owner: with the password, or, for an account that signs in
-   * with Google, by choosing that Google account again (the password is then not used). Rejects
+   * with Google or Apple, by choosing that account again (the password is then not used). Rejects
    * with an `auth/` code.
    */
   readonly reauthenticate: (password: string) => Promise<void>;
@@ -101,10 +101,10 @@ export async function deleteMyAccount(deps: DeleteDeps, password: string): Promi
       await deps.reauthenticate(password);
     } catch (error: unknown) {
       const code = codeOf(error);
-      // Closing the Google sheet is not a failure to report: nothing was deleted, and it says so.
-      if (code === GOOGLE_CANCELLED) return failed('cancelled');
+      // Closing the Google or Apple sheet is not a failure to report: nothing was deleted, and it says so.
+      if (isCancelled(code)) return failed('cancelled');
       deps.report('delete.reauth_failed', code);
-      // Another Google account was chosen than the one the account was made with.
+      // Another Google or Apple account was chosen than the one the account was made with.
       if (code === 'auth/user-mismatch') return failed('wrong_account');
       const reason = signInFailure(code);
       if (reason === 'wrong_credentials') return failed('password_wrong');
