@@ -265,3 +265,16 @@ The app asks Google for an ID token only and never keeps it: Firebase turns it i
 **Deleting an account that signs in with Google.** There is no password to confirm with, so the delete screen asks the person to choose their Google account again (Firebase re-authentication), and the server's 5-minute rule (`auth_time`) is met in the same way. Choosing a different Google account is refused ("That isn't the Google account you signed in with").
 
 **Apple.** Apple guideline 4.8 needs Sign in with Apple wherever Google is offered (spec 9.4). Google is offered on staging builds only until Apple sign-in is built; no store build may carry Google without it.
+
+## 14. Sign in with Apple (spec 9.4)
+
+Per environment (staging is done):
+
+1. Apple Developer, Identifiers: the app's App ID (`sg.muslimgive.app.staging`) has **Sign in with Apple** enabled.
+2. A **Services ID** (`sg.muslimgive.app.staging.signin`) with Sign in with Apple enabled, the App ID as its primary App ID, the domain `<project>.firebaseapp.com` and the return URL `https://<project>.firebaseapp.com/__/auth/handler`.
+3. A **Sign in with Apple key** (Keys): download the `.p8` once; note its Key ID.
+4. Firebase console, Authentication, Sign-in method, Apple: enable it, enter the Services ID, and under "OAuth code flow configuration" the Apple team ID, the Key ID and the private key (the `.p8` text). Save.
+5. Set `appleSignIn: true` for that environment in `ENVIRONMENTS` in `apps/mobile/app.config.ts`. That also adds the Sign in with Apple entitlement to the iOS build (`usesAppleSignIn`), so only an environment whose App ID has the capability should have it.
+6. Build again: `expo-apple-authentication` is a native package.
+
+On iOS the app shows the system sheet, gives Apple the SHA-256 of a random nonce and Firebase the nonce itself, and asks for the email only. On Android, Firebase opens the Apple sign-in in a browser tab. The person may hide their email; Firebase then holds a private relay address, which is fine. Deleting an account that signs in with Apple asks the person to sign in with Apple again. **Revoking Apple's token when an account is deleted is not built yet (the next change): no store build may ship Apple sign-in without it.**

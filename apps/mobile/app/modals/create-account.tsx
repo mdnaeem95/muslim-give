@@ -13,6 +13,7 @@ import {
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
+import { ProviderButtons } from '../../src/ui/ProviderButtons';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
@@ -22,7 +23,7 @@ type Step = 'intro' | 'email';
 /**
  * "Create free account" (spec 9.2, 9.3). Opened by the prompt after the 5th entry (it starts with
  * the explanation and a "Not now") or from Profile and the Dashboard bar (it starts at the form).
- * Google is offered where the build has a Web client ID; Apple joins in the next change.
+ * Google and Apple are offered where the build has them set up.
  */
 export default function CreateAccountModal(): React.JSX.Element {
   const { source } = useLocalSearchParams<{ source?: string }>();
@@ -44,6 +45,22 @@ export default function CreateAccountModal(): React.JSX.Element {
       setWorking(false);
       if (result.status === 'failed') {
         // Closing the Google sheet is not an error: nothing is said (spec 9.3).
+        if (result.failure !== 'cancelled') setFailure(t(linkFailureKey(result.failure)));
+        return;
+      }
+      const count = account.liveCount;
+      toast(count === 1 ? t('account.created.one') : t('account.created.other', { count }));
+      router.back();
+    });
+  };
+
+  const continueWithApple = (): void => {
+    setFailure(undefined);
+    setWorking(true);
+    void account.linkApple().then((result) => {
+      setWorking(false);
+      if (result.status === 'failed') {
+        // Closing the Apple sheet is not an error: nothing is said (spec 9.3).
         if (result.failure !== 'cancelled') setFailure(t(linkFailureKey(result.failure)));
         return;
       }
@@ -100,15 +117,13 @@ export default function CreateAccountModal(): React.JSX.Element {
       <AppText variant="title">{t('account.create.title')}</AppText>
       <AppText muted>{t('account.create.intro')}</AppText>
       <Card>
-        {account.googleAvailable ? (
-          <>
-            <Button
-              label={working ? t('account.google.working') : t('account.google.button')}
-              onPress={working ? () => undefined : continueWithGoogle}
-            />
-            <AppText muted>{t('account.google.or')}</AppText>
-          </>
-        ) : null}
+        <ProviderButtons
+          google={account.googleAvailable}
+          apple={account.appleAvailable}
+          working={working}
+          onGoogle={continueWithGoogle}
+          onApple={continueWithApple}
+        />
         <TextField
           label={t('account.create.email')}
           value={email}

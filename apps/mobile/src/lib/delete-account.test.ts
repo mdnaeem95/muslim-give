@@ -99,11 +99,14 @@ describe('deleteMyAccount (spec 9.7)', () => {
     expect(calls).toEqual(['reauth bad', `report delete.reauth_failed ${code}`]);
   });
 
-  it('closing the Google sheet while confirming deletes nothing and reports nothing', async () => {
-    const { deps, calls } = harness({ linked: true, reauthCode: 'auth/google-cancelled' });
-    expect(await deleteMyAccount(deps, '')).toEqual({ status: 'failed', failure: 'cancelled' });
-    expect(calls).toEqual(['reauth ']);
-  });
+  it.each(['auth/google-cancelled', 'auth/apple-cancelled', 'auth/web-context-canceled'])(
+    'closing the Google or Apple sheet (%s) while confirming deletes nothing and reports nothing',
+    async (code) => {
+      const { deps, calls } = harness({ linked: true, reauthCode: code });
+      expect(await deleteMyAccount(deps, '')).toEqual({ status: 'failed', failure: 'cancelled' });
+      expect(calls).toEqual(['reauth ']);
+    },
+  );
 
   it.each([
     ['functions/network', 'offline'],

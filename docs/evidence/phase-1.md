@@ -727,3 +727,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; the Google sheet itself, `GoogleAuthProvider`, `signInWithCredential` and the config plugin against the real packages (they cannot be installed here, so `pnpm-lock.yaml` also needs the author's commit); the exact shape of the package's `signIn()` result
 - Not built, and why: Sign in with Apple (the next change; no store build may ship Google without it, guideline 4.8); Google for dev and production (no Web client ID yet); signing in with Google when the same address already has an email and password account (Firebase's one-account-per-email rule decides; not tried)
 - Spec or docs updated: `docs/technical-spec.md` (9.4), `docs/firebase-setup.md` (section 13), `docs/evidence/phase-1.md`
+
+## PR #97: Phase 2, Continue with Apple (staging, phone side)
+
+- Requirement or rule IDs: spec 9.3, 9.4 (Apple), 9.5 (sign in and merge), 9.7 (re-authenticate before deleting), 13 (codes only in logs); Apple guideline 4.8
+- CI run: PR #97 checks (`pnpm verify`)
+- Tests: `account.test.ts` (`linkAppleAccount`, `isCancelled`, `accountMethod` with Apple), `sign-in.test.ts` (`signInWithAppleAccount`), `delete-account.test.ts` (closed Google or Apple sheet, closed browser tab), `apple-config.test.ts`
+- What the tests prove: an Apple link or sign-in follows the same steps as Google and email; closing the Apple sheet (iOS) or Firebase's browser tab (Android) is silent and reported nowhere; an Apple ID that already has an account is told to sign in instead; an account that signs in with Apple is recognised as one; a build that does not have Apple set up gets no Apple button
+- Mutation checks: not run
+- Manual or device checks: yes (steps in the PR; needs a new staging build on both platforms)
+- Not verified, and why: ESLint; `expo-apple-authentication`, `OAuthProvider`, `signInWithPopup`, `linkWithPopup` and `reauthenticateWithPopup` against the real packages (they cannot be installed here); that the Android browser flow works with the Services ID and key (only a device shows it); whether passing the provider to the popup calls type-checks (React Native Firebase's own docs cast it)
+- Not built, and why: revoking Apple's token when an account is deleted and Apple's server notifications (the next change; needs a key in Google Cloud); Apple's official button styling (the buttons match the Google one for now); Apple for dev and production
+- Spec or docs updated: `docs/technical-spec.md` (9.4), `docs/firebase-setup.md` (section 14), `docs/evidence/phase-1.md`

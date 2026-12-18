@@ -70,18 +70,26 @@ export function checkPassword(password: string): CopyKey | null {
 /** Codes the Google sign-in step uses for what Firebase has no code for (`platform/google-sign-in.ts`). */
 export const GOOGLE_CANCELLED = 'auth/google-cancelled';
 export const GOOGLE_UNAVAILABLE = 'auth/google-unavailable';
+/** The same for Apple on iOS; on Android Firebase's own browser flow answers `web-context-canceled`. */
+export const APPLE_CANCELLED = 'auth/apple-cancelled';
+const WEB_CANCELLED = 'auth/web-context-canceled';
+
+/** The person closed the Google or Apple sheet: not an error, so nothing is said or reported. */
+export const isCancelled = (code: string): boolean =>
+  code === GOOGLE_CANCELLED || code === APPLE_CANCELLED || code === WEB_CANCELLED;
 
 /** How a person signs in; an account with a password is confirmed by that password (spec 9.7). */
-export type AccountMethod = 'password' | 'google' | 'other';
+export type AccountMethod = 'password' | 'google' | 'apple' | 'other';
 
 /**
  * From the sign-in providers Firebase lists for the user (`password`, `google.com`, ...): the
- * password wins when there is one, then Google; null for a user with none (a guest).
+ * password wins when there is one, then Google, then Apple; null for a user with none (a guest).
  */
 export function accountMethod(providerIds: readonly string[]): AccountMethod | null {
   if (providerIds.length === 0) return null;
   if (providerIds.includes('password')) return 'password';
-  return providerIds.includes('google.com') ? 'google' : 'other';
+  if (providerIds.includes('google.com')) return 'google';
+  return providerIds.includes('apple.com') ? 'apple' : 'other';
 }
 
 /** Why linking failed, from the table in spec 9.3. */
@@ -89,6 +97,7 @@ export type LinkFailure =
   | 'offline'
   | 'merge'
   | 'merge_google'
+  | 'merge_apple'
   | 'cancelled'
   | 'google_unavailable'
   | 'already_linked'
@@ -112,12 +121,10 @@ export function linkFailure(code: string): LinkFailure {
       return 'weak_password';
     case 'auth/invalid-email':
       return 'invalid_email';
-    case GOOGLE_CANCELLED:
-      return 'cancelled';
     case GOOGLE_UNAVAILABLE:
       return 'google_unavailable';
     default:
-      return 'unknown';
+      return isCancelled(code) ? 'cancelled' : 'unknown';
   }
 }
 
@@ -125,6 +132,7 @@ const FAILURE_COPY: Readonly<Record<LinkFailure, CopyKey>> = {
   offline: 'account.fail.offline',
   merge: 'account.fail.merge',
   merge_google: 'account.fail.merge_google',
+  merge_apple: 'account.fail.merge_apple',
   // Cancelling the Google sheet says nothing (spec 9.3); this is never shown.
   cancelled: 'account.fail.unknown',
   google_unavailable: 'account.fail.google_unavailable',
@@ -144,6 +152,8 @@ export interface AccountPort {
   sendVerification(): Promise<void>;
   /** Shows the Google account sheet and links the chosen account; rejects with an `auth/` code. */
   linkGoogle(): Promise<void>;
+  /** Shows the Apple sheet (iOS) or Firebase's Apple browser flow (Android) and links that account. */
+  linkApple(): Promise<void>;
 }
 
 export type LinkResult =
@@ -198,9 +208,28 @@ export async function linkGoogleAccount(
     await port.linkGoogle();
   } catch (error: unknown) {
     const code = codeOf(error);
-    if (code !== GOOGLE_CANCELLED) report('auth.link_failed', code);
+    if (!isCancelled(code)) report('auth.link_failed', code);
     const failure = linkFailure(code);
     return { status: 'failed', failure: failure === 'merge' ? 'merge_google' : failure };
+  }
+  return { status: 'linked' };
+}
+
+/**
+ * "Continue with Apple" on a guest (spec 9.3, 9.4): the same steps as Google. An Apple ID that
+ * already has an account answers `merge_apple`: the person signs in with it instead.
+ */
+export async function linkAppleAccount(
+  port: AccountPort,
+  report: (event: 'auth.link_failed', code: string) => void,
+): Promise<LinkResult> {
+  try {
+    await port.linkApple();
+  } catch (error: unknown) {
+    const code = codeOf(error);
+    if (!isCancelled(code)) report('auth.link_failed', code);
+    const failure = linkFailure(code);
+    return { status: 'failed', failure: failure === 'merge' ? 'merge_apple' : failure };
   }
   return { status: 'linked' };
 }

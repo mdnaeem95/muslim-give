@@ -9,6 +9,7 @@ import { signInFailureKey } from '../../src/lib/sign-in';
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
+import { ProviderButtons } from '../../src/ui/ProviderButtons';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
@@ -65,6 +66,26 @@ export default function SignInModal(): React.JSX.Element {
       setWorking(false);
       if (result.status === 'failed') {
         // Closing the Google sheet is not an error: nothing is said (spec 9.4).
+        if (result.failure !== 'cancelled') setFailure(t(signInFailureKey(result.failure)));
+        return;
+      }
+      if (result.status === 'needs_merge') {
+        void merge.begin(result.uid, result.guestToken);
+        router.replace('/modals/merge');
+        return;
+      }
+      toast(t('signin.welcome'));
+      router.dismissAll();
+    });
+  };
+
+  const continueWithApple = (): void => {
+    setFailure(undefined);
+    setWorking(true);
+    void account.signInWithApple().then((result) => {
+      setWorking(false);
+      if (result.status === 'failed') {
+        // Closing the Apple sheet is not an error: nothing is said (spec 9.4).
         if (result.failure !== 'cancelled') setFailure(t(signInFailureKey(result.failure)));
         return;
       }
@@ -138,15 +159,13 @@ export default function SignInModal(): React.JSX.Element {
       <AppText variant="title">{t('signin.title')}</AppText>
       <AppText muted>{t('signin.intro')}</AppText>
       <Card>
-        {account.googleAvailable ? (
-          <>
-            <Button
-              label={working ? t('account.google.working') : t('account.google.button')}
-              onPress={working ? () => undefined : continueWithGoogle}
-            />
-            <AppText muted>{t('account.google.or')}</AppText>
-          </>
-        ) : null}
+        <ProviderButtons
+          google={account.googleAvailable}
+          apple={account.appleAvailable}
+          working={working}
+          onGoogle={continueWithGoogle}
+          onApple={continueWithApple}
+        />
         {emailField}
         <TextField
           label={t('account.create.password')}

@@ -3,6 +3,7 @@ import {
   signInFailure,
   signInFailureKey,
   signInToAccount,
+  signInWithAppleAccount,
   signInWithGoogleAccount,
   type SignInDeps,
   type SignInFailure,
@@ -19,6 +20,8 @@ describe('signInFailure', () => {
     ['auth/user-disabled', 'disabled'],
     ['auth/invalid-email', 'invalid_email'],
     ['auth/google-cancelled', 'cancelled'],
+    ['auth/apple-cancelled', 'cancelled'],
+    ['auth/web-context-canceled', 'cancelled'],
     ['auth/google-unavailable', 'google_unavailable'],
     ['auth/internal-error', 'unknown'],
   ])('maps %s to %s', (code, expected) => {
@@ -70,6 +73,10 @@ function harness(options: {
     sendReset: () => Promise.resolve(),
     signInWithGoogle: () => {
       calls.push('signInWithGoogle');
+      return (options.signIn ?? (() => Promise.resolve('account-uid')))();
+    },
+    signInWithApple: () => {
+      calls.push('signInWithApple');
       return (options.signIn ?? (() => Promise.resolve('account-uid')))();
     },
   };
@@ -171,6 +178,7 @@ describe('requestReset', () => {
     signOut: () => Promise.resolve(),
     sendReset,
     signInWithGoogle: () => Promise.resolve(''),
+    signInWithApple: () => Promise.resolve(''),
   });
 
   it('sends the email to the trimmed address', async () => {
@@ -238,6 +246,45 @@ describe('signInWithGoogleAccount (spec 9.5)', () => {
     });
     expect(await signInWithGoogleAccount(deps)).toEqual({ status: 'failed', failure: 'offline' });
     expect(calls).toEqual(['pause', 'signInWithGoogle', 'resume']);
+    expect(reports).toEqual(['auth.signin_existing_failed:auth/network-request-failed']);
+    expect(reports.join(' ')).not.toContain('x@y.z');
+  });
+});
+
+describe('signInWithAppleAccount (spec 9.5)', () => {
+  it('shows the Apple sheet, then resets, adopts and resumes like an email sign-in', async () => {
+    const { deps, calls } = harness({});
+    expect(await signInWithAppleAccount(deps)).toEqual({ status: 'signed_in' });
+    expect(calls).toEqual(['pause', 'signInWithApple', 'reset', 'adopt:account-uid', 'resume']);
+  });
+
+  it('on a phone with records, signs in and leaves the choice to the merge screen', async () => {
+    const { deps, calls } = harness({ records: true });
+    expect(await signInWithAppleAccount(deps)).toEqual({
+      status: 'needs_merge',
+      uid: 'account-uid',
+      guestToken: 'guest-token',
+    });
+    expect(calls).toEqual(['token', 'pause', 'signInWithApple']);
+  });
+
+  it('says nothing and reports nothing when the Apple sheet or browser tab is closed', async () => {
+    for (const code of ['auth/apple-cancelled', 'auth/web-context-canceled']) {
+      const { deps, calls, reports } = harness({ signIn: () => Promise.reject(authError(code)) });
+      expect(await signInWithAppleAccount(deps)).toEqual({
+        status: 'failed',
+        failure: 'cancelled',
+      });
+      expect(calls).toEqual(['pause', 'signInWithApple', 'resume']);
+      expect(reports).toEqual([]);
+    }
+  });
+
+  it('reports any other failure by code only and leaves the phone as it was', async () => {
+    const { deps, reports } = harness({
+      signIn: () => Promise.reject(authError('auth/network-request-failed')),
+    });
+    expect(await signInWithAppleAccount(deps)).toEqual({ status: 'failed', failure: 'offline' });
     expect(reports).toEqual(['auth.signin_existing_failed:auth/network-request-failed']);
     expect(reports.join(' ')).not.toContain('x@y.z');
   });

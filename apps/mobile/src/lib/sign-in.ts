@@ -1,4 +1,4 @@
-import { codeOf, GOOGLE_CANCELLED, GOOGLE_UNAVAILABLE } from './account';
+import { codeOf, GOOGLE_UNAVAILABLE, isCancelled } from './account';
 import type { CopyKey } from './log-view';
 
 /** Why signing in to an existing account failed (spec 9.5 and 9.7). */
@@ -31,12 +31,10 @@ export function signInFailure(code: string): SignInFailure {
       return 'disabled';
     case 'auth/invalid-email':
       return 'invalid_email';
-    case GOOGLE_CANCELLED:
-      return 'cancelled';
     case GOOGLE_UNAVAILABLE:
       return 'google_unavailable';
     default:
-      return 'unknown';
+      return isCancelled(code) ? 'cancelled' : 'unknown';
   }
 }
 
@@ -47,7 +45,7 @@ const FAILURE_COPY: Readonly<Record<SignInFailure, CopyKey>> = {
   disabled: 'signin.fail.disabled',
   invalid_email: 'account.email.invalid',
   reset_failed: 'signin.fail.reset_failed',
-  // Cancelling the Google sheet says nothing (spec 9.4); this is never shown.
+  // Closing the Google or Apple sheet says nothing (spec 9.4); this is never shown.
   cancelled: 'account.fail.unknown',
   google_unavailable: 'account.fail.google_unavailable',
   unknown: 'account.fail.unknown',
@@ -64,6 +62,8 @@ export interface SignInPort {
   sendReset(email: string): Promise<void>;
   /** Shows the Google account sheet, signs in to that account and returns its user ID; rejects with an `auth/` code. */
   signInWithGoogle(): Promise<string>;
+  /** The same with Apple: the iOS sheet, or Firebase's Apple browser flow on Android. */
+  signInWithApple(): Promise<string>;
 }
 
 export interface SignInDeps {
@@ -126,7 +126,7 @@ async function signInWith(deps: SignInDeps, attempt: () => Promise<string>): Pro
   } catch (error: unknown) {
     deps.resumeSync();
     const code = codeOf(error);
-    if (code !== GOOGLE_CANCELLED) deps.report('auth.signin_existing_failed', code);
+    if (!isCancelled(code)) deps.report('auth.signin_existing_failed', code);
     return failed(signInFailure(code));
   }
   if (hasRecords) return { status: 'needs_merge', uid, guestToken };
@@ -154,6 +154,10 @@ export const signInToAccount = (
 /** The same with "Continue with Google": the Google account sheet, then the same steps (spec 9.5). */
 export const signInWithGoogleAccount = (deps: SignInDeps): Promise<SignInResult> =>
   signInWith(deps, () => deps.port.signInWithGoogle());
+
+/** The same with "Continue with Apple" (spec 9.5). */
+export const signInWithAppleAccount = (deps: SignInDeps): Promise<SignInResult> =>
+  signInWith(deps, () => deps.port.signInWithApple());
 
 export type ResetResult =
   { readonly status: 'sent' } | { readonly status: 'failed'; readonly failure: SignInFailure };

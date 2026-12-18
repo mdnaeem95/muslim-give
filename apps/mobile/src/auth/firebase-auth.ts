@@ -3,17 +3,22 @@ import {
   getAuth,
   GoogleAuthProvider,
   linkWithCredential,
+  linkWithPopup,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInAnonymously,
   signInWithCredential,
+  signInWithPopup,
   signInWithEmailAndPassword,
   signOut,
 } from '@react-native-firebase/auth';
+import { Platform } from 'react-native';
 import { accountMethod, type AccountMethod, type AccountPort } from '../lib/account';
 import type { AuthPort } from '../lib/guest-session';
 import type { SignInPort } from '../lib/sign-in';
+import { appleBrowserProvider, readAppleCredential } from '../platform/apple-sign-in';
 import { readGoogleIdToken } from '../platform/google-sign-in';
 
 /**
@@ -46,6 +51,13 @@ export const firebaseAccountPort: AccountPort = {
     if (user === null) throw new Error('auth.no_user');
     await linkWithCredential(user, GoogleAuthProvider.credential(await readGoogleIdToken()));
   },
+  // iOS uses the system sheet and a credential; Android lets Firebase run its own Apple flow.
+  linkApple: async () => {
+    const user = getAuth().currentUser;
+    if (user === null) throw new Error('auth.no_user');
+    if (Platform.OS === 'ios') await linkWithCredential(user, await readAppleCredential());
+    else await linkWithPopup(user, appleBrowserProvider());
+  },
 };
 
 /** Signing in to an account made on another phone, and the password reset email (spec 9.4, 9.5). */
@@ -59,6 +71,13 @@ export const firebaseSignInPort: SignInPort = {
   signInWithGoogle: async () => {
     const credential = GoogleAuthProvider.credential(await readGoogleIdToken());
     return (await signInWithCredential(getAuth(), credential)).user.uid;
+  },
+  signInWithApple: async () => {
+    const credential =
+      Platform.OS === 'ios'
+        ? await signInWithCredential(getAuth(), await readAppleCredential())
+        : await signInWithPopup(getAuth(), appleBrowserProvider());
+    return credential.user.uid;
   },
 };
 
@@ -123,6 +142,17 @@ export async function reauthenticateWithGoogle(): Promise<void> {
     user,
     GoogleAuthProvider.credential(await readGoogleIdToken()),
   );
+}
+
+/** Proves the signed-in person owns the Apple ID, by choosing it again (spec 9.7). */
+export async function reauthenticateWithApple(): Promise<void> {
+  const user = getAuth().currentUser;
+  if (user === null) throw new Error('auth.no_user');
+  if (Platform.OS === 'ios') {
+    await reauthenticateWithCredential(user, await readAppleCredential());
+  } else {
+    await reauthenticateWithPopup(user, appleBrowserProvider());
+  }
 }
 
 /** Asks Firebase to refresh the user. Rejects with an `auth/` code when the user was deleted (spec 9.6). */
