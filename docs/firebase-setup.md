@@ -355,10 +355,12 @@ gcloud services enable iamcredentials.googleapis.com sts.googleapis.com cloudres
   serviceusage.googleapis.com compute.googleapis.com cloudfunctions.googleapis.com run.googleapis.com \
   cloudbuild.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com \
   cloudscheduler.googleapis.com firebaserules.googleapis.com firebasehosting.googleapis.com \
-  secretmanager.googleapis.com cloudkms.googleapis.com
+  secretmanager.googleapis.com cloudkms.googleapis.com cloudbilling.googleapis.com
 ```
 
-**2. Create the deploy identity.**
+`cloudbilling.googleapis.com` is easy to miss: the deploy checks that billing is on and the deploy identity is not allowed to switch an API on, so without it the deploy stops with "Permissions denied enabling cloudbilling.googleapis.com".
+
+**2. Create the deploy identity.** The Workload Identity condition must match the exact subject GitHub sends. This repository uses GitHub's immutable subject (it contains the owner's and the repository's numeric IDs), so read the prefix from GitHub instead of writing it by hand. In zsh (the Mac default) write `${REPO}` with braces whenever a colon follows it: `$REPO:environment` is read as a zsh modifier and silently drops letters.
 
 ```sh
 PROJECT_NUMBER=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
@@ -368,11 +370,15 @@ gcloud iam service-accounts create github-deploy --display-name "GitHub Actions 
 
 gcloud iam workload-identity-pools create github --location global --display-name "GitHub Actions"
 
+PREFIX=$(gh api repos/${REPO}/actions/oidc/customization/sub --jq .sub_claim_prefix)
+SUBJECT="${PREFIX}:environment:production"
+echo "$SUBJECT"   # for this repository: repo:mdnaeem95@69131452/muslim-give@1474039507:environment:production
+
 gcloud iam workload-identity-pools providers create-oidc github-production \
   --location global --workload-identity-pool github \
   --issuer-uri https://token.actions.githubusercontent.com \
   --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository' \
-  --attribute-condition "assertion.repository == '$REPO' && assertion.sub == 'repo:$REPO:environment:production'"
+  --attribute-condition "assertion.repository == '${REPO}' && assertion.sub == '${SUBJECT}'"
 
 gcloud iam service-accounts add-iam-policy-binding $SA \
   --role roles/iam.workloadIdentityUser \
@@ -390,12 +396,26 @@ for ROLE in roles/firebaserules.admin roles/datastore.indexAdmin roles/firebaseh
   gcloud projects add-iam-policy-binding $PROJECT --member "serviceAccount:$SA" --role $ROLE --condition=None
 done
 
+# Acting as the two accounts the functions can run as (Compute's default and App Engine's default):
 RUNTIME_SA=${PROJECT_NUMBER}-compute@developer.gserviceaccount.com
-gcloud iam service-accounts add-iam-policy-binding $RUNTIME_SA \
-  --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
+for TARGET in $RUNTIME_SA $PROJECT@appspot.gserviceaccount.com; do
+  gcloud iam service-accounts add-iam-policy-binding $TARGET \
+    --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
+done
+
+# One-time grants to Google's service agents and the runtime account, which a first functions deploy
+# needs and the deploy identity must not be able to make itself (it has no role-granting rights):
+gcloud projects add-iam-policy-binding $PROJECT --condition=None \
+  --member "serviceAccount:service-${PROJECT_NUMBER}@gs-project-accounts.iam.gserviceaccount.com" --role roles/pubsub.publisher
+gcloud projects add-iam-policy-binding $PROJECT --condition=None \
+  --member "serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com" --role roles/iam.serviceAccountTokenCreator
+gcloud projects add-iam-policy-binding $PROJECT --condition=None \
+  --member "serviceAccount:$RUNTIME_SA" --role roles/run.invoker
+gcloud projects add-iam-policy-binding $PROJECT --condition=None \
+  --member "serviceAccount:$RUNTIME_SA" --role roles/eventarc.eventReceiver
 ```
 
-If a deploy fails with a permission error, the log names the permission: send it to me and I will name the one role to add.
+If one of the service agents does not exist yet, wait a minute and run that command again (the first deploy creates them). If a deploy fails with a permission error, the log names the permission: send it to me and I will name the one role to add.
 
 **4. The Apple key and token encryption (section 15, for production).** The functions list `APPLE_SIGN_IN_KEY` as a secret, so it must exist before the first deploy, even though Apple is not offered in a production build yet. The Sign in with Apple key is the team's, so the same `.p8` file serves production; its Key ID and the team ID are already in `functions/.env.prod`. Use the same commands as section 15 with these changes: the project is `muslimgive-prod` (`--project prod` for `firebase`), and the service account to give the key is the one printed for production's functions, which is the `RUNTIME_SA` above:
 
@@ -426,5 +446,16 @@ gh variable set GCP_PROD_DEPLOY_SERVICE_ACCOUNT --repo $REPO --body "$SA"
 **7. First run.** Merge anything to `main`. After `deploy-staging` passes, `deploy-production` appears as **Waiting**; open it, **Review deployments**, choose `production`, **Approve and deploy**. The first Storage-trigger deploy can fail once while Google settles permissions (section 8): re-run the job. Then check `https://asia-southeast1-muslimgive-prod.cloudfunctions.net/deleteAccount` answers (a POST with no sign-in answers `UNAUTHENTICATED`), and in the Firebase console that Hosting shows a release.
 
 **Production differences, on purpose.** There is no `ENFORCE_APP_CHECK=false` for production (`functions/.env.prod` has none), so `deleteGuest` and `storeAppleToken` require an App Check token, which production builds only get once the app is on Google Play and App Attest is set up (section 8, "Production"). Nothing calls them from production yet. The domain is connected by hand in the console (`docs/hosting.md` steps 2 and 3); the deploy then publishes the pages to it.
+
+**What went wrong on the first production deploy, and the fix.** Each of these happened once; the steps above now prevent them. Keep the table: any new project will meet the same errors.
+
+| Error in the job log                                                                                | Cause                                                                                                                                                                                                                                                        | Fix                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in step: `unauthorized_client`, "rejected by the attribute condition"                          | The provider's condition did not match the token. First time: zsh turned `$REPO:environment` into `repo:nvironment` (see step 2). Second time: this repository's subject is GitHub's immutable form with owner and repository IDs, not `repo:owner/name:...` | Read the prefix with `gh api repos/<repo>/actions/oidc/customization/sub`, then `gcloud iam workload-identity-pools providers update-oidc github-production ... --attribute-condition "..."`. Check it with `providers describe ... --format "value(attributeCondition)"` |
+| `iam.serviceAccounts.ActAs` on `muslimgive-prod@appspot.gserviceaccount.com`                        | The functions can run as the App Engine default account too, and `serviceAccountUser` was only on the Compute account                                                                                                                                        | `serviceAccountUser` on both accounts (step 3)                                                                                                                                                                                                                            |
+| "Failed to verify the project has the correct IAM bindings", then "failed to modify the IAM policy" | A first functions deploy needs four roles on Google's service agents and the runtime account; the deploy identity cannot grant roles                                                                                                                         | An owner runs the four grants in step 3, once                                                                                                                                                                                                                             |
+| `Permissions denied enabling cloudbilling.googleapis.com`                                           | The Cloud Billing API was off and the deploy identity cannot enable APIs                                                                                                                                                                                     | Enable it as an owner (step 1)                                                                                                                                                                                                                                            |
+
+Harmless lines in the log: "package.json indicates an outdated version of firebase-functions" and "missing required API firebaseextensions.googleapis.com ... Failed to fetch the list of extensions" (the app uses no extensions).
 
 **Turning it off.** Delete the variable `GCP_PROD_DEPLOY_SERVICE_ACCOUNT`; the job is skipped again.
