@@ -480,7 +480,7 @@
   "account.create.submit": "Create account",
   "account.create.working": "Creating your account…",
   "account.create.close": "Close",
-  "account.google.button": "Continue with Google",
+  "account.google.button": "Sign in with Google",
   "account.google.working": "Opening Google…",
   "account.apple.button": "Continue with Apple",
   "account.apple.working": "Opening Apple…",

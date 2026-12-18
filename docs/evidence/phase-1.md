@@ -823,3 +823,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that Apple accepts the production key and identifiers, and that Google sign-in works for production, because both need a production build; ESLint; the Android signing fingerprints do not exist yet
 - Not built, and why: the Android Apple logo and Google "G" (official artwork files are needed); dev environment sign-in
 - Spec or docs updated: `docs/firebase-setup.md` (sections 13, 14 and new 17), `docs/evidence/phase-1.md`
+
+## PR #105: Phase 2, Google's own sign-in button
+
+- Requirement or rule IDs: spec 9.4; Google's branding guidelines for Sign in with Google (use Google's button as supplied)
+- CI run: PR #105 checks (`pnpm verify`)
+- Tests: none. The change is a screen component and image files (neither is in the coverage set); the i18n key text changed from "Continue with Google" to "Sign in with Google" so the spoken label matches the words in Google's image
+- What the tests prove: not applicable
+- Mutation checks: not run
+- Manual or device checks: yes (an iPhone and an Android phone with a staging build, because the Google button shows only where Google is configured)
+- Not verified, and why: ESLint; the image import against real Metro and the `.png` type declaration; how the image looks on each screen, which only a device shows
+- Not built, and why: the Apple button on Android (needs Apple's official logo file, not yet supplied); the dev environment
+- Spec or docs updated: `apps/mobile/assets/brand/google/README.md`, `docs/evidence/phase-1.md`
