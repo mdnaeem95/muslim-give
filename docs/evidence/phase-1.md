@@ -847,4 +847,3 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; the image import against real Metro; how the button looks and whether its title fits in one line on narrow screens, which only a device shows
 - Not built, and why: the dev environment; the Android signing fingerprints and the Play signing certificate (section 17)
 - Spec or docs updated: `apps/mobile/assets/brand/apple/README.md`, `docs/evidence/phase-1.md`
-
