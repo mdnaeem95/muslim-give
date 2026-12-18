@@ -3,22 +3,18 @@ import {
   getAuth,
   GoogleAuthProvider,
   linkWithCredential,
-  linkWithPopup,
   reauthenticateWithCredential,
-  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInAnonymously,
   signInWithCredential,
-  signInWithPopup,
   signInWithEmailAndPassword,
   signOut,
 } from '@react-native-firebase/auth';
-import { Platform } from 'react-native';
 import { accountMethod, type AccountMethod, type AccountPort } from '../lib/account';
 import type { AuthPort } from '../lib/guest-session';
 import type { SignInPort } from '../lib/sign-in';
-import { appleBrowserProvider, readAppleCredential } from '../platform/apple-sign-in';
+import { readAppleCredential } from '../platform/apple-sign-in';
 import { passAppleCodeToServer } from '../platform/apple-token';
 import { readGoogleIdToken } from '../platform/google-sign-in';
 
@@ -52,17 +48,13 @@ export const firebaseAccountPort: AccountPort = {
     if (user === null) throw new Error('auth.no_user');
     await linkWithCredential(user, GoogleAuthProvider.credential(await readGoogleIdToken()));
   },
-  // iOS uses the system sheet and a credential; Android lets Firebase run its own Apple flow.
+  // iOS shows the system sheet and Android a browser tab; both give a credential and a code.
   linkApple: async () => {
     const user = getAuth().currentUser;
     if (user === null) throw new Error('auth.no_user');
-    if (Platform.OS === 'ios') {
-      const { credential, code } = await readAppleCredential();
-      await linkWithCredential(user, credential);
-      await passAppleCodeToServer(code, false);
-    } else {
-      await linkWithPopup(user, appleBrowserProvider());
-    }
+    const { credential, code, client } = await readAppleCredential();
+    await linkWithCredential(user, credential);
+    await passAppleCodeToServer(code, client, false);
   },
 };
 
@@ -79,12 +71,9 @@ export const firebaseSignInPort: SignInPort = {
     return (await signInWithCredential(getAuth(), credential)).user.uid;
   },
   signInWithApple: async () => {
-    if (Platform.OS !== 'ios') {
-      return (await signInWithPopup(getAuth(), appleBrowserProvider())).user.uid;
-    }
-    const { credential, code } = await readAppleCredential();
+    const { credential, code, client } = await readAppleCredential();
     const signedIn = await signInWithCredential(getAuth(), credential);
-    await passAppleCodeToServer(code, false);
+    await passAppleCodeToServer(code, client, false);
     return signedIn.user.uid;
   },
 };
@@ -156,14 +145,10 @@ export async function reauthenticateWithGoogle(): Promise<void> {
 export async function reauthenticateWithApple(): Promise<void> {
   const user = getAuth().currentUser;
   if (user === null) throw new Error('auth.no_user');
-  if (Platform.OS === 'ios') {
-    const { credential, code } = await readAppleCredential();
-    await reauthenticateWithCredential(user, credential);
-    // The fresh code lets the server revoke Apple's token; no account is deleted without it.
-    await passAppleCodeToServer(code, true);
-  } else {
-    await reauthenticateWithPopup(user, appleBrowserProvider());
-  }
+  const { credential, code, client } = await readAppleCredential();
+  await reauthenticateWithCredential(user, credential);
+  // The fresh code lets the server revoke Apple's token; no account is deleted without it.
+  await passAppleCodeToServer(code, client, true);
 }
 
 /** Asks Firebase to refresh the user. Rejects with an `auth/` code when the user was deleted (spec 9.6). */

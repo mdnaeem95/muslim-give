@@ -751,3 +751,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; `index.ts` (the connection to `firebase-functions`, `firebase-admin`, `fetch` and Secret Manager) against the real packages; the rules case against the emulator; Apple's real answers, KMS and the deploy identity's Secret Manager role, because none of it can run outside the author's accounts
 - Not built, and why: revocation for accounts made with Apple on Android (Firebase's browser flow never gives the app the code; D-29, a later change); Apple's official button styling; production setup (not created yet)
 - Spec or docs updated: `docs/technical-spec.md` (9.4, 12.2 function table, decisions D-28 and D-29), `docs/firebase-setup.md` (sections 14 and 15), `docs/evidence/phase-1.md`
+
+## PR #99: Phase 2, Apple sign-in and revocation on Android
+
+- Requirement or rule IDs: spec 9.4 (Android), 9.7, 12.2; decision D-29; Apple guideline 5.1.1(v)
+- CI run: PR #99 checks (`pnpm verify`)
+- Tests: `apple-callback.test.ts` (what the callback function forwards and refuses, encoding, destination never taken from the request), `apple-web.test.ts` (the authorise link, reading the return link, state, cancel, malformed links, the config), `apple-token.test.ts` (the `client` field and that it reaches the exchange and the stored record), `apple-code.test.ts` and `functions-call.test.ts` (the client is sent)
+- What the tests prove: the callback can only send a person back to this project's own app; a return link counts only with the `state` the app made; closing Apple's page is a silent cancel; the code is exchanged and stored for the client it was issued to, so revoke uses the right one; nothing about a person or a token reaches a log
+- Mutation checks: not run
+- Manual or device checks: yes (steps in the PR; needs a new Android staging build, and the return URL added on the Services ID)
+- Not verified, and why: ESLint; `expo-web-browser`, the router route and `index.ts` against the real packages; above all Apple's real answer and Chrome's handling of the `intent:` redirect, which only an Android phone and Apple can show
+- Not built, and why: Apple's official button styling (next change); dev and production setup
+- Spec or docs updated: `docs/technical-spec.md` (9.4, function table, D-29), `docs/firebase-setup.md` (sections 14 and 15), `docs/dependencies.md`, `docs/evidence/phase-1.md`

@@ -66,9 +66,13 @@ export function callDeleteAccount(deps: FunctionsDeps): Promise<void> {
 
 /**
  * Calls the `storeAppleToken` function (spec 12.2) with the one-time code from the Sign in with
- * Apple sheet, so the server can revoke the person's Apple authorisation when the account is
- * deleted.
+ * Apple sheet or browser page, issued to `client`, so the server can revoke the person's Apple
+ * authorisation when the account is deleted.
  */
-export function callStoreAppleToken(deps: FunctionsDeps, code: string): Promise<void> {
-  return postCallable(deps, 'storeAppleToken', { code });
+export function callStoreAppleToken(
+  deps: FunctionsDeps,
+  code: string,
+  client: 'app' | 'web',
+): Promise<void> {
+  return postCallable(deps, 'storeAppleToken', { code, client });
 }

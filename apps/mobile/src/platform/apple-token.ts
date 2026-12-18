@@ -1,6 +1,6 @@
 import { getApp } from '@react-native-firebase/app';
 import { getAuth } from '@react-native-firebase/auth';
-import { passAppleCode } from '../lib/apple-code';
+import { passAppleCode, type AppleClient } from '../lib/apple-code';
 import { callStoreAppleToken } from '../lib/functions-call';
 import { logger } from '../observability/logger';
 import { readAppCheckToken } from './app-check';
@@ -10,10 +10,14 @@ import { readAppCheckToken } from './app-check';
  * person's Apple authorisation when the account is deleted. `mustSucceed` is true only when the
  * person is deleting the account (see `passAppleCode`).
  */
-export function passAppleCodeToServer(code: string | null, mustSucceed: boolean): Promise<void> {
+export function passAppleCodeToServer(
+  code: string | null,
+  client: AppleClient,
+  mustSucceed: boolean,
+): Promise<void> {
   return passAppleCode(
     {
-      store: (value) =>
+      store: (value, issuedTo) =>
         callStoreAppleToken(
           {
             fetch: (url, init) => fetch(url, init),
@@ -26,12 +30,14 @@ export function passAppleCodeToServer(code: string | null, mustSucceed: boolean)
             appCheckToken: readAppCheckToken,
           },
           value,
+          issuedTo,
         ),
       report: (failure) => {
         logger.failure('apple.token_store_failed', failure);
       },
     },
     code,
+    client,
     mustSucceed,
   );
 }
