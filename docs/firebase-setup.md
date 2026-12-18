@@ -195,7 +195,7 @@ About half a minute after the upload the receipt that went over shows "Not backe
 
 ## 12. The CI deploy job (spec 12.1, 19.2)
 
-After every check passes on `main`, the `deploy-staging` job in `.github/workflows/ci.yml` builds the functions and runs `firebase deploy --only firestore,storage,functions --project staging`: Firestore rules and indexes, Storage rules and the functions. It then calls `deleteAccount` with no sign-in and fails unless the answer is `UNAUTHENTICATED`. It uses Workload Identity Federation, so no key file or secret exists: GitHub proves to Google that the request comes from this repository's `main` branch, and Google lets it act as a deploy service account. Until the two variables in step 3 are set, the job is skipped and `main` stays green. It does not deploy hosting or production; a removed function is never deleted by CI (the deploy stops and asks for `--force` by hand).
+After every check passes on `main`, the `deploy-staging` job in `.github/workflows/ci.yml` builds the functions and runs `firebase deploy --only firestore,storage,functions --project staging`: Firestore rules and indexes, Storage rules and the functions. It then calls `deleteAccount` with no sign-in and fails unless the answer is `UNAUTHENTICATED`. It uses Workload Identity Federation, so no key file or secret exists: GitHub proves to Google that the request comes from this repository's `main` branch, and Google lets it act as a deploy service account. Until the two variables in step 3 are set, the job is skipped and `main` stays green. It does not deploy hosting; production has its own job (section 16). A removed function is never deleted by CI (the deploy stops and asks for `--force` by hand).
 
 **1. Create the identity (once, in a terminal where `gcloud` is signed in as an owner of `muslimgive-staging`).**
 
@@ -228,12 +228,13 @@ The provider's condition means only a run of `main` in this repository can use t
 
 ```sh
 for ROLE in roles/firebase.admin roles/cloudfunctions.admin roles/run.admin roles/iam.serviceAccountUser \
-  roles/cloudbuild.builds.editor roles/artifactregistry.writer roles/serviceusage.serviceUsageConsumer; do
+  roles/cloudbuild.builds.editor roles/artifactregistry.writer roles/serviceusage.serviceUsageConsumer \
+  roles/cloudscheduler.admin; do
   gcloud projects add-iam-policy-binding $PROJECT --member "serviceAccount:$SA" --role $ROLE --condition=None
 done
 ```
 
-These are the roles a Firebase deploy of rules, indexes and functions normally needs, on staging only. If the first deploy fails with a permission error, the log names the missing permission: send it to me and I will name the one role to add. Production will get its own, narrower identity.
+These are the roles a Firebase deploy of rules, indexes and functions normally needs, on staging only (`cloudscheduler.admin` is for `retentionSweep`'s schedule). If the first deploy fails with a permission error, the log names the missing permission: send it to me and I will name the one role to add. Production has its own, narrower identity (section 16).
 
 **3. Tell GitHub (two variables, not secrets; neither is sensitive).**
 
@@ -337,3 +338,93 @@ Apple sends the person back to the `appleAuthCallback` function, so Apple must b
 3. Next, Done, Continue, Save.
 
 The app's side is `appleWeb` in `ENVIRONMENTS` in `apps/mobile/app.config.ts` (the Services ID and that URL; neither is secret). A build with no `appleWeb` has no Apple button on Android. `expo-web-browser` is a native package, so the Android app must be built again.
+
+## 16. Deploying production (spec 12.1, 19.2)
+
+Production is deployed by CI only, by the `deploy-production` job in `.github/workflows/ci.yml`. It runs after `deploy-staging` succeeded on `main`, then **waits for your approval** in GitHub, and deploys Firestore rules and indexes, Storage rules, the functions and hosting to `muslimgive-prod`. It then calls `deleteAccount` with no sign-in and fails unless the answer is `UNAUTHENTICATED`. Until the repository variable in step 6 is set, the job is skipped and `main` stays green.
+
+Its identity is narrower than staging's: only a run of the `production` environment (which needs an approval and only runs from `main`) can use it, and it has no project-wide `firebase.admin` role. Nothing is ever deployed to production by hand, except the secret in step 4.
+
+**1. Prepare the project (once, signed in to `gcloud` as an owner of `muslimgive-prod`).** The Firebase console steps in section 4 (Blaze plan, budget alert, Firestore and Storage in Singapore) are done. Also enable Authentication's **Anonymous** and **Email/Password** sign-in as on staging. Then turn on the Google APIs a deploy uses, which the first deploy on staging switched on by hand:
+
+```sh
+PROJECT=muslimgive-prod
+REPO=mdnaeem95/muslim-give
+gcloud config set project $PROJECT
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com \
+  serviceusage.googleapis.com compute.googleapis.com cloudfunctions.googleapis.com run.googleapis.com \
+  cloudbuild.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com \
+  cloudscheduler.googleapis.com firebaserules.googleapis.com firebasehosting.googleapis.com \
+  secretmanager.googleapis.com cloudkms.googleapis.com
+```
+
+**2. Create the deploy identity.**
+
+```sh
+PROJECT_NUMBER=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
+SA=github-deploy@$PROJECT.iam.gserviceaccount.com
+
+gcloud iam service-accounts create github-deploy --display-name "GitHub Actions deploy (production)"
+
+gcloud iam workload-identity-pools create github --location global --display-name "GitHub Actions"
+
+gcloud iam workload-identity-pools providers create-oidc github-production \
+  --location global --workload-identity-pool github \
+  --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository' \
+  --attribute-condition "assertion.repository == '$REPO' && assertion.sub == 'repo:$REPO:environment:production'"
+
+gcloud iam service-accounts add-iam-policy-binding $SA \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+```
+
+The provider's condition means only a run of the `production` environment in this repository can use the identity: not a pull request, not another branch, not even a run of `main` that has not been approved.
+
+**3. Let it deploy, and nothing wider.** These replace the project-wide `firebase.admin` of staging. Acting as the functions' own service account is allowed for that one account only:
+
+```sh
+for ROLE in roles/firebaserules.admin roles/datastore.indexAdmin roles/firebasehosting.admin roles/firebase.viewer \
+  roles/cloudfunctions.admin roles/run.admin roles/cloudbuild.builds.editor roles/artifactregistry.writer \
+  roles/serviceusage.serviceUsageConsumer roles/cloudscheduler.admin roles/eventarc.admin; do
+  gcloud projects add-iam-policy-binding $PROJECT --member "serviceAccount:$SA" --role $ROLE --condition=None
+done
+
+RUNTIME_SA=${PROJECT_NUMBER}-compute@developer.gserviceaccount.com
+gcloud iam service-accounts add-iam-policy-binding $RUNTIME_SA \
+  --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
+```
+
+If a deploy fails with a permission error, the log names the permission: send it to me and I will name the one role to add.
+
+**4. The Apple key and token encryption (section 15, for production).** The functions list `APPLE_SIGN_IN_KEY` as a secret, so it must exist before the first deploy, even though Apple is not offered in a production build yet. The Sign in with Apple key is the team's, so the same `.p8` file serves production; its Key ID and the team ID are already in `functions/.env.prod`. Use the same commands as section 15 with these changes: the project is `muslimgive-prod` (`--project prod` for `firebase`), and the service account to give the key is the one printed for production's functions, which is the `RUNTIME_SA` above:
+
+```sh
+gcloud kms keyrings create apple-tokens --location asia-southeast1
+gcloud kms keys create refresh-token --keyring apple-tokens --location asia-southeast1 --purpose encryption
+gcloud kms keys add-iam-policy-binding refresh-token --keyring apple-tokens --location asia-southeast1 \
+  --member "serviceAccount:$RUNTIME_SA" --role roles/cloudkms.cryptoKeyEncrypterDecrypter
+
+cd ~/muslim-give/firebase
+npx firebase functions:secrets:set APPLE_SIGN_IN_KEY --project prod --data-file ~/Downloads/AuthKey_5B4WLD498Y.p8
+
+gcloud secrets add-iam-policy-binding APPLE_SIGN_IN_KEY --member "serviceAccount:$SA" --role roles/secretmanager.admin
+```
+
+(Use the real path of your `.p8` file; never paste its text anywhere.) The Apple identifiers for production in `functions/.env.prod` (`sg.muslimgive.app`, `sg.muslimgive.app.signin`) do not exist in Apple's portal yet; they are created when Apple and Google sign-in are switched on for production, and until then no production build offers either.
+
+**5. Make the approval gate (GitHub).** The repository, Settings, Environments, New environment, name **`production`**. Tick **Required reviewers** and add yourself (leave "Prevent self-review" off if you are the only reviewer). Under **Deployment branches and tags** choose **Selected branches and tags** and add `main`. Save. (If Required reviewers is missing, the repository is private on a plan without it: tell me, and production deploys can be started by hand from the Actions tab instead.)
+
+**6. Tell GitHub the identity (two variables, not secrets; neither is sensitive).**
+
+```sh
+PROVIDER=$(gcloud iam workload-identity-pools providers describe github-production --location global --workload-identity-pool github --format 'value(name)')
+gh variable set GCP_PROD_WORKLOAD_IDENTITY_PROVIDER --repo $REPO --body "$PROVIDER"
+gh variable set GCP_PROD_DEPLOY_SERVICE_ACCOUNT --repo $REPO --body "$SA"
+```
+
+**7. First run.** Merge anything to `main`. After `deploy-staging` passes, `deploy-production` appears as **Waiting**; open it, **Review deployments**, choose `production`, **Approve and deploy**. The first Storage-trigger deploy can fail once while Google settles permissions (section 8): re-run the job. Then check `https://asia-southeast1-muslimgive-prod.cloudfunctions.net/deleteAccount` answers (a POST with no sign-in answers `UNAUTHENTICATED`), and in the Firebase console that Hosting shows a release.
+
+**Production differences, on purpose.** There is no `ENFORCE_APP_CHECK=false` for production (`functions/.env.prod` has none), so `deleteGuest` and `storeAppleToken` require an App Check token, which production builds only get once the app is on Google Play and App Attest is set up (section 8, "Production"). Nothing calls them from production yet. The domain is connected by hand in the console (`docs/hosting.md` steps 2 and 3); the deploy then publishes the pages to it.
+
+**Turning it off.** Delete the variable `GCP_PROD_DEPLOY_SERVICE_ACCOUNT`; the job is skipped again.
