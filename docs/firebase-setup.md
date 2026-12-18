@@ -252,7 +252,7 @@ Or in GitHub: the repository, Settings, Secrets and variables, Actions, Variable
 
 ## 13. Google sign-in (spec 9.4)
 
-Per Firebase project (staging is done; dev and production follow the same steps):
+Per Firebase project (staging and production are done; dev follows the same steps):
 
 1. Firebase console, Authentication, Sign-in method, Google: enable it, set the public-facing name and a support email, save, and copy the **Web client ID** (it ends in `.apps.googleusercontent.com`; it is not a secret).
 2. Project settings, the Android app: add the **SHA-1 and SHA-256** of every keystore that signs builds of that app (`npx eas-cli credentials --platform android` shows the EAS one; a local debug keystore has its own).
@@ -269,7 +269,7 @@ The app asks Google for an ID token only and never keeps it: Firebase turns it i
 
 ## 14. Sign in with Apple (spec 9.4)
 
-Per environment (staging is done):
+Per environment (staging and production are done):
 
 1. Apple Developer, Identifiers: the app's App ID (`sg.muslimgive.app.staging`) has **Sign in with Apple** enabled.
 2. A **Services ID** (`sg.muslimgive.app.staging.signin`) with Sign in with Apple enabled, the App ID as its primary App ID, the domain `<project>.firebaseapp.com` and the return URL `https://<project>.firebaseapp.com/__/auth/handler`.
@@ -461,3 +461,28 @@ gh variable set GCP_PROD_DEPLOY_SERVICE_ACCOUNT --repo $REPO --body "$SA"
 Harmless lines in the log: "package.json indicates an outdated version of firebase-functions" and "missing required API firebaseextensions.googleapis.com ... Failed to fetch the list of extensions" (the app uses no extensions).
 
 **Turning it off.** Delete the variable `GCP_PROD_DEPLOY_SERVICE_ACCOUNT`; the job is skipped again.
+
+## 17. Production sign-in (Google and Apple)
+
+Done for `muslimgive-prod`, following sections 13 to 15 with production's own names. What exists, so nothing is guessed later:
+
+| Piece                                        | Value                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apple App ID (primary, Sign in with Apple)   | `sg.muslimgive.app`                                                                                                                                                                                                                                                                                                  |
+| Apple Services ID                            | `sg.muslimgive.app.signin`, primary App ID `sg.muslimgive.app`                                                                                                                                                                                                                                                       |
+| Services ID domains                          | `muslimgive-prod.firebaseapp.com`, `asia-southeast1-muslimgive-prod.cloudfunctions.net`                                                                                                                                                                                                                              |
+| Services ID return URLs                      | `https://muslimgive-prod.firebaseapp.com/__/auth/handler`, `https://asia-southeast1-muslimgive-prod.cloudfunctions.net/appleAuthCallback`                                                                                                                                                                            |
+| Server notification endpoint (on the App ID) | `https://asia-southeast1-muslimgive-prod.cloudfunctions.net/appleServerNotifications`                                                                                                                                                                                                                                |
+| Sign in with Apple key                       | A production key of its own (Key ID `X78658ZY42` in `functions/.env.prod`), with `sg.muslimgive.app` as its primary App ID. Staging's key (`5B4WLD498Y`) is not used by production. Its `.p8` is the Secret Manager secret `APPLE_SIGN_IN_KEY` in `muslimgive-prod` and the private key in Firebase's Apple provider |
+| Google                                       | Enabled in Firebase; the Web client ID is in `ENVIRONMENTS.production` in `apps/mobile/app.config.ts`                                                                                                                                                                                                                |
+
+A key is tied to a primary App ID group, so production has its own key rather than sharing staging's: a shared key could be refused for the production identifiers, and that would only show in a production build.
+
+Changing the secret asks "Do you want to re-deploy the functions and destroy the stale version?" Answer **No**: production is deployed by CI after your approval (section 16), not from a terminal.
+
+**Still to do before a store build:**
+
+- Android has no signing key until EAS makes one (`npx eas-cli credentials --platform android`, profile `production`). Its SHA-1 and SHA-256 go in Firebase, Project settings, the Android app `sg.muslimgive.app`. Download a backup of the keystore and keep it safe.
+- After the first upload to Google Play, add **Play's app signing certificate** SHA-1 and SHA-256 (Play Console, App integrity) to the same Firebase Android app. Without it Google sign-in fails on builds installed from Play.
+- A production build needs the production `google-services.json` and `GoogleService-Info.plist` in EAS's `production` environment (step 4 of section 13).
+- Test on a real production build: Apple and Google sign-in, then delete the account and check that `appleTokens/<uid>` is removed in the production Firestore.
