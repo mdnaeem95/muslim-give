@@ -34,8 +34,7 @@ export const STORE_TOKEN_FAILURES = [
 export type StoreTokenFailure = (typeof STORE_TOKEN_FAILURES)[number];
 
 export type StoreTokenOutcome =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly failure: StoreTokenFailure };
+  { readonly ok: true } | { readonly ok: false; readonly failure: StoreTokenFailure };
 
 /** Which Apple client the code was issued to: the iOS app itself, or the Services ID (Android's web flow). */
 export type AppleClient = 'app' | 'web';

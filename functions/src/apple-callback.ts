@@ -7,8 +7,7 @@ export interface CallbackConfig {
 }
 
 export type CallbackOutcome =
-  | { readonly status: 302; readonly location: string }
-  | { readonly status: 400 };
+  { readonly status: 302; readonly location: string } | { readonly status: 400 };
 
 const STATE_MAX = 256;
 const CODE_MAX = 4096;
