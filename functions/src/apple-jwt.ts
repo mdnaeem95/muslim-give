@@ -1,7 +1,7 @@
-import { createSign, createPublicKey, createVerify, type webcrypto } from 'node:crypto';
+import { createSign, createPublicKey, createVerify } from 'node:crypto';
 
 /** A public key in JSON form, as Apple publishes its keys. */
-export type PublicJwk = webcrypto.JsonWebKey;
+export type PublicJwk = Extract<Parameters<typeof createPublicKey>[0], { format: 'jwk' }>['key'];
 
 /** Apple's issuer name, and the audience of the client secret (Apple's own documentation). */
 export const APPLE_ISSUER = 'https://appleid.apple.com';
