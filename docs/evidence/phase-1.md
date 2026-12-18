@@ -775,4 +775,3 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint; the component against the real `expo-apple-authentication` types
 - Not built, and why: Apple's logo on Android and Google's "G" on both platforms, which need the official artwork files from Apple's and Google's brand resources (not drawn by hand); Apple and Google for dev and production (those environments have no Firebase or Apple setup yet)
 - Spec or docs updated: `docs/evidence/phase-1.md`
-
