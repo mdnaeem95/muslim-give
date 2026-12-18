@@ -65,7 +65,7 @@ describe('readClaims', () => {
 describe('verifyAppleJwt', () => {
   const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
-  const jwk = rsa.publicKey.export({ format: 'jwk' }) as unknown as PublicJwk;
+  const jwk = rsa.publicKey.export({ format: 'jwk' });
   const goodClaims: Claims = { iss: APPLE_ISSUER, aud: 'sg.example.app', exp: NOW + 60 };
 
   function token(
