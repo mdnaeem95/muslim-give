@@ -907,3 +907,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint and the real Jest (a plain Node run of the same checks against the real config and files passed); how the icons and splash look on the real launchers; the native splash plugin, which only runs in a build
 - Not built, and why: iOS dark and tinted icon variants (`assets/icons/README.md`), an in-app animated loading screen, and a web favicon
 - Spec or docs updated: `apps/mobile/assets/icons/README.md` (new), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, App Check on Android: the three Play signing keys (docs)
+
+- Requirement or rule IDs: spec 12.5 (App Check), 12.2 (`storeAppleToken`), 9.7 (deleting an Apple account)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none; documentation only
+- What the tests prove: nothing new; the fix itself was console configuration, so it is proved by the device check below
+- Mutation checks: not applicable
+- Manual or device checks: done by the author on 19 December 2026 on an Android 13 phone with the Play internal-test build: after the previous Play signing key's SHA-256 was added, the function log showed `app=VALID;auth=VALID`, `appleTokens/<uid>` was created, and deleting the Apple account removed all its data
+- Not verified, and why: which of the two console changes (Project settings or App Check list) was needed on its own, because both were changed at once; the Project settings list was not screenshotted after the change; Google sign-in on a phone that uses the post-quantum certificate, because the post-quantum SHA-1 was removed to stay within five fingerprints and no such phone was tested
+- Not built, and why: D-28 (`storeAppleToken` not enforcing App Check), because the cause was found and fixed
+- Spec or docs updated: `docs/firebase-setup.md` (sections 9, 16, 17 and the new section 18), `docs/evidence/phase-1.md`
