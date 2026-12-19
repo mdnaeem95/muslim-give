@@ -23,7 +23,7 @@ npx eas-cli init
 
 ## 3. Sentry account
 
-1. Create an account and an organisation at sentry.io. Choose the region carefully: Sentry has the US and Germany only, and the choice cannot be changed later. Tell Claude which one.
+1. Create an account and an organisation at sentry.io. Choose the region carefully: Sentry has the US and Germany only, and the choice cannot be changed later. Tell Claude which one. **Chosen: United States** (organisation `naeem-th`, confirmed 19 December 2026); the privacy policy says so.
 2. Create one project, platform **React Native**, named `muslim-give`. Copy its DSN (Settings, Client Keys).
 3. Keep the DSN out of the repository. Store it per environment in EAS (flags may differ by version; `eas env:create --help` lists them):
 
