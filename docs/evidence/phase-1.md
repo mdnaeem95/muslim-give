@@ -859,3 +859,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the deletion page signing in and deleting a real production account, which needs a production build; replying from `support@` (not set up)
 - Not built, and why: the `.well-known` files (need the Play signing fingerprint) and the real privacy policy
 - Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
+
+## PR: Phase 2, the app link files
+
+- Requirement or rule IDs: spec 15.2 (deep links: Universal Links and verified App Links, both files on the production domain)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts` gains four tests: the Android package and relation, four distinct well-formed SHA-256 certificates, the iOS app ID and the single claimed path `/app/*`, and that no site page sits under that path
+- What the tests prove: the two files exist, parse and say what the spec needs; they do not prove that Google or Apple accept them
+- Mutation checks: not run
+- Manual or device checks: after the production deploy, `curl` both files (content type `application/json`); Google's Digital Asset Links checker and Apple's validator only mean something once the apps declare the domain, which is not built
+- Not verified, and why: ESLint and the real Jest run (the stand-in run checked the same conditions in plain Node); which of the three Play certificates a given phone sees
+- Not built, and why: Associated Domains and Android intent filters in `app.config.ts`, and the allow-listed link handler they need
+- Spec or docs updated: `docs/hosting.md`, `docs/firebase-setup.md` (section 17: the three Play certificates and Firebase's limit), `docs/evidence/phase-1.md`

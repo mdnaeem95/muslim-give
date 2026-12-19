@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "sg.muslimgive.app",
+      "sha256_cert_fingerprints": [
+        "01:8D:A6:C9:60:C8:F3:C2:24:CA:0C:C7:11:58:A5:96:AC:68:5E:AC:59:6C:47:BC:17:CF:CB:46:90:A7:C9:98",
+        "36:55:DC:D1:D6:0A:B2:CE:6A:3F:E3:F1:33:41:54:3E:88:1C:08:A2:9F:48:FF:A0:35:66:62:4D:76:DA:4A:44",
+        "04:BE:48:EA:B9:A6:2B:27:48:7B:D6:8D:39:17:11:B5:66:9B:41:68:90:89:56:AD:1F:4A:76:E8:85:3E:AC:ED",
+        "E8:BE:42:35:27:A0:CE:BD:42:68:66:E1:4A:12:2C:F3:5D:F2:C6:C8:78:6A:CF:55:43:7D:59:66:C5:68:74:CC"
+      ]
+    }
+  }
+]
