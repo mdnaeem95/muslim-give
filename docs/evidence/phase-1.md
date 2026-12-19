@@ -894,4 +894,4 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Manual or device checks: yes, open `/privacy` on the staging site after deploy and read it on a phone; in the production deploy, check it at `muslimgive.app/privacy`
 - Not verified, and why: ESLint and the real Jest (a stand-in Node check ran the same conditions); a legal review, which the spec requires before launch
 - Not built, and why: the in-app links to the policy (Profile, Welcome flow, spec 14.2), because they are app changes with a new build; analytics, remote push and notifications, which the policy describes as they will be at release
-- Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
+- Spec or docs updated: `docs/hosting.md`, `docs/eas-sentry-setup.md` (records the Sentry region: United States), `docs/evidence/phase-1.md`
