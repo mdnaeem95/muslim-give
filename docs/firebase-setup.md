@@ -148,7 +148,7 @@ The config reads it only for development and staging builds and never for produc
 
 **Development builds** need no token: the first run logs one (search the device log for `Firebase App Check debug token`); add that one in the dev project's console the same way.
 
-**Production (later, before the first store build).** Register the Android app with Play Integrity (needs the app on Google Play and its signing certificate's SHA-256) and the iOS app with App Attest in the production project's console. iOS also needs the App Attest capability on the bundle ID; add `com.apple.developer.devicecheck.appattest-environment: production` to `ios.entitlements` in `app.config.ts` in the PR that prepares the first production build, and check that EAS syncs the capability.
+**Production (later, before the first store build).** Register the Android app with Play Integrity (needs the app on Google Play and the SHA-256 of **all three** of Play's signing certificates; section 18 explains why one missing key gives a 403) and the iOS app with App Attest in the production project's console. iOS also needs the App Attest capability on the bundle ID; add `com.apple.developer.devicecheck.appattest-environment: production` to `ios.entitlements` in `app.config.ts` in the PR that prepares the first production build, and check that EAS syncs the capability.
 
 **Turning enforcement on.** Staging: App Check, Apps, the console's per-service enforcement for Cloud Firestore and Cloud Storage, only after the App Check metrics show the staging app's requests as verified. For the functions, delete `functions/.env.staging` and redeploy. Note for production: the web deletion page (`/delete-account`) cannot send App Check tokens, so `deleteAccount` is the one function that does not enforce it (decision D-27). A linked account still needs a password sign-in within five minutes; a guest's call must carry a verified token wherever the other functions enforce App Check.
 
@@ -445,7 +445,7 @@ gh variable set GCP_PROD_DEPLOY_SERVICE_ACCOUNT --repo $REPO --body "$SA"
 
 **7. First run.** Merge anything to `main`. After `deploy-staging` passes, `deploy-production` appears as **Waiting**; open it, **Review deployments**, choose `production`, **Approve and deploy**. The first Storage-trigger deploy can fail once while Google settles permissions (section 8): re-run the job. Then check `https://asia-southeast1-muslimgive-prod.cloudfunctions.net/deleteAccount` answers (a POST with no sign-in answers `UNAUTHENTICATED`), and in the Firebase console that Hosting shows a release.
 
-**Production differences, on purpose.** There is no `ENFORCE_APP_CHECK=false` for production (`functions/.env.prod` has none), so `deleteGuest` and `storeAppleToken` require an App Check token, which production builds only get once the app is on Google Play and App Attest is set up (section 8, "Production"). Nothing calls them from production yet. The domain is connected by hand in the console (`docs/hosting.md` steps 2 and 3); the deploy then publishes the pages to it.
+**Production differences, on purpose.** There is no `ENFORCE_APP_CHECK=false` for production (`functions/.env.prod` has none), so `deleteGuest` and `storeAppleToken` require an App Check token, which production builds get from Play Integrity on Android (section 18) and, later, App Attest on iOS (section 9, "Production"). On Android, `storeAppleToken` is called after every Apple sign-in. The domain is connected by hand in the console (`docs/hosting.md` steps 2 and 3); the deploy then publishes the pages to it.
 
 **What went wrong on the first production deploy, and the fix.** Each of these happened once; the steps above now prevent them. Keep the table: any new project will meet the same errors.
 
@@ -484,6 +484,38 @@ Changing the secret asks "Do you want to re-deploy the functions and destroy the
 **Still to do before a store build:**
 
 - Android has no signing key until EAS makes one (`npx eas-cli credentials --platform android`, profile `production`). Its SHA-1 and SHA-256 go in Firebase, Project settings, the Android app `sg.muslimgive.app`. Download a backup of the keystore and keep it safe.
-- After the first upload to Google Play, add Play's app signing certificates (Play Console, Protected with Play, App signing) to the same Firebase Android app. Without them Google sign-in fails on builds installed from Play. A new app has **three** Play signing certificates (quantum-ready hybrid signing: one classical key for Android 16 and older, and the classical and post-quantum parts for Android 17 and newer), and a phone may see any of them, so register all three. Firebase takes only a few fingerprints per app (five, as far as we know) and Google sign-in matches on **SHA-1**, so add the three Play SHA-1 values and keep the upload key's two. Their SHA-256 values go in `assetlinks.json` (`docs/hosting.md`), which has no such limit.
+- After the first upload to Google Play, add Play's app signing certificates (Play Console, Protected with Play, App signing) to the same Firebase Android app. A new app has **three** Play signing certificates (quantum-ready hybrid signing), and a phone may see any of them, so register the SHA-256 of **all three** in Firebase's Project settings **and** in App Check, Play Integrity: with one missing, App Check answers 403 and no App Check token reaches the functions (section 18, which also covers the five-fingerprint limit and which SHA-1 values to keep for Google sign-in). The same SHA-256 values go in `assetlinks.json` (`docs/hosting.md`), which has no such limit.
 - A production build needs the production `google-services.json` and `GoogleService-Info.plist` in EAS's `production` environment (step 4 of section 13).
 - Test on a real production build: Apple and Google sign-in, then delete the account and check that `appleTokens/<uid>` is removed in the production Firestore.
+
+## 18. App Check on Android: register all three Play signing keys
+
+**What happened (19 December 2026).** The first production build from Google Play never got an App Check token. The phone obtained a Play Integrity token, then Firebase answered `403 App attestation failed` and the SDK backed off ("Too many attempts"). Every callable function logged `app=MISSING`, so `storeAppleToken` answered 401 and an Apple account on Android could be neither stored nor deleted. Nothing was wrong in the app. The Firebase and Play settings looked right, and still every exchange failed.
+
+**Cause.** App Check matches the SHA-256 of the certificate that signed the APK on the phone. Play signs a new app with three certificates (quantum-ready hybrid signing): a classical one, a post-quantum one, and a separate classical "previous" key. Which one a phone gets depends on the phone (its Android version, as far as we can tell). We had registered the first two SHA-256 values, and only the SHA-1 of the third. This Android 13 phone was verified only after the third key's SHA-256 was added. Play labelled that key "Previous app signing keys" with 0% of installs, which is misleading: register it anyway.
+
+**Fix, and the rule from now on.** Put the SHA-256 of **all three** Play signing certificates (Play Console, Protected with Play, App signing) in both lists below. Keep the two lists identical.
+
+1. Firebase console, Project settings, the Android app `sg.muslimgive.app`, Your apps, fingerprints.
+2. Firebase console, App Check, Apps, the Android app, Play Integrity, SHA-256 certificate fingerprints.
+3. `assetlinks.json` (`docs/hosting.md`) lists the same three, plus the upload key.
+
+Whenever Play shows a new certificate (a key change, "Change key"), add its SHA-256 in all three places **before** the next release reaches people.
+
+| Play signing certificate                             | SHA-256                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Classical                                            | `01:8D:A6:C9:60:C8:F3:C2:24:CA:0C:C7:11:58:A5:96:AC:68:5E:AC:59:6C:47:BC:17:CF:CB:46:90:A7:C9:98` |
+| Post-quantum                                         | `36:55:DC:D1:D6:0A:B2:CE:6A:3F:E3:F1:33:41:54:3E:88:1C:08:A2:9F:48:FF:A0:35:66:62:4D:76:DA:4A:44` |
+| Previous (the Android 13 test phone needed this one) | `04:BE:48:EA:B9:A6:2B:27:48:7B:D6:8D:39:17:11:B5:66:9B:41:68:90:89:56:AD:1F:4A:76:E8:85:3E:AC:ED` |
+
+**The five-fingerprint limit.** Firebase takes five fingerprints per app, in total for SHA-1 and SHA-256. Three SHA-256 values leave room for two SHA-1 values. Google sign-in matches on SHA-1, so we kept the classical (`12:79:53:28:C5:45:1C:AC:4A:00:E2:D1:81:DE:E9:D9:82:8B:8F:1F`) and the previous key's (`F7:F2:44:D5:02:1D:10:7A:E6:D2:E0:A9:DC:6B:3C:51:DA:53:A2:93`). The post-quantum SHA-1 (`EE:7C:13:E6:10:6D:D9:0C:A1:CF:A3:BE:5F:48:3E:89:62:E2:A5:AA`) and the upload key's SHA-1 were removed to make room. Known gap: Google sign-in may fail on a phone that uses the post-quantum certificate (Android 17 and newer), and on an APK installed straight from an EAS build (upload key). App Check is not affected, because it uses the SHA-256 list. If a test phone like that fails Google sign-in, swap one SHA-1 back in.
+
+**Check that it works.** After a change, wait 15 to 30 minutes, close the app completely (the SDK backs off after failures), open it, sign in with Apple, then:
+
+```sh
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="storeappletoken" AND jsonPayload.message="Callable request verification passed"' --project muslimgive-prod --freshness=15m --format='value(timestamp,jsonPayload.verifications)'
+```
+
+`app=VALID;auth=VALID` is a working exchange; `app=MISSING` means the phone sent no App Check token. The Firestore row `appleTokens/<uid>` appears, and deleting the account removes it. On 19 December this was confirmed on a phone from the Play internal test: `app=VALID`, the token stored, and the account deleted with all its data.
+
+**If it fails again, what we ruled out and how we saw it.** These were all correct and were not the cause: `playintegrity.googleapis.com` enabled, the Play Console link to the Firebase project (Play Integrity API settings, project number `653957660262`, responses "Managed by Google"), the Android app registered in App Check with Play Integrity, `PLAY_RECOGNIZED` required, and `google-services.json` for the right project and package. The signs of this failure: `adb logcat` shows `App attestation failed` after `requestIntegrityToken`; Google Cloud, APIs, Play Integrity API metrics show 403 on `DecodeIntegrityToken`; Firebase App Check metrics show requests as "Unverified: invalid". Do not turn App Check enforcement on for Firestore or Storage until the metrics show the app's requests as verified (section 9).
