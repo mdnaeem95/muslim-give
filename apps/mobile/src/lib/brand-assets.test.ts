@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ConfigContext } from 'expo/config';
 import createConfig from '../../app.config';
 
 // The tests run with the app's folder as the working directory (the other tests here do the same).
@@ -28,11 +27,13 @@ function pngInfo(relative: string): PngInfo {
 }
 
 const ENVIRONMENTS = ['development', 'staging', 'production'] as const;
-const SAVED_ENVIRONMENT = process.env.APP_ENV;
+// `process.env` is `any` in this package, so it is read as `unknown` and narrowed (as app.config.ts does).
+const savedValue: unknown = process.env.APP_ENV;
+const SAVED_ENVIRONMENT = typeof savedValue === 'string' ? savedValue : undefined;
 
 function configFor(environment: (typeof ENVIRONMENTS)[number]): ReturnType<typeof createConfig> {
   process.env.APP_ENV = environment;
-  return createConfig({ config: {} } as ConfigContext);
+  return createConfig({ config: {} } as Parameters<typeof createConfig>[0]);
 }
 
 afterEach(() => {
