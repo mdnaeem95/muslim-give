@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import type { ConfigContext } from 'expo/config';
 import createConfig from '../../app.config';
 
-const root = new URL('../../', import.meta.url);
-const readBytes = (relative: string): Buffer =>
-  readFileSync(fileURLToPath(new URL(relative, root)));
+// The tests run with the app's folder as the working directory (the other tests here do the same).
+// Not `new URL(..., import.meta.url)`: in this package `URL` is React Native's type, not Node's.
+const readBytes = (relative: string): Buffer => readFileSync(join(process.cwd(), relative));
 
 const PNG_RGB = 2;
 const PNG_RGBA = 6;
