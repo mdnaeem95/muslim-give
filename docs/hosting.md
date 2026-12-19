@@ -34,10 +34,19 @@ Check it again with `curl -I https://muslimgive.app` (no `server: cloudflare` or
 
 Email Routing, in the Cloudflare screens of December 2026: **Email > Email Routing > Destination addresses** takes an inbox you can already open (not the `support@` address itself) and sends it a verification link; **Routing rules > Create routing rule** makes the `support` address. This only receives mail; sending replies as `support@` is not set up.
 
+## The app link files
+
+Both files are in `firebase/hosting/public/.well-known/` and are served as JSON (`firebase.json`, checked by `firebase/test/hosting.test.ts`).
+
+- `assetlinks.json` names the Android package `sg.muslimgive.app` and four SHA-256 certificates: the three that Google Play can sign the app with (Play App Signing, "quantum-ready" hybrid signing gives three keys, so a phone on Android 16 or older and one on Android 17 or newer can see different certificates; Play Console > Protected with Play > App signing), and the upload key from EAS (so a copy installed straight from an EAS build also verifies). If Play ever shows a new certificate (a key change), add its SHA-256 here.
+- `apple-app-site-association` (no file extension) names the app `RF3P52KUZA.sg.muslimgive.app` (Team ID, then bundle ID) and claims only `/app/*`. The site's own pages (`/`, `/privacy`, `/delete-account`) are outside it on purpose: they must always open in the browser, because Google Play needs the deletion page to be reachable.
+
+**The files only declare what the site allows.** The apps claim links through their own config, and that is not turned on yet: the app has no link handling beyond its `muslimgive://` scheme, and the spec's security table asks for links to be checked against an allow-list of routes first. When that is built, add Associated Domains (`applinks:muslimgive.app`) and verified Android intent filters for `/app/` to the production entry in `app.config.ts`; that needs a new production build.
+
+Check a deployed file with `curl -s https://muslimgive.app/.well-known/assetlinks.json` and `curl -sI https://muslimgive.app/.well-known/apple-app-site-association` (the `content-type` must be `application/json`).
+
 ## Still to add (needs the store accounts)
 
-- `.well-known/apple-app-site-association`: needs the Apple Team ID (Apple Developer account > Membership) and the bundle ID `sg.muslimgive.app`.
-- `.well-known/assetlinks.json`: needs the SHA-256 fingerprint of the Play app signing key (Play Console > App integrity) and the package `sg.muslimgive.app`.
 - Real privacy policy (reviewed by a data-protection professional, spec 14).
 
 The header rules for both link files are already in `firebase.json` and tested.

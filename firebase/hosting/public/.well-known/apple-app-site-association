@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["RF3P52KUZA.sg.muslimgive.app"],
+        "components": [
+          {
+            "/": "/app/*",
+            "comment": "Only /app/ may open the app; the site's own pages stay in the browser"
+          }
+        ]
+      }
+    ]
+  }
+}

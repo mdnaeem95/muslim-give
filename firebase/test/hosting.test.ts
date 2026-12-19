@@ -108,3 +108,60 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     }
   });
 });
+
+interface AssetLinksStatement {
+  readonly relation: readonly string[];
+  readonly target: {
+    readonly namespace: string;
+    readonly package_name: string;
+    readonly sha256_cert_fingerprints: readonly string[];
+  };
+}
+interface AppSiteAssociation {
+  readonly applinks: {
+    readonly details: readonly {
+      readonly appIDs: readonly string[];
+      readonly components: readonly { readonly '/': string }[];
+    }[];
+  };
+}
+
+describe('App link files (spec 15.2)', () => {
+  const links = JSON.parse(
+    read(`${config.public}/.well-known/assetlinks.json`),
+  ) as AssetLinksStatement[];
+  const apple = JSON.parse(
+    read(`${config.public}/.well-known/apple-app-site-association`),
+  ) as AppSiteAssociation;
+
+  it('lets the production Android app handle links on the site, by its package', () => {
+    expect(links).toHaveLength(1);
+    expect(links[0]?.relation).toEqual(['delegate_permission/common.handle_all_urls']);
+    expect(links[0]?.target.namespace).toBe('android_app');
+    expect(links[0]?.target.package_name).toBe('sg.muslimgive.app');
+  });
+
+  it('lists four distinct SHA-256 certificates: three of Google Play, then the upload key', () => {
+    const fingerprints = links[0]?.target.sha256_cert_fingerprints ?? [];
+    expect(fingerprints).toHaveLength(4);
+    expect(new Set(fingerprints).size).toBe(4);
+    for (const fingerprint of fingerprints) {
+      expect(fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
+  });
+
+  it('lets the production iOS app (team and bundle ID) open only links under /app/', () => {
+    expect(apple.applinks.details).toHaveLength(1);
+    expect(apple.applinks.details[0]?.appIDs).toEqual(['RF3P52KUZA.sg.muslimgive.app']);
+    expect(apple.applinks.details[0]?.components.map((component) => component['/'])).toEqual([
+      '/app/*',
+    ]);
+  });
+
+  it('keeps the site pages out of the claimed path, so they open in the browser', () => {
+    expect(existsSync(fileURLToPath(new URL(`${config.public}/app`, root)))).toBe(false);
+    for (const page of PAGES) {
+      expect(page.startsWith('app/')).toBe(false);
+    }
+  });
+});
