@@ -7,6 +7,7 @@ import { welcomeToast } from '../../src/lib/profile-view';
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
 import { ChipGroup } from '../../src/ui/Chip';
+import { PrivacyLink } from '../../src/ui/PrivacyLink';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
@@ -61,6 +62,10 @@ export default function WelcomeModal(): React.JSX.Element {
         ]}
         onChange={setMarital}
       />
+      <AppText variant="caption" muted>
+        {t('welcome.privacy')}
+      </AppText>
+      <PrivacyLink />
       <Button
         label={t('welcome.continue')}
         onPress={() => {

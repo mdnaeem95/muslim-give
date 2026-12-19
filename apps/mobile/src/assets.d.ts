@@ -5,3 +5,9 @@ declare module '*.png' {
   const source: ImageSourcePropType;
   export default source;
 }
+
+/** Fonts are registered with `useFonts`, which takes the number Metro gives the bundled file. */
+declare module '*.ttf' {
+  const source: number;
+  export default source;
+}
