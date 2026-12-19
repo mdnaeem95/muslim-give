@@ -47,7 +47,19 @@ Check a deployed file with `curl -s https://muslimgive.app/.well-known/assetlink
 
 ## Still to add (needs the store accounts)
 
-- Review of the privacy policy by a data-protection professional (spec 14), and the release checks listed in the PR that added it (Sentry region, backups, notifications and analytics wording).
+- Review of the privacy policy by a data-protection professional (spec 14).
+
+### Privacy policy: lines to add back when a feature ships
+
+The policy describes the app as it is today and a test fails if it mentions features that are not built. When one of these ships, add its wording to `firebase/hosting/public/privacy/index.html`, update the test, and tell users in the app (the policy promises this for changes that matter):
+
+| When this ships                       | Add to the policy                                                                                                                                                                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase Analytics (D-18)             | In "What we collect": a bullet on a small number of usage counts with no amount, recipient or text, and advertising IDs switched off. In "Where it is kept": Google counts these. In "How long": usage counts, 14 months at most |
+| Reminders and notifications (Phase 3) | A "Notifications" section: reminders are scheduled on the phone, amounts never appear in them, names only with "Show names in notifications", and the silent message that refreshes official dates carries no personal data      |
+| Daily Firestore exports (spec 12.4)   | In "How long": backups made for disaster recovery expire after 35 days                                                                                                                                                           |
+
+Two settings the policy relies on, to be checked in the consoles: Sentry, Settings, Security and Privacy, **Prevent Storing of IP Addresses** is on; and the production Storage bucket's soft delete is 7 days (`gcloud storage buckets describe gs://muslimgive-prod.firebasestorage.app --format="value(soft_delete_policy)"`).
 
 The header rules for both link files are already in `firebase.json` and tested.
 
