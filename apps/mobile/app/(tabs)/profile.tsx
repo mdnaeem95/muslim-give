@@ -19,6 +19,7 @@ import { Card } from '../../src/ui/Card';
 import { ChipGroup } from '../../src/ui/Chip';
 import { CountryPicker } from '../../src/ui/CountryPicker';
 import { CurrencyPicker } from '../../src/ui/CurrencyPicker';
+import { PrivacyLink } from '../../src/ui/PrivacyLink';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
@@ -179,6 +180,13 @@ export default function ProfileScreen(): React.JSX.Element {
                 router.push('/modals/delete-account');
               }}
             />
+          </Card>
+          <Card>
+            <AppText variant="heading">{t('privacy.title')}</AppText>
+            <AppText variant="caption" muted>
+              {t('privacy.hint')}
+            </AppText>
+            <PrivacyLink />
           </Card>
         </>
       )}

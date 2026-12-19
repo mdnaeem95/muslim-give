@@ -919,3 +919,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: which of the two console changes (Project settings or App Check list) was needed on its own, because both were changed at once; the Project settings list was not screenshotted after the change; Google sign-in on a phone that uses the post-quantum certificate, because the post-quantum SHA-1 was removed to stay within five fingerprints and no such phone was tested
 - Not built, and why: D-28 (`storeAppleToken` not enforcing App Check), because the cause was found and fixed
 - Spec or docs updated: `docs/firebase-setup.md` (sections 9, 16, 17 and the new section 18), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, full-width Google button and the in-app privacy-policy links
+
+- Requirement or rule IDs: spec 9.4 (Google and Apple sign-in), 14.2 (privacy notice in the Welcome flow and in Profile), 6.5 (bundled fonts)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/google-button.test.ts` (new): for Android and iOS the G sits where Google's padding says (12 and 16 before it) and the text starts after it; the image is the G plus its inset; Google's padding values; the button's wording is one of the three Google permits; the six G images are Google's sizes at 1x, 2x and 3x; the neutral fill; the bundled font is a small static TrueType file (not the 5 MB variable font) with its licence beside it. `apps/mobile/src/lib/legal.test.ts` (new): the policy link is on the app's own domain over https, the page it names exists on the website, the five new copy lines exist, and the Welcome line says what the policy says (no selling, no advertising)
+- What the tests prove: the numbers and files the button is built from match Google's rules, and the policy link and wording are consistent with the website; they do not prove how the button looks, that the font loads on a phone, or that the policy opens
+- Mutation checks: not run
+- Manual or device checks: yes, a phone with a new EAS build (steps in the PR): the Google button is as wide and as tall as the Apple button on both platforms, the text is in Google Sans (not the system font), the G is crisp, and the Welcome and Profile privacy links open the policy
+- Not verified, and why: ESLint, the real Jest and Metro (a plain Node run of the same conditions against the real files passed); that Metro bundles the `.ttf` and the `@2x`/`@3x` images; how the button looks on the phone. Whether Google accepts a full-width custom button is not stated on its guidelines page, which says nothing about width; the button follows every rule it does state
+- Not built, and why: Google Sans for scripts other than Latin (the app has English only); a dark theme for the button (the app has no dark mode yet)
+- Spec or docs updated: `apps/mobile/assets/brand/google/README.md`, `apps/mobile/assets/fonts/google-sans/README.md` (new, with the commands that made the font), `docs/evidence/phase-1.md`

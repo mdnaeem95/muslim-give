@@ -1,9 +1,20 @@
-# Google sign-in button images
+# Google's G for the "Sign in with Google" button
 
-Google's own "Sign in with Google" button, from Google's branding guidelines pack: theme
-Neutral, with text, pill shape. `sign-in-android*.png` is the "Android + Web" variant (180 x 40
-points) and `sign-in-ios*.png` the iOS variant (188 x 44 points), each at 1x, 2x and 3x.
+`g-android*.png` (40 x 40 points) and `g-ios*.png` (44 x 44 points), each at 1x, 2x and 3x, are
+Google's own files from its branding pack (`signin-assets`): theme **Neutral**, **Show text = No**,
+**Shape = Square**, for "Android + Web" and "iOS". They are copied byte for byte. The G is 20
+points square with the same empty space on all four sides (10 on Android, 12 on iOS), on the
+neutral fill `#F2F2F2`.
 
-Use them as they are. Google's guidelines do not allow redrawing, recolouring, stretching or
-changing the text of the button, so the app draws the image at its own size and puts nothing on top
-of it. To change the look (theme, shape), take the other files from Google's pack; do not edit these.
+The app draws the button itself, at the width of its column, which Google allows for a custom
+button (`src/ui/GoogleButton.tsx`, `src/lib/google-button.ts`):
+
+- the G image is used as it is: never scaled, recoloured or redrawn, and not stretched
+- the fill is `#F2F2F2` with no stroke, so it meets the image background without a seam
+- the wording is "Sign in with Google" (Google also permits "Sign up with Google" and "Continue with
+  Google"); nothing else
+- the text is Google Sans Medium 14/20 in `#1F1F1F` (`assets/fonts/google-sans`)
+- the padding is Google's: Android and Web 12 before the G, 10 after it, 12 after the text; iOS 16, 12, 16
+
+Do not edit these images. To change the look (theme, shape), take other files from Google's pack
+and update the layout numbers in `src/lib/google-button.ts`; its tests check the sizes.
