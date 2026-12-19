@@ -8,6 +8,7 @@ android/
 .env.*
 !.env.example
 !functions/.env.staging
+!functions/.env.prod
 functions/lib/
 firebase/functions-deploy/
 firebase/hosting/public/delete-account/*.js

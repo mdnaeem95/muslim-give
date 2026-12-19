@@ -871,3 +871,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint and the real Jest run (the stand-in run checked the same conditions in plain Node); which of the three Play certificates a given phone sees
 - Not built, and why: Associated Domains and Android intent filters in `app.config.ts`, and the allow-listed link handler they need
 - Spec or docs updated: `docs/hosting.md`, `docs/firebase-setup.md` (section 17: the three Play certificates and Firebase's limit), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, commit the production functions env file
+
+- Requirement or rule IDs: spec 9.4, 12.1
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `functions/src/env-files.test.ts` (new, five tests): neither env file is ignored by Git, each has exactly the five Apple settings, the staging and production values are the right project's, production has its own key and does not turn App Check off
+- What the tests prove: the file is part of the repository and complete; they do not prove the deployed functions have the values (the production deploy after this PR does)
+- Mutation checks: not run
+- Manual or device checks: yes, on an Android phone with the Play build after the production deploy: "Continue with Apple" returns to the app signed in, the Apple token appears in `appleTokens/<uid>` and disappears on deleting the account
+- Not verified, and why: ESLint and the real Jest (a stand-in Node check ran the same conditions); the deploy itself
+- Not built, and why: nothing
+- Spec or docs updated: `docs/firebase-setup.md` (section 16 table), `docs/evidence/phase-1.md`. The mistake: PRs #101 and #104 said the file was in the PR, but `.gitignore` had skipped it, and the Android Apple sign-in 405 on production found it
