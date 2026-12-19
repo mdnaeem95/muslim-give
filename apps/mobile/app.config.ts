@@ -19,6 +19,7 @@ const ENVIRONMENTS = {
   development: {
     id: 'sg.muslimgive.app.dev',
     name: 'Muslim Give (Dev)',
+    iconBackground: '#243B66',
     googleWebClientId: null,
     appleSignIn: false,
     appleWeb: null,
@@ -26,6 +27,7 @@ const ENVIRONMENTS = {
   staging: {
     id: 'sg.muslimgive.app.staging',
     name: 'Muslim Give (Staging)',
+    iconBackground: '#7A4A00',
     // Firebase console, muslimgive-staging, Authentication, Sign-in method, Google. Not a secret.
     googleWebClientId: '913550892079-02m7j7ir8jqmsfnhn8qf6b88l8tdb9j6.apps.googleusercontent.com',
     // Sign in with Apple is on for the App ID and the Firebase project (Services ID, key).
@@ -43,6 +45,7 @@ const ENVIRONMENTS = {
   production: {
     id: 'sg.muslimgive.app',
     name: 'Muslim Give',
+    iconBackground: '#0A4F35',
     // Firebase console, muslimgive-prod, Authentication, Sign-in method, Google. Not a secret.
     googleWebClientId: '653957660262-albhc9sq6n45i2etgdgmn4774eaq8c3i.apps.googleusercontent.com',
     // The production App ID `sg.muslimgive.app` has Sign in with Apple, with its own Services ID
@@ -57,6 +60,22 @@ const ENVIRONMENTS = {
 
 type AppEnvironment = keyof typeof ENVIRONMENTS;
 
+/**
+ * Where the icons of the three apps are (how they are made: assets/icons/README.md). Each
+ * environment has its own folder, so the apps can be told apart on a home screen: production is
+ * emerald and gold, staging amber and dev navy, both labelled.
+ */
+const iconFolder = (environment: AppEnvironment): string => `./assets/icons/${environment}`;
+
+/** The splash is the same in every build: the gold mark on the app's emerald. */
+const SPLASH = {
+  image: './assets/icons/splash.png',
+  backgroundColor: '#0A4F35',
+  // Android 12 and later crop the splash image to a circle, so the mark has padding in its image.
+  imageWidth: 200,
+  resizeMode: 'contain',
+} as const;
+
 const isEnvironment = (value: unknown): value is AppEnvironment =>
   value === 'staging' || value === 'production';
 
@@ -64,7 +83,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Typed `unknown`: the environment's own typing is looser than it looks.
   const requested: unknown = process.env.APP_ENV;
   const environment: AppEnvironment = isEnvironment(requested) ? requested : 'development';
-  const { id, name, googleWebClientId, appleSignIn, appleWeb } = ENVIRONMENTS[environment];
+  const { id, name, iconBackground, googleWebClientId, appleSignIn, appleWeb } =
+    ENVIRONMENTS[environment];
   // Source maps are uploaded only where the token exists (the EAS staging and production builds),
   // so local builds and CI never need it and never try to upload.
   const sentryToken: unknown = process.env.SENTRY_AUTH_TOKEN;
@@ -89,6 +109,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: '0.1.0',
     orientation: 'portrait',
     userInterfaceStyle: 'light',
+    icon: `${iconFolder(environment)}/icon.png`,
     ios: {
       bundleIdentifier: id,
       supportsTablet: false,
@@ -100,6 +121,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: id,
+      adaptiveIcon: {
+        foregroundImage: `${iconFolder(environment)}/adaptive-foreground.png`,
+        monochromeImage: `${iconFolder(environment)}/adaptive-monochrome.png`,
+        backgroundColor: iconBackground,
+      },
       ...(typeof androidFirebaseFile === 'string' && androidFirebaseFile !== ''
         ? { googleServicesFile: androidFirebaseFile }
         : {}),
@@ -128,6 +154,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       'expo-document-picker',
+      ['expo-splash-screen', SPLASH],
       // Google sign-in (spec 9.4). With Firebase it needs no options: it reads each platform's
       // `googleServicesFile` above, which is why those files are given to the build.
       '@react-native-google-signin/google-signin',

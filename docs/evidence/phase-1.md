@@ -895,3 +895,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint and the real Jest (a stand-in Node check ran the same conditions); a legal review, which the spec requires before launch
 - Not built, and why: the in-app links to the policy (Profile, Welcome flow, spec 14.2), because they are app changes with a new build; the policy text for analytics, notifications and backups, because those features do not exist yet (`docs/hosting.md` lists what to add back when each ships)
 - Spec or docs updated: `docs/hosting.md`, `docs/eas-sentry-setup.md` (records the Sentry region: United States), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, app icon, splash screen and badges for the three apps
+
+- Requirement or rule IDs: spec 15.1 (app icon row: adaptive icon with a monochrome layer), 19.1 (each app has its own icon badge)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/brand-assets.test.ts` (new, five tests, run against the real `app.config.ts` and the real image files): the iOS icon of each app is 1024 square with no alpha channel; each adaptive icon has a foreground and a monochrome layer, both transparent 1024 squares, and a hex background; the three apps differ in icon and background; the splash options and image; `expo-splash-screen` is a `~58` dependency
+- What the tests prove: the files exist, have the sizes and transparency the stores and Android require, and are wired to the right environment; they do not prove how the icon looks on a phone
+- Mutation checks: not run
+- Manual or device checks: yes, a physical phone with a new EAS build: icon on the home screen and in the app drawer (round and square launchers), the Android 13 themed icon, the splash on a cold start (and that it stays up until the first screen draws), and the staging and dev builds beside production
+- Not verified, and why: ESLint and the real Jest (a plain Node run of the same checks against the real config and files passed); how the icons and splash look on the real launchers; the native splash plugin, which only runs in a build
+- Not built, and why: iOS dark and tinted icon variants (`assets/icons/README.md`), an in-app animated loading screen, and a web favicon
+- Spec or docs updated: `apps/mobile/assets/icons/README.md` (new), `docs/evidence/phase-1.md`

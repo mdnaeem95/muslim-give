@@ -12,10 +12,12 @@ import { createClock } from '../src/lib/clock';
 import { startCrashReporting } from '../src/observability/sentry';
 import { startAppCheck } from '../src/platform/app-check';
 import { useAppFonts } from '../src/platform/fonts';
+import { holdSplash, useHideSplash } from '../src/platform/splash';
 import { readSystemDay } from '../src/platform/system-clock';
 import { SyncProvider } from '../src/sync/SyncProvider';
 import { ToastProvider } from '../src/ui/Toast';
 
+holdSplash();
 startCrashReporting();
 // Starts attesting before the first sync or sign-in; a failure to start is logged, not fatal.
 startAppCheck();
@@ -24,6 +26,7 @@ const systemClock = createClock(readSystemDay);
 
 export default function RootLayout(): React.JSX.Element | null {
   const fontsAreReady = useAppFonts();
+  useHideSplash(fontsAreReady);
   if (!fontsAreReady) return null;
   return (
     <ClockProvider clock={systemClock}>
