@@ -1,6 +1,6 @@
 # Hosting for muslimgive.app
 
-The site is static pages in `firebase/hosting/public`, configured in `firebase/firebase.json` (spec 14.4, 19.1, decision D-24). Today it holds a landing page, a placeholder for the privacy policy ("being finalised", kept out of search results) and the working account deletion page.
+The site is static pages in `firebase/hosting/public`, configured in `firebase/firebase.json` (spec 14.4, 19.1, decision D-24). Today it holds a landing page, the privacy policy (drafted from the spec's data inventory, awaiting review by a data-protection professional) and the working account deletion page.
 
 ## Why Firebase Hosting
 
@@ -47,7 +47,7 @@ Check a deployed file with `curl -s https://muslimgive.app/.well-known/assetlink
 
 ## Still to add (needs the store accounts)
 
-- Real privacy policy (reviewed by a data-protection professional, spec 14).
+- Review of the privacy policy by a data-protection professional (spec 14), and the release checks listed in the PR that added it (Sentry region, backups, notifications and analytics wording).
 
 The header rules for both link files are already in `firebase.json` and tested.
 

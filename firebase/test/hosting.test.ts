@@ -63,10 +63,50 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     );
   });
 
-  it('keeps the placeholder privacy page and the 404 out of search results', () => {
-    for (const page of ['404.html', 'privacy/index.html']) {
-      expect(read(pagePath(page))).toContain('<meta name="robots" content="noindex" />');
-    }
+  it('keeps the 404 out of search results but not the privacy policy', () => {
+    expect(read(pagePath('404.html'))).toContain('<meta name="robots" content="noindex" />');
+    expect(read(pagePath('privacy/index.html'))).not.toContain('noindex');
+  });
+
+  describe('privacy policy page (spec 14.1, 14.2, 14.4)', () => {
+    const policy = read(pagePath('privacy/index.html'));
+    const headings = [...policy.matchAll(/<h2>([^<]+)<\/h2>/gu)].map((match) => match[1]);
+
+    it('is the real policy: no placeholder text, a date, and every section the spec requires', () => {
+      expect(policy).not.toMatch(/being finalised|lorem|TODO|TBD/iu);
+      expect(policy).toMatch(/Last updated: \d{1,2} [A-Z][a-z]+ \d{4}/u);
+      expect(headings).toEqual([
+        'In short',
+        'Who we are',
+        'What we collect',
+        'Why we use it',
+        'Where it is kept, and who helps us',
+        'How long we keep it',
+        'Notifications',
+        'Your choices and rights',
+        'How we protect it',
+        'Children',
+        'Changes to this policy',
+        'Contact us',
+      ]);
+    });
+
+    it('names the processors and the Singapore location from the data inventory', () => {
+      for (const name of ['Google', 'Apple', 'Sentry', 'Singapore', 'PDPA']) {
+        expect(policy).toContain(name);
+      }
+    });
+
+    it('gives a contact address and links to the deletion page', () => {
+      expect(policy).toContain('href="mailto:support@muslimgive.app"');
+      expect(policy).toContain('href="/delete-account"');
+    });
+
+    it('states the retention periods of spec 14.2', () => {
+      for (const period of ['365 days', '90 days', '35 days', '30 days', '14 months']) {
+        expect(policy).toContain(period);
+      }
+    });
   });
 
   it('sends the strict content security policy and the other safety headers on every page', () => {

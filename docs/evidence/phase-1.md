@@ -883,3 +883,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint and the real Jest (a stand-in Node check ran the same conditions); the deploy itself
 - Not built, and why: nothing
 - Spec or docs updated: `docs/firebase-setup.md` (section 16 table), `docs/evidence/phase-1.md`. The mistake: PRs #101 and #104 said the file was in the PR, but `.gitignore` had skipped it, and the Android Apple sign-in 405 on production found it
+
+## PR: Phase 2, the privacy policy page
+
+- Requirement or rule IDs: spec 14.1, 14.2, 14.4 (Play needs a public policy link), 20.1
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts` (changed): the 404 stays out of search results and the privacy page no longer is; four new tests for the policy page: no placeholder text and a date, all twelve sections in order, the processors and Singapore named, contact address and deletion-page link, and the retention periods of spec 14.2
+- What the tests prove: the page is the real policy, complete in structure, and consistent with the spec's retention figures; they do not prove the policy is legally sufficient or that the app and servers behave as it says
+- Mutation checks: not run
+- Manual or device checks: yes, open `/privacy` on the staging site after deploy and read it on a phone; in the production deploy, check it at `muslimgive.app/privacy`
+- Not verified, and why: ESLint and the real Jest (a stand-in Node check ran the same conditions); a legal review, which the spec requires before launch
+- Not built, and why: the in-app links to the policy (Profile, Welcome flow, spec 14.2), because they are app changes with a new build; analytics, remote push and notifications, which the policy describes as they will be at release
+- Spec or docs updated: `docs/hosting.md`, `docs/evidence/phase-1.md`
