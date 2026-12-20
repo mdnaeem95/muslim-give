@@ -33,6 +33,18 @@ describe('iOS build settings (spec 12.5, 14.3)', () => {
     },
   );
 
+  it.each(ENVIRONMENTS)(
+    '%s: registers the App Check module before Firebase starts, or iOS gets no token',
+    (environment) => {
+      process.env.APP_ENV = environment;
+      const config = createConfig({ config: {} } as Parameters<typeof createConfig>[0]);
+      const names = (config.plugins ?? []).map((plugin) =>
+        typeof plugin === 'string' ? plugin : plugin[0],
+      );
+      expect(names).toContain('@react-native-firebase/app-check');
+    },
+  );
+
   it.each(ENVIRONMENTS)('%s: says the app uses no encryption beyond iOS itself', (environment) => {
     expect(iosFor(environment).config?.usesNonExemptEncryption).toBe(false);
   });

@@ -1001,3 +1001,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Manual or device checks: done by the author on 20 December 2026. `eas submit` without `APP_ENV=production` prepared the development App Store Connect record (`sg.muslimgive.app.dev`) for a production build; with the prefix and the build ID it prepared `sg.muslimgive.app`, and the build appeared in TestFlight
 - Not verified, and why: a code change that would make `eas submit` safe without the prefix (not built; not asked for)
 - Spec or docs updated: `docs/ios-testflight.md` (section 5), `docs/evidence/phase-1.md`
+
+## iOS App Check: register the module before Firebase starts
+
+- Spec items: 12.5 (App Check), 9.7 (Apple token on deletion)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/ios-config.test.ts`: all three environments list the `@react-native-firebase/app-check` plugin
+- What the tests prove: the config lists the plugin; not that the built app registers the module first or that App Attest then works
+- Mutation checks: not run
+- Manual or device checks: pending, on a real iPhone with the next TestFlight build: create an Apple account; the function log must say `app=VALID;auth=VALID`; `appleTokens/<uid>` must appear; deleting the account must work (`docs/firebase-setup.md`, section 20)
+- Not verified, and why: that this is the cause. The evidence is the phone log (`exchangeDeviceCheckToken`, app not registered), the missing plugin, and React Native Firebase's documentation that Expo apps need the plugin; the next build is the proof. ESLint and Jest did not run here; Prettier passes
+- Not built, and why: no DeviceCheck key and no change to the provider choice; App Attest stays the primary provider
+- Spec or docs updated: `docs/firebase-setup.md` (section 20), `docs/evidence/phase-1.md`
