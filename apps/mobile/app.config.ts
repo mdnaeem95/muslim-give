@@ -160,6 +160,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-status-bar',
       'expo-sqlite',
       '@react-native-firebase/app',
+      // iOS: registers the App Check module before Firebase starts (Firebase requires that order).
+      // Without it the phone's native Firestore, Storage and Auth calls use the default DeviceCheck
+      // provider, which is not registered, and the app sends no token (docs/firebase-setup.md, section 20).
+      '@react-native-firebase/app-check',
       // iOS: Firebase pods as dynamic frameworks. Android: React Native Firebase 27 uses Firebase
       // Android BoM 35, whose firebase-auth is built with Kotlin 2.4 metadata, but Expo SDK 58
       // builds with Kotlin 2.2, so the release build failed in `react-native-firebase_auth`

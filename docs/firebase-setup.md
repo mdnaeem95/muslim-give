@@ -586,3 +586,23 @@ A restored database contains people who deleted their accounts after the backup 
 ### Quarterly drill
 
 Restore the newest backup into `restore-drill`, check that a known test account's records are there and complete, rehearse the export and import above, delete `restore-drill`, and record the date, the backup used and the time it took.
+
+## 20. App Check on iOS: the module must be registered before Firebase starts
+
+**What happened (20 December 2026).** The first production build from TestFlight created an Apple account, but `appleTokens/<uid>` never appeared and the account could not be deleted. The function log said `app=MISSING;auth=VALID`. The phone's system log (Console app, search `AppCheck`) said Firestore's App Check failed on `exchangeDeviceCheckToken` with `App not registered` (HTTP 400). So the phone used **DeviceCheck**, which is not registered, although App Attest is.
+
+**Cause (the most likely one; the next build confirms it).** React Native Firebase's App Check provider is chosen in JavaScript, which runs after the native Firebase SDKs have started. For Expo, its config plugin `@react-native-firebase/app-check` registers the App Check module before `FirebaseApp.configure()`, and Firebase requires that order. The plugin was missing from `app.config.ts`, so the native calls used the default provider, which is DeviceCheck. Android was not affected.
+
+**Fix.** The plugin is in the plugins list for every environment, and a test checks that. The change is native, so it needs a new iOS build:
+
+```sh
+cd ~/muslim-give/apps/mobile
+eas build --profile production --platform ios
+APP_ENV=production eas submit --platform ios --profile production --id <the-new-build-id>
+```
+
+**Check it.** Create an Apple account in the new TestFlight build, then run the log command from section 18. It must say `app=VALID;auth=VALID`, and `appleTokens/<uid>` must appear. Deleting the account must then work and remove the row. If the log still says `app=MISSING`, read the phone's system log again before changing anything.
+
+**What was ruled out.** The build has the `appattest-environment=production` entitlement and the provisioning profile allows it; the Firebase iOS app is registered with App Attest (Team ID `RF3P52KUZA`); the build's `GoogleService-Info.plist` is the registered iOS app's (`BUNDLE_ID` `sg.muslimgive.app`, `PROJECT_ID` `muslimgive-prod`).
+
+**If it still fails.** The DeviceCheck fallback would need an Apple DeviceCheck key (a secret `.p8`, uploaded to Firebase's App Check, DeviceCheck row; never pasted into chat). Do this only if the system log shows App Attest itself failing.
