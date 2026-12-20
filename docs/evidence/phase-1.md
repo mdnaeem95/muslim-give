@@ -979,3 +979,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: which library added `READ_MEDIA_IMAGES` (the Play Console says the uploaded build uses it; dependencies are not installed in my sandbox, so I could not read the library manifests). Blocking removes it whichever library it is. ESLint and Jest did not run here
 - Not built, and why: no justification text for Google; the permission is not needed, so removing it is the honest answer
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## First iOS TestFlight build: App Attest and export flag
+
+- Spec items: 12.5 (App Check), 14.3 (Apple privacy), 19.1
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/ios-config.test.ts`: the production build has the App Attest entitlement set to `production`; development and staging have no entitlements; all three environments set `usesNonExemptEncryption` to false
+- What the tests prove: the Expo config has those values; not that Apple's signing accepts them or that the built app contains them
+- Mutation checks: not run
+- Manual or device checks: pending, on a real iPhone after the first production build (the nine checks in `docs/ios-testflight.md`, section 7)
+- Not verified, and why: whether EAS syncs the App Attest capability onto the App ID (needs a real build); App Store Connect behaviour and screens (no Apple account access here); Apple's facts (TestFlight limits, SDK minimum) were read from Apple's pages on 20 December 2026, not tried. ESLint and Jest did not run here; Prettier passes
+- Not built, and why: no DeviceCheck key and no Firebase DeviceCheck registration (a secret `.p8` file; enforcement is off, so a phone without a token is not refused); no external TestFlight or App Store listing (the author asked for internal TestFlight only)
+- Spec or docs updated: `docs/ios-testflight.md` (new), `docs/firebase-setup.md` (section 9), `docs/evidence/phase-1.md`
