@@ -931,3 +931,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint, the real Jest and Metro (a plain Node run of the same conditions against the real files passed); that Metro bundles the `.ttf` and the `@2x`/`@3x` images; how the button looks on the phone. Whether Google accepts a full-width custom button is not stated on its guidelines page, which says nothing about width; the button follows every rule it does state
 - Not built, and why: Google Sans for scripts other than Latin (the app has English only); a dark theme for the button (the app has no dark mode yet)
 - Spec or docs updated: `apps/mobile/assets/brand/google/README.md`, `apps/mobile/assets/fonts/google-sans/README.md` (new, with the commands that made the font), `docs/evidence/phase-1.md`
+
+## PR: Phase 2, privacy policy names the operator and DPO; store privacy-form answers (docs)
+
+- Requirement or rule IDs: spec 14.1, 14.2 (accountability: a Data Protection Officer with a published business contact), 14.3 (Apple privacy labels), 14.4
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts`, new test: the policy says the app is run by one individual based in Singapore, that the person who runs it is also the Data Protection Officer, and gives the contact address in the contact section. The existing policy tests still apply (11 sections, no placeholder, no unbuilt features, retention periods)
+- What the tests prove: the page contains those statements; not that they are legally sufficient
+- Mutation checks: not run
+- Manual or device checks: author confirmed on 20 December 2026: operator is the author alone (an individual, no company); the author is the DPO; server logs are kept 30 days (`_Default` log bucket `retentionDays` = 30); the author accepts the 30-day reply commitment and the "not designed for children under 13" line
+- Not verified, and why: the policy and the form answers have not had a legal review; Firebase's disclosure for the Apple SDKs and App Attest was not read (the app has no iOS production build yet), so the Apple answers need that check at the first iOS submission; the author has not yet registered the DPO with the PDPC
+- Not built, and why: no app code changed; the Play and Apple forms themselves are filled in on the consoles by the author
+- Spec or docs updated: `firebase/hosting/public/privacy/index.html` (who we are, contact, date), `docs/store-privacy-forms.md` (new), `docs/evidence/phase-1.md`
