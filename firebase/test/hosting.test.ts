@@ -111,11 +111,11 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
 
     it('does not describe features the app does not have yet', () => {
       // Add these back, with their wording, when each ships (docs/hosting.md, "Privacy policy").
-      expect(policy).not.toMatch(/analytics|usage count|notification|backups? made/iu);
+      expect(policy).not.toMatch(/analytics|usage count|notification/iu);
     });
 
     it('states the retention periods of spec 14.2', () => {
-      for (const period of ['365 days', '90 days', '30 days', '7 days']) {
+      for (const period of ['365 days', '90 days', '35 days', '30 days', '7 days']) {
         expect(policy).toContain(period);
       }
     });

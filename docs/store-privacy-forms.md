@@ -150,7 +150,6 @@ Change the forms, the policy and this page together whenever any of these ship:
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Analytics (spec D-18)                        | Play: App activity, Device IDs and Analytics purposes; Apple: Usage Data, tracking review; the policy |
 | Reminders or push notifications              | Play and Apple: the device token and notification data (Firebase's disclosure lists it); the policy   |
-| Daily Firestore exports (backups)            | The policy's retention section                                                                        |
 | A new field in a record, or a new SDK        | The data table in section 1, then every row it touches                                                |
 | Sentry settings or the crash-report scrubber | Crash data: linked or not linked on Apple                                                             |
 | Opening the app to the EU or UK              | Section 5: trader status, privacy law review                                                          |

@@ -124,7 +124,7 @@ These are release gates: phase exit (section 21) requires each one measured and 
 | Accessibility | Automated + manual audit | Zero blocker issues; all flows usable with VoiceOver and TalkBack | Checklist in section 17 |
 | Security | OWASP MASVS v2 L1 controls, plus selected L2 (section 13) | All applicable controls pass | Pre-release MASTG review |
 | Backend | Cloud Function error rate | < 0.5% of invocations | Cloud Monitoring alert |
-| Recovery | Firestore point-in-time recovery window | 7 days PITR + daily exports kept 35 days | Ops runbook check |
+| Recovery | Firestore point-in-time recovery window | 7 days PITR + daily managed backups kept 35 days | Ops runbook check |
 
 Reference devices are listed in section 16.1. A target may only be relaxed by ADR.
 
@@ -150,7 +150,7 @@ Screens never talk to Firebase directly: they read the local database and call d
 | Firebase Auth | Anonymous and linked identities | Storing any profile data beyond provider defaults |
 | Firestore | Replica of the user's records; reference data; official Islamic dates | Being read by screens |
 | Cloud Storage | Receipt files, one folder per user | Serving files to anyone but the owner |
-| Cloud Functions | Account deletion, guest merge, reference publishing, push fan-out, scheduled exports | Reading or analysing donation content for any other purpose |
+| Cloud Functions | Account deletion, guest merge, reference publishing, push fan-out, scheduled clean-up | Reading or analysing donation content for any other purpose |
 | Admin console | Entering official dates and list updates, with review | Accessing any user's data |
 
 ### 4.2 Key flows in one line each
@@ -869,7 +869,6 @@ All callable functions: App Check enforced (except `deleteAccount`, see below), 
 | `publishOfficialDates` | Callable, staff role `reviewer` | Validates and publishes a reviewed official-dates draft; bumps the version; sends the topic message |
 | `publishReferenceList` | Callable, staff role `reviewer` | Same for mosque, charity and other lists |
 | `retentionSweep` | Scheduled daily (03:00 Singapore) | Deletes anonymous users with no activity for 365 days (all of the Auth record's times and `lastSeenAt` older than a year; a guest with no usable time is kept; at most 200 a day), and their data; purges tombstones older than 90 days (and a receipt tombstone's file) through collection-group indexes on `_deleted` and `_serverUpdatedAt`; a failed step fails the run. Merge staging is held in memory (9.5), so there are no leftovers to remove |
-| `exportFirestore` | Scheduled daily | Managed export to a backup bucket in the same region, 35-day lifecycle rule |
 | `appleAuthCallback` | HTTPS (no auth) | Android's Apple sign-in return URL: takes Apple's `form_post` (`state`, `code`, `id_token`, or an `error`) and redirects to `intent://callback?…#Intent;package=…;scheme=…;end`. The package and scheme come from the project's settings, never from the request. Checks nothing else: Firebase verifies the token when the app signs in, and the code is useless without the key |
 | `appleServerNotifications` | HTTPS (no auth; Apple-signed JWT verified) | Checks the token's RS256 signature against Apple's published keys, its issuer, audience and expiry, then handles Sign in with Apple events: `consent-revoked` and `account-delete` remove the stored token and write an audit entry (decision D-28: no data is deleted and nobody is signed out); other events are ignored. Answers 400 for anything not signed by Apple and 500 for a failure Apple should retry |
 
@@ -1353,13 +1352,14 @@ A `beforeSend` hook in Sentry and a unit test both assert that no event carries 
 | Security rule denials spike | 5× the 7-day baseline | Developer on call (possible abuse or a broken client) |
 | Firestore or Storage reads/writes spike | 3× baseline | Developer on call |
 | Budget | 50 / 90 / 100% of monthly budget | Both owners |
-| Scheduled job failed | `exportFirestore` or `retentionSweep` failed twice in a row | Developer on call |
+| Scheduled job failed | `retentionSweep` failed twice in a row | Developer on call |
 
 ### 20.3 Backup and recovery
 
-- Firestore point-in-time recovery enabled (7 days) plus daily managed exports to a separate bucket in Singapore with a 35-day lifecycle and restricted access (two owners).
+- Firestore point-in-time recovery enabled (7 days) plus Firestore's own scheduled backups: one daily schedule with 35-day retention, stored in Singapore with the database (decision D-31). A backup restores only into a new database in the same project, never over the live one. The commands, the monthly check and the restore steps are in `docs/firebase-setup.md`, section 19.
+- A restore brings back accounts that were deleted after the backup was taken, so every deletion made since the backup date is repeated before anyone is let back in (`docs/firebase-setup.md`, section 19). Accounts themselves (Firebase Auth) and receipt files are not part of a Firestore backup.
 - Receipts bucket with object versioning off (deletions must be real), but soft-delete retention of 7 days to recover from operator mistakes.
-- A restore drill to staging runs every quarter and is recorded.
+- A restore drill runs every quarter and is recorded: a recent backup is restored into a temporary database in the same project (Firestore restores only within a project), checked, and the temporary database is deleted.
 - On the phone, local weekly database copies (16.3) and the cloud replica together mean a signed-in user can always be restored.
 
 ### 20.4 Incident response
@@ -1455,6 +1455,7 @@ The decisions below are Isa's to make (product) or need joint sign-off (technica
 | D-27 | `deleteAccount` does not enforce App Check, so the web deletion page can call it; a guest's call must still carry a verified token wherever App Check is enforced | 2026-12-17 | Decided by the author. A linked account needs a password sign-in within five minutes; threat T11 stays covered for guests. Staging keeps `ENFORCE_APP_CHECK=false` |
 | D-28 | When Apple reports `consent-revoked` or `account-delete`, the server removes the stored Apple token and logs it, and does nothing else | 2026-12-18 | Decided by the author. The person may have email or Google linked too, so no data is deleted and nobody is signed out; deleting an account stays the person's own action |
 | D-29 | On Android the app runs Apple's browser sign-in itself, through the `appleAuthCallback` function, instead of Firebase's popup flow | 2026-12-18 | Decided by the author. Firebase's Android flow never gives the app the authorisation code Apple needs to revoke a token on deletion; running the flow in the app does, so both platforms revoke. Costs one package (`expo-web-browser`) and a second return URL on the Services ID |
+| D-31 | Backups use Firestore's managed backup schedule (daily, kept 35 days) and point-in-time recovery (7 days), not a scheduled `exportFirestore` function that writes to a bucket | 2026-12-20 | Decided by the author, by merging this change. No function, bucket or export permission to maintain; Google runs and expires the backups, and a backup restores into a new database. The "two owners" restriction is dropped because there is one maintainer (D-02). The receipts bucket is not covered (7-day soft delete, 20.3). Billed by the amount stored; the monthly budget alerts (D-25) apply |
 | D-30 | Production backend deploys run in CI after a merge to `main` and staging's deploy, then wait for one approval in the GitHub `production` environment | 2026-12-18 | Decided by the author. The spec's two approvers is not possible with one maintainer; the gate, the narrower identity and the `main`-only rule remain. Change the environment to two reviewers when a second person joins |
 | D-10 | Yes: one Eid plan per year, with "Copy people from last year" | 2026-11-29 | As written in 10.8; no change needed |
 | D-18 | A minimal approved event list through Firebase Analytics, advertising ID collection off | 2026-11-29 | The list and rules are in 20.1; ADR 021; the privacy policy names Google as the processor; analytics is not built yet |

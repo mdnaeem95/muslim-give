@@ -519,3 +519,70 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 `app=VALID;auth=VALID` is a working exchange; `app=MISSING` means the phone sent no App Check token. The Firestore row `appleTokens/<uid>` appears, and deleting the account removes it. On 19 December this was confirmed on a phone from the Play internal test: `app=VALID`, the token stored, and the account deleted with all its data.
 
 **If it fails again, what we ruled out and how we saw it.** These were all correct and were not the cause: `playintegrity.googleapis.com` enabled, the Play Console link to the Firebase project (Play Integrity API settings, project number `653957660262`, responses "Managed by Google"), the Android app registered in App Check with Play Integrity, `PLAY_RECOGNIZED` required, and `google-services.json` for the right project and package. The signs of this failure: `adb logcat` shows `App attestation failed` after `requestIntegrityToken`; Google Cloud, APIs, Play Integrity API metrics show 403 on `DecodeIntegrityToken`; Firebase App Check metrics show requests as "Unverified: invalid". Do not turn App Check enforcement on for Firestore or Storage until the metrics show the app's requests as verified (section 9).
+
+## 19. Backups and restore (production)
+
+Decision D-31 (spec 20.3). The production database has two protections, both Firestore's own:
+
+- **Point-in-time recovery (PITR):** every version of every document for the past 7 days, readable to the minute. It protects against a bad write or an accidental delete.
+- **A daily backup schedule, kept 35 days:** a full copy of the database each day, stored in Singapore with the database. It protects against losing or corrupting the whole database. Google allows up to 14 weeks of retention and one daily schedule per database, and picks the time of day itself.
+
+Backups are billed by the amount stored. At this size the cost is small, and the budget alerts (D-25) will show it.
+
+**What is not covered:** the receipt files (Cloud Storage; their only protection is the 7-day soft delete), and the accounts themselves (Firebase Authentication). A deleted account cannot be brought back from a Firestore backup, and a restore brings back the records of accounts deleted after the backup was taken (see "After a restore").
+
+### Turn it on (once, as project owner)
+
+Run each command from any folder. The database is `(default)`, in `asia-southeast1`.
+
+```sh
+gcloud firestore databases describe --database='(default)' --project muslimgive-prod --format='value(locationId,type,pointInTimeRecoveryEnablement)'
+gcloud firestore databases update --database='(default)' --enable-pitr --project muslimgive-prod
+gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=35d --project muslimgive-prod
+```
+
+The first prints `asia-southeast1`, `FIRESTORE_NATIVE` and the PITR setting (it should show disabled before you start). The last prints the schedule it created. PITR only starts keeping versions from the moment it is switched on, so the full 7 days exist a week later.
+
+Optional, cheap, and worth it: stop the database being deleted by a mistaken command (backups would survive, but a restore takes time).
+
+```sh
+gcloud firestore databases update --database='(default)' --delete-protection --project muslimgive-prod
+```
+
+### Check it (monthly, and the day after turning it on)
+
+```sh
+gcloud firestore databases describe --database='(default)' --project muslimgive-prod --format='value(pointInTimeRecoveryEnablement,versionRetentionPeriod)'
+gcloud firestore backups schedules list --database='(default)' --project muslimgive-prod
+gcloud firestore backups list --location=asia-southeast1 --project muslimgive-prod --format='table(name,state,snapshotTime,expireTime)'
+```
+
+You want: PITR enabled with a retention of 7 days (`604800s`); one schedule, daily, 35 days (`3024000s`); and a newest backup less than about 36 hours old whose `expireTime` is 35 days after its `snapshotTime`. There is no alert for a missed backup, so this check is the safeguard. Record the date you did it in the evidence file for the phase.
+
+### Restore (never over the live database)
+
+A backup restores only into a **new** database in the same project, so the live database is never touched.
+
+```sh
+gcloud firestore backups list --location=asia-southeast1 --project muslimgive-prod --format='table(name,snapshotTime)'
+gcloud firestore databases restore \
+  --source-backup=projects/muslimgive-prod/locations/asia-southeast1/backups/BACKUP_ID \
+  --destination-database=restore-YYYYMMDD --project muslimgive-prod
+gcloud firestore operations list --database=restore-YYYYMMDD --project muslimgive-prod
+```
+
+When the operation is done, look at the restored database in the Firebase console (choose it from the database list), find what is needed, and bring only that back into `(default)`, by the owner-approved runbook for a user's records (spec 20.5). Bringing back a whole database means exporting the restored one and importing it into `(default)`; rehearse that in the drill below before relying on it. Delete the temporary database when finished:
+
+```sh
+gcloud firestore databases delete --database=restore-YYYYMMDD --project muslimgive-prod
+```
+
+Whole-database recovery from a PITR window is also possible (read at a past time, or export and import from it); use PITR for "something was deleted or overwritten in the last 7 days" and a backup for anything older.
+
+### After a restore: repeat the deletions
+
+A restored database contains people who deleted their accounts after the backup date, and the law and our own policy say their data must stay gone. Before anyone is let back in, delete every `users/{uid}` document (and its receipt files) whose Firebase Auth user no longer exists, and the guests removed by `retentionSweep` since the backup. No script does this yet. **Write and rehearse it during the first drill**, because deciding how to do it in the middle of an incident is the worst time.
+
+### Quarterly drill
+
+Restore the newest backup into `restore-drill`, check that a known test account's records are there and complete, rehearse the export and import above, delete `restore-drill`, and record the date, the backup used and the time it took.

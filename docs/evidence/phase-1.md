@@ -943,3 +943,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the policy and the form answers have not had a legal review; Firebase's disclosure for the Apple SDKs and App Attest was not read (the app has no iOS production build yet), so the Apple answers need that check at the first iOS submission; the author has not yet registered the DPO with the PDPC
 - Not built, and why: no app code changed; the Play and Apple forms themselves are filled in on the consoles by the author
 - Spec or docs updated: `firebase/hosting/public/privacy/index.html` (who we are, contact, date), `docs/store-privacy-forms.md` (new), `docs/evidence/phase-1.md`
+
+## Daily Firestore backups (D-31)
+
+- Spec items: 12.2 (functions table), 20.2 (alerts), 20.3 (backup and recovery), 22.4 (D-31), 14.1 (retention wording)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts`: the policy now has to name the 35-day backup period (the retention test lists `35 days` with the others), and `backups? made` is no longer banned in the page
+- What the tests prove: the policy text says backups are deleted after 35 days; not that the backups exist
+- Mutation checks: not run
+- Manual or device checks: none yet. The author runs the commands in `docs/firebase-setup.md` section 19 on `muslimgive-prod`: switch on PITR, create the daily 35-day schedule, then check. Merging this PR publishes the policy text on the next production deploy, so run the commands first
+- Not verified, and why: that PITR and the schedule exist in production (only the author can run gcloud there); the `gcloud` flags were read from Google's reference pages (`--enable-pitr`, `backups schedules create --recurrence=daily --retention=35d`, `databases restore --source-backup --destination-database`), not run; no restore has been tried, so the post-restore deletion script is not written (the doc says to write and rehearse it in the first drill)
+- Not built, and why: no `exportFirestore` function, no bucket and no lifecycle rule. The spec asked for them; D-31 replaces them with Firestore's managed schedule, which needs none. Receipt files (Storage) and Firebase Auth accounts are not in a Firestore backup
+- Spec or docs updated: `docs/technical-spec.md`, `docs/firebase-setup.md` (section 19), `docs/hosting.md`, `docs/store-privacy-forms.md`, `firebase/hosting/public/privacy/index.html`, `firebase/test/hosting.test.ts`

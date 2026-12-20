@@ -57,9 +57,8 @@ The policy describes the app as it is today and a test fails if it mentions feat
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Firebase Analytics (D-18)             | In "What we collect": a bullet on a small number of usage counts with no amount, recipient or text, and advertising IDs switched off. In "Where it is kept": Google counts these. In "How long": usage counts, 14 months at most |
 | Reminders and notifications (Phase 3) | A "Notifications" section: reminders are scheduled on the phone, amounts never appear in them, names only with "Show names in notifications", and the silent message that refreshes official dates carries no personal data      |
-| Daily Firestore exports (spec 12.4)   | In "How long": backups made for disaster recovery expire after 35 days                                                                                                                                                           |
 
-Two settings the policy relies on, to be checked in the consoles: Sentry, Settings, Security and Privacy, **Prevent Storing of IP Addresses** is on; and the production Storage bucket's soft delete is 7 days (`gcloud storage buckets describe gs://muslimgive-prod.firebasestorage.app --format="value(soft_delete_policy)"`).
+Three settings the policy relies on, to be checked in the consoles: Sentry, Settings, Security and Privacy, **Prevent Storing of IP Addresses** is on; the production Storage bucket's soft delete is 7 days (`gcloud storage buckets describe gs://muslimgive-prod.firebasestorage.app --format="value(soft_delete_policy)"`); and the production database keeps a daily backup for 35 days and 7 days of point-in-time recovery (`docs/firebase-setup.md`, section 19).
 
 The header rules for both link files are already in `firebase.json` and tested.
 
