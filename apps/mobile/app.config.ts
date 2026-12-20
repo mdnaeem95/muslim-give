@@ -11,6 +11,18 @@ const SENTRY_PLUGIN: [string, object] = [
 ];
 
 /**
+ * Permissions the app never uses and must not ask for. A receipt photo is chosen with the system
+ * picker, which needs none of them, and Google Play will not accept READ_MEDIA_IMAGES for an app
+ * that can use that picker. Listing them here removes them from the final manifest even when a
+ * library adds them (spec 14.1: the camera is the only permission the app asks for).
+ */
+const BLOCKED_ANDROID_PERMISSIONS = [
+  'android.permission.READ_MEDIA_IMAGES',
+  'android.permission.READ_MEDIA_VIDEO',
+  'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+];
+
+/**
  * One app per environment, installable side by side (spec 19.1). The environment comes from
  * `APP_ENV`, set by the EAS build profile; production builds have no runtime switch.
  * Final identifiers depend on the domain chosen in spec section 22.
@@ -121,6 +133,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: id,
+      blockedPermissions: BLOCKED_ANDROID_PERMISSIONS,
       adaptiveIcon: {
         foregroundImage: `${iconFolder(environment)}/adaptive-foreground.png`,
         monochromeImage: `${iconFolder(environment)}/adaptive-monochrome.png`,
