@@ -967,3 +967,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the Play Console task list, the content answers, the financial-features form and the asset sizes were not checked against the live Console (no access); the file says to follow the Console where it differs. Google's page does not say whether a new build mid-test restarts the 14 days
 - Not built, and why: no app change; the listing text, screenshots and feature graphic are drafts or not yet made
 - Spec or docs updated: `docs/play-closed-test.md` (new), `docs/evidence/phase-1.md`
+
+## Remove the photo-library permissions on Android
+
+- Spec items: 14.1 (the camera is the only permission asked for), 19.1
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/android-permissions.test.ts`: all three environments block `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED`; the camera is not blocked
+- What the tests prove: the config lists those permissions as blocked; not that the built manifest has them removed
+- Mutation checks: not run
+- Manual or device checks: pending. After the next production build, the Play Console's app bundle explorer should list no photo or video permission, and the Photo and video permissions task should no longer ask for a reason. On a phone: choose a receipt photo from the gallery, take one with the camera, and attach a file; all three should still work
+- Not verified, and why: which library added `READ_MEDIA_IMAGES` (the Play Console says the uploaded build uses it; dependencies are not installed in my sandbox, so I could not read the library manifests). Blocking removes it whichever library it is. ESLint and Jest did not run here
+- Not built, and why: no justification text for Google; the permission is not needed, so removing it is the honest answer
+- Spec or docs updated: `docs/evidence/phase-1.md`
