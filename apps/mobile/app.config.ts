@@ -125,6 +125,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       bundleIdentifier: id,
       supportsTablet: false,
+      // The app uses only the encryption built into iOS (HTTPS to Google's servers), which is
+      // exempt from export paperwork. This sets `ITSAppUsesNonExemptEncryption` to NO, so App Store
+      // Connect does not ask about it on every upload. If the app ever ships its own cipher, change it.
+      config: { usesNonExemptEncryption: false },
+      // App Attest (spec 12.5) is the production proof that a request comes from the real app. The
+      // other environments use debug tokens (docs/firebase-setup.md, section 9), so they do not
+      // carry the entitlement. The App ID needs the App Attest capability as well.
+      ...(environment === 'production'
+        ? {
+            entitlements: { 'com.apple.developer.devicecheck.appattest-environment': 'production' },
+          }
+        : {}),
       // The Sign in with Apple capability, only where it is set up for the identifier.
       ...(appleSignIn ? { usesAppleSignIn: true } : {}),
       ...(typeof iosFirebaseFile === 'string' && iosFirebaseFile !== ''
