@@ -96,6 +96,14 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
       }
     });
 
+    it('says who runs the app and who the Data Protection Officer is, with a contact (PDPA)', () => {
+      expect(policy).toMatch(/run\s+by\s+one\s+individual\s+based\s+in\s+Singapore/u);
+      expect(policy).toMatch(/also\s+its\s+Data\s+Protection\s+Officer/u);
+      expect(policy).toMatch(
+        /for\s+our\s+Data\s+Protection\s+Officer:\s+<a href="mailto:support@muslimgive\.app">/u,
+      );
+    });
+
     it('gives a contact address and links to the deletion page', () => {
       expect(policy).toContain('href="mailto:support@muslimgive.app"');
       expect(policy).toContain('href="/delete-account"');
