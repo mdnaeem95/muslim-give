@@ -955,3 +955,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that PITR and the schedule exist in production (only the author can run gcloud there); the `gcloud` flags were read from Google's reference pages (`--enable-pitr`, `backups schedules create --recurrence=daily --retention=35d`, `databases restore --source-backup --destination-database`), not run; no restore has been tried, so the post-restore deletion script is not written (the doc says to write and rehearse it in the first drill)
 - Not built, and why: no `exportFirestore` function, no bucket and no lifecycle rule. The spec asked for them; D-31 replaces them with Firestore's managed schedule, which needs none. Receipt files (Storage) and Firebase Auth accounts are not in a Firestore backup
 - Spec or docs updated: `docs/technical-spec.md`, `docs/firebase-setup.md` (section 19), `docs/hosting.md`, `docs/store-privacy-forms.md`, `firebase/hosting/public/privacy/index.html`, `firebase/test/hosting.test.ts`
+
+## Play closed-test plan
+
+- Spec items: 22.3 (risk row: personal Play account needs a closed test), D-01, D-26
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none; documentation only (`docs/play-closed-test.md`)
+- What the tests prove: nothing new; Prettier passes on the file
+- Mutation checks: not applicable
+- Manual or device checks: none yet. The rule was read from Google's help page on 20 December 2026 (12 testers, opted in for the previous 14 days in a row, closed track only, review usually 7 days or less)
+- Not verified, and why: the Play Console task list, the content answers, the financial-features form and the asset sizes were not checked against the live Console (no access); the file says to follow the Console where it differs. Google's page does not say whether a new build mid-test restarts the 14 days
+- Not built, and why: no app change; the listing text, screenshots and feature graphic are drafts or not yet made
+- Spec or docs updated: `docs/play-closed-test.md` (new), `docs/evidence/phase-1.md`
