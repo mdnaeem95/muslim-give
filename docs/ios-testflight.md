@@ -68,8 +68,10 @@ Things that can go wrong, and what they mean:
 ## 5. Upload to TestFlight
 
 ```sh
-eas submit --platform ios --profile production
+APP_ENV=production eas submit --platform ios --profile production --id <the-production-build-id>
 ```
+
+**Keep the `APP_ENV=production` prefix.** `eas submit` does not read the bundle ID from the build. It reads it from this repo's `app.config.ts` on your computer, which falls back to the development app (`sg.muslimgive.app.dev`) when `APP_ENV` is not set. Without the prefix, EAS prepares the wrong App Store Connect record and Apple refuses the upload. This happened on 20 December 2026. Get the build ID from the end of the build, or from `eas build:list --platform ios --limit 5`, which also shows each build's profile. The line "Prepared App Store Connect for Muslim Give" in the output must say `sg.muslimgive.app`, not `.dev`; if it says `.dev`, press Ctrl+C before it uploads.
 
 EAS asks which App Store Connect app (choose Muslim Give) and how to authenticate. Let it create an App Store Connect API key if it offers to. The alternative is to download the `.ipa` from the build page and upload it with Apple's **Transporter** app.
 

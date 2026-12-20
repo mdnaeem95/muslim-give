@@ -991,3 +991,13 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: whether EAS syncs the App Attest capability onto the App ID (needs a real build); App Store Connect behaviour and screens (no Apple account access here); Apple's facts (TestFlight limits, SDK minimum) were read from Apple's pages on 20 December 2026, not tried. ESLint and Jest did not run here; Prettier passes
 - Not built, and why: no DeviceCheck key and no Firebase DeviceCheck registration (a secret `.p8` file; enforcement is off, so a phone without a token is not refused); no external TestFlight or App Store listing (the author asked for internal TestFlight only)
 - Spec or docs updated: `docs/ios-testflight.md` (new), `docs/firebase-setup.md` (section 9), `docs/evidence/phase-1.md`
+
+## iOS submit: use the production environment
+
+- Spec items: 19.1 (one app per environment)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none; documentation only
+- What the tests prove: nothing new; Prettier passes
+- Manual or device checks: done by the author on 20 December 2026. `eas submit` without `APP_ENV=production` prepared the development App Store Connect record (`sg.muslimgive.app.dev`) for a production build; with the prefix and the build ID it prepared `sg.muslimgive.app`, and the build appeared in TestFlight
+- Not verified, and why: a code change that would make `eas submit` safe without the prefix (not built; not asked for)
+- Spec or docs updated: `docs/ios-testflight.md` (section 5), `docs/evidence/phase-1.md`
