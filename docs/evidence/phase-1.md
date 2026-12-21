@@ -1223,3 +1223,17 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the remote push topic `official-dates-<country>` (it needs a new messaging package, a native build and APNs and FCM set-up, which is its own PR); the Friday time choice
 - Order of the steps and why: generate, plan, then fetch dates, then lists, then plan again only if new dates were kept. Fetching comes after the plan so a missing connection (each read can wait up to 20 seconds) cannot cost the phone its plan
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Friday reminder time
+
+- Spec items: 10.7 R-FRI-04 (the Friday note comes at the chosen time, 11:00 by default), 10.12 (Profile, Reminders: "notification time"), 11.3 (the plan is made from this phone's records and settings)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/friday-time.test.ts` (the default is 11:00 and equals the planner's default; the times offered; how each is written; a kept value that is missing or not one of the times offered gives 11:00; a chip reads back to its time). The planner already took the minutes and is covered by `packages/domain/src/notifications/plan.test.ts`
+- What the tests prove: the choices, their words, and that a damaged kept value cannot move the reminder to a strange hour. They do not prove that the Profile chips change the scheduled notification, or that the phone shows it at that hour
+- Mutation checks: not run; the module is small and each branch is asserted
+- Manual or device checks: pending (see the PR description); a simulator is enough
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and Metro did not run here. `Notifications.tsx`, `profile.tsx`, `notifications.ts` and `background-task.ts` were not compiled against the real types
+- Deviation: the time is kept on this phone only, as "Show names in notifications" is, and is not part of the synced profile. The spec's data model for `profile` has no field for it, and adding one would change the synced schema, the Firestore rules and the migrations for a setting that only matters to the phone that schedules the notification. If the time should follow the account to a new phone, that is a separate change
+- Choices offered: every two hours from 7:00 am to 7:00 pm (7, 9, 11, 1, 3, 5, 7). The spec does not name a list
+- Not built, and why: the remote push topic `official-dates-<country>` (a new messaging package, a native build and push set-up, its own PR)
+- Spec or docs updated: `docs/evidence/phase-1.md`

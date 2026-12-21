@@ -16,9 +16,11 @@ import { logger } from '../observability/logger';
 import {
   explainPermission,
   openSystemSettings,
+  readFridayMinutes,
   readPermission,
   readShowNames,
   requestPermission,
+  writeFridayMinutes,
   writeShowNames,
 } from '../platform/notifications';
 import { schedule as runAfter } from '../platform/timer';
@@ -38,6 +40,9 @@ interface NotificationsApi {
   readonly permission: PermissionState | null;
   readonly showNames: boolean;
   readonly setShowNames: (on: boolean) => void;
+  /** Minutes after midnight the Friday note comes (R-FRI-04). */
+  readonly fridayMinutes: number;
+  readonly setFridayMinutes: (minutes: number) => void;
   /**
    * Spec 11.1: asks in context. Explains first, then shows the system dialog once. Resolves true
    * when notifications are allowed. After a refusal it never asks again and resolves false.
@@ -71,10 +76,11 @@ export function NotificationsProvider({
   const officialStarts = useOfficialStarts();
   const [permission, setPermission] = useState<PermissionState | null>(null);
   const [showNames, setShowNamesState] = useState(readShowNames);
+  const [fridayMinutes, setFridayMinutesState] = useState(readFridayMinutes);
   const [writes, setWrites] = useState(0);
 
-  const latest = useRef({ permission, showNames, profile });
-  latest.current = { permission, showNames, profile };
+  const latest = useRef({ permission, showNames, fridayMinutes, profile });
+  latest.current = { permission, showNames, fridayMinutes, profile };
   const running = useRef(false);
   const again = useRef(false);
   /** True once if a plan was asked for while another was running; that one then runs again. */
@@ -144,6 +150,7 @@ export function NotificationsProvider({
     replan,
     permission,
     showNames,
+    fridayMinutes,
     today,
     dataVersion,
     writes,
@@ -179,6 +186,11 @@ export function NotificationsProvider({
     setShowNamesState(on);
   }, []);
 
+  const setFridayMinutes = useCallback((minutes: number): void => {
+    writeFridayMinutes(minutes);
+    setFridayMinutesState(minutes);
+  }, []);
+
   const openSettings = useCallback((): void => {
     openSystemSettings().catch((error: unknown) => {
       logger.failure('notify.settings_failed', error);
@@ -186,8 +198,16 @@ export function NotificationsProvider({
   }, []);
 
   const api = useMemo<NotificationsApi>(
-    () => ({ permission, showNames, setShowNames, ensure, openSettings }),
-    [permission, showNames, setShowNames, ensure, openSettings],
+    () => ({
+      permission,
+      showNames,
+      setShowNames,
+      fridayMinutes,
+      setFridayMinutes,
+      ensure,
+      openSettings,
+    }),
+    [permission, showNames, setShowNames, fridayMinutes, setFridayMinutes, ensure, openSettings],
   );
   return <NotificationsContext.Provider value={api}>{children}</NotificationsContext.Provider>;
 }

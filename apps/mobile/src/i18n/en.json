@@ -820,5 +820,6 @@
   "recipient.noMatch": "Nothing matches “{query}”. Choose Other to type the name.",
   "recipient.section.used": "Used before",
   "recipient.other": "Other (type name)",
-  "recipient.listNote": "Mosque and charity lists are only for Singapore for now. You can type the names."
+  "recipient.listNote": "Mosque and charity lists are only for Singapore for now. You can type the names.",
+  "friday.profile.time": "What time on Fridays"
 }
