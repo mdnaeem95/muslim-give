@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Staff console - Muslim Give</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/staff/staff-page.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Staff console</h1>
+      <p id="status" role="status">Sign in with your staff account.</p>
+
+      <div class="card">
+        <form id="signin-form">
+          <p>
+            <label for="email">Email</label><br />
+            <input id="email" type="email" autocomplete="username" required />
+          </p>
+          <p>
+            <label for="password">Password</label><br />
+            <input id="password" type="password" autocomplete="current-password" required />
+          </p>
+          <p><button type="submit">Sign in</button></p>
+        </form>
+        <form id="code-form" hidden>
+          <p>
+            <label for="code">Authenticator code</label><br />
+            <input id="code" inputmode="numeric" autocomplete="one-time-code" required />
+          </p>
+          <p><button type="submit">Continue</button></p>
+        </form>
+      </div>
+
+      <div id="enrol" class="card" hidden>
+        <h2>Add an authenticator app</h2>
+        <p>
+          <button id="verify-email" type="button">Send verification email</button>
+          <button id="enrol-start" type="button">Start</button>
+        </p>
+        <p>Setup key: <code id="enrol-secret"></code></p>
+        <form id="enrol-form" hidden>
+          <p>
+            <label for="enrol-code">First code from the app</label><br />
+            <input id="enrol-code" inputmode="numeric" required />
+          </p>
+          <p><button type="submit">Add authenticator</button></p>
+        </form>
+      </div>
+
+      <div id="console" hidden>
+        <div class="card">
+          <h2>Reference list</h2>
+          <p>
+            <label for="list">List</label><br />
+            <select id="list">
+              <option value="mosques-SG">mosques-SG</option>
+              <option value="charities-SG">charities-SG</option>
+              <option value="mosques-SA-symbolic">mosques-SA-symbolic</option>
+            </select>
+          </p>
+          <p>
+            <button id="load" type="button">Load the published list</button>
+            <button id="load-bundled" type="button">Load the list built into the app</button>
+          </p>
+          <p id="loaded"></p>
+          <p>
+            <label for="items">Items. Keep every item; retire one with "active": false.</label
+            ><br />
+            <textarea id="items" rows="16" cols="70" spellcheck="false"></textarea>
+          </p>
+          <p><button id="save" type="button">Save draft</button></p>
+        </div>
+        <div class="card">
+          <h2>Publish</h2>
+          <p>A draft can be published an hour after it was saved.</p>
+          <div id="checklist"></div>
+          <p><button id="publish" type="button">Publish the draft</button></p>
+        </div>
+        <div class="card">
+          <h2>Roll back</h2>
+          <p>
+            Puts an earlier version's items back as a new version.<br />
+            <label for="rollback-version">Version to put back</label>
+            <input id="rollback-version" type="number" min="2" step="1" />
+          </p>
+          <p><button id="rollback" type="button">Roll back</button></p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

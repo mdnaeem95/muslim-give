@@ -7,5 +7,5 @@
     "outDir": "../hosting/public/delete-account",
     "rootDir": "src"
   },
-  "include": ["src"]
+  "include": ["src/delete-account-core.ts", "src/delete-account-page.ts"]
 }

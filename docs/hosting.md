@@ -4,11 +4,11 @@ The site is static pages in `firebase/hosting/public`, configured in `firebase/f
 
 ## Why Firebase Hosting
 
-It is in the Firebase projects already, free at this size, serves HTTPS, and keeps the deletion page next to the `deleteAccount` function (Phase 2). The pages load no outside fonts or images, and a strict content security policy is sent with every page. Only the deletion page runs a script (its own, `delete-account-page.js`), and its policy lets it talk to Google's sign-in service and our own functions in Singapore, nothing else.
+It is in the Firebase projects already, free at this size, serves HTTPS, and keeps the deletion page next to the `deleteAccount` function (Phase 2). The pages load no outside fonts or images, and a strict content security policy is sent with every page. Only two pages run a script, each its own: the deletion page (`delete-account-page.js`) and the staff console at `/staff` (`staff-page.js`, see `docs/firebase-setup.md` section 11). Their policies let them talk to Google's sign-in service, Firestore (the console only, to read a list) and our own functions in Singapore, nothing else.
 
 ## Author steps
 
-1. Preview on the dev project first (no domain needed). The deletion page's script is built from `firebase/web/src` and is not committed, so build before every hosting deploy:
+1. Preview on the dev project first (no domain needed). The two pages' scripts are built from `firebase/web/src` and are not committed, so build before every hosting deploy:
    ```sh
    cd ~/muslim-give
    pnpm install

@@ -97,6 +97,8 @@ export type ReferenceOutcome =
 export interface Caller {
   readonly uid: string;
   readonly role: unknown;
+  /** The sign-in used a second factor (spec 12.7): `sign_in_second_factor` in the token. */
+  readonly secondFactor: boolean;
 }
 
 const refuse = (failure: ReferenceFailure, reason: string): ReferenceOutcome => ({
@@ -153,6 +155,7 @@ function staff(caller: Caller | null, allowed: readonly Role[]): Caller | Refere
   if (caller === null) return refuse('unauthenticated', 'sign-in-needed');
   const role = roleOf(caller.role);
   if (role === null || !allowed.includes(role)) return refuse('permission-denied', 'not-allowed');
+  if (!caller.secondFactor) return refuse('permission-denied', 'second-factor-needed');
   return caller;
 }
 
