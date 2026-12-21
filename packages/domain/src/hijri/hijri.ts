@@ -102,6 +102,60 @@ export function toHijri(date: CivilDate, adjustment: HijriAdjustment = 0): Hijri
   };
 }
 
+/** A month start the home country's authority announced (spec 10.9, 12.6): that Hijri month begins on `start`. */
+export interface OfficialMonthStart {
+  readonly year: number;
+  readonly month: number;
+  readonly start: CivilDate;
+}
+
+export interface HijriOn {
+  readonly hijri: HijriDate;
+  /** True when this day is counted from an announced start of its own month. */
+  readonly official: boolean;
+}
+
+/**
+ * The Hijri date for a civil date, counting from the home country's announced month starts where
+ * there are any (spec 10.9, order of truth: official first, then the Umm al-Qura table shifted by
+ * the person's adjustment). A month with no announced start begins where the table says; a month
+ * with one begins on that date, so the day before it ends the month before. Null outside the table
+ * (R-HIJ-06), like `toHijri`.
+ */
+export function hijriOn(
+  date: CivilDate,
+  adjustment: HijriAdjustment,
+  official: readonly OfficialMonthStart[],
+): HijriOn | null {
+  const base = toHijri(date, adjustment);
+  if (base === null) return null;
+  const announced = new Map<number, number>();
+  for (const entry of official) {
+    const index = monthIndexOf(entry.year, entry.month);
+    if (index !== null) announced.set(index, toEpochDay(entry.start));
+  }
+  const day = toEpochDay(date);
+  const startOfMonth = (index: number): number =>
+    announced.get(index) ?? startOf(index) - adjustment;
+  const baseIndex = (base.year - UMALQURA_FIRST_YEAR) * MONTHS_PER_YEAR + base.month - 1;
+  // An announced start is within a day or two of the table's, so the month is next to the table's.
+  for (const index of [baseIndex - 1, baseIndex, baseIndex + 1]) {
+    if (index < 0 || index >= TABLE_MONTHS) continue;
+    const from = startOfMonth(index);
+    if (day >= from && day < startOfMonth(index + 1)) {
+      return {
+        hijri: {
+          year: UMALQURA_FIRST_YEAR + Math.floor(index / MONTHS_PER_YEAR),
+          month: (index % MONTHS_PER_YEAR) + 1,
+          day: day - from + 1,
+        },
+        official: announced.has(index),
+      };
+    }
+  }
+  return { hijri: base, official: false };
+}
+
 /** Civil date (unadjusted) for a Hijri date, or null if it is not in the table or not a real day. */
 export function fromHijri(hijri: HijriDate): CivilDate | null {
   const index = monthIndexOf(hijri.year, hijri.month);
@@ -140,18 +194,21 @@ export function hijriEventOn(hijri: HijriDate): HijriEvent | null {
 export interface UpcomingEvent {
   readonly event: HijriEvent;
   readonly inDays: number;
+  /** True when the event's month start is announced, so it is no longer "expected". */
+  readonly official: boolean;
 }
 
 /** R-HIJ-04: the nearest event 1-14 days ahead of `today`, or null. */
 export function upcomingEvent(
   today: CivilDate,
   adjustment: HijriAdjustment = 0,
+  official: readonly OfficialMonthStart[] = [],
 ): UpcomingEvent | null {
   const start = toEpochDay(today);
   for (let inDays = 1; inDays <= 14; inDays += 1) {
-    const hijri = toHijri(fromEpochDay(start + inDays), adjustment);
-    const event = hijri === null ? null : hijriEventOn(hijri);
-    if (event !== null) return { event, inDays };
+    const found = hijriOn(fromEpochDay(start + inDays), adjustment, official);
+    const event = found === null ? null : hijriEventOn(found.hijri);
+    if (found !== null && event !== null) return { event, inDays, official: found.official };
   }
   return null;
 }

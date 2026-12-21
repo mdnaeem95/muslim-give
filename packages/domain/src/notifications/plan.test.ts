@@ -26,6 +26,7 @@ const EMPTY: NotificationSnapshot = {
   rules: [],
   occurrences: [],
   hijriAdjustment: 0,
+  officialStarts: [],
   hasEntryToday: false,
 };
 

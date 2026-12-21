@@ -3,6 +3,7 @@ export * from './money/money.js';
 export * from './dates/civil-date.js';
 export * from './hijri/hijri.js';
 export * from './hijri/islamic-day.js';
+export * from './hijri/official-dates.js';
 export * from './dates/month-key.js';
 export * from './dates/instant.js';
 export * from './codes.js';

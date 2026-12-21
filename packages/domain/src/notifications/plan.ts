@@ -9,7 +9,7 @@ import {
 import { dueDateIn, monthsInclusive } from '../dates/month-key.js';
 import { isFriday } from '../friday.js';
 import { hijriEventsBetween, type DatedEvent } from './islamic-dates.js';
-import type { HijriAdjustment } from '../hijri/hijri.js';
+import type { HijriAdjustment, OfficialMonthStart } from '../hijri/hijri.js';
 import { nextOccurrence } from '../reminders.js';
 
 /** Spec 11.3: how far ahead the plan looks. Later ones are added as earlier ones fire. */
@@ -96,6 +96,8 @@ export interface NotificationSnapshot {
   readonly rules: readonly PlanRule[];
   readonly occurrences: readonly PlanOccurrence[];
   readonly hijriAdjustment: HijriAdjustment;
+  /** The home country's announced month starts (spec 10.9), empty when none are known. */
+  readonly officialStarts: readonly OfficialMonthStart[];
   /** Any entry is dated today: the Friday note is then skipped (R-FRI-04). */
   readonly hasEntryToday: boolean;
 }
@@ -131,8 +133,8 @@ export interface LocalMoment {
 const EVENING_BEFORE = new Set(['ramadan', 'eid_al_fitr', 'eid_al_adha']);
 
 function islamicDayItems(events: readonly DatedEvent[]): PlannedNotification[] {
-  return events.flatMap(({ date, event }): PlannedNotification[] => {
-    const expected = event.officiallyAnnounced;
+  return events.flatMap(({ date, event, official }): PlannedNotification[] => {
+    const expected = event.officiallyAnnounced && !official;
     const onTheDay: PlannedNotification = {
       key: `isl:${event.code}:${date}:day`,
       date,
@@ -264,7 +266,14 @@ export function planNotifications(
   const end = addDays(today, PLAN_DAYS);
   const all: PlannedNotification[] = [
     ...(settings.islamicDays
-      ? islamicDayItems(hijriEventsBetween(today, addDays(end, 1), snapshot.hijriAdjustment))
+      ? islamicDayItems(
+          hijriEventsBetween(
+            today,
+            addDays(end, 1),
+            snapshot.hijriAdjustment,
+            snapshot.officialStarts,
+          ),
+        )
       : []),
     ...(settings.yearly ? yearlyItems(snapshot.reminders, today, settings.showNames) : []),
     ...(settings.friday ? fridayItems(today, snapshot, settings.fridayMinutes) : []),

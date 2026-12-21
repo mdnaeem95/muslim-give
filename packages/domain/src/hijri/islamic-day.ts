@@ -1,11 +1,13 @@
 import type { CivilDate } from '../dates/civil-date.js';
 import {
   hijriEventOn,
-  toHijri,
+  hijriOn,
   upcomingEvent,
   type HijriAdjustment,
   type HijriDate,
   type HijriEvent,
+  type HijriOn,
+  type OfficialMonthStart,
 } from './hijri.js';
 
 /** R-HIJ-03: what the special-day card on the Dashboard says today. */
@@ -15,8 +17,7 @@ export type SpecialDay =
       readonly event: HijriEvent;
       /**
        * Spec 10.9: the dates the local authority announces (Ramadan, both Eids, Arafah) are
-       * "expected" until an official date is known. No official dates exist in the app yet, so
-       * they are always expected here.
+       * "expected" until the official start of their month is known.
        */
       readonly expected: boolean;
     }
@@ -47,22 +48,32 @@ const LAYLATUL_QADR_FROM_DAY = 21;
 const RAMADAN = 9;
 
 /** Everything the Dashboard needs to say about today's Islamic date (R-HIJ-02 to R-HIJ-04). */
-export function islamicDay(today: CivilDate, adjustment: HijriAdjustment): IslamicDay {
-  const hijri = toHijri(today, adjustment);
-  const next = upcomingEvent(today, adjustment);
+export function islamicDay(
+  today: CivilDate,
+  adjustment: HijriAdjustment,
+  official: readonly OfficialMonthStart[] = [],
+): IslamicDay {
+  const found = hijriOn(today, adjustment, official);
+  const next = upcomingEvent(today, adjustment, official);
   return {
-    hijri,
-    special: hijri === null ? null : specialDay(hijri),
+    hijri: found === null ? null : found.hijri,
+    special: found === null ? null : specialDay(found),
     upcoming:
       next === null
         ? null
-        : { event: next.event, inDays: next.inDays, expected: next.event.officiallyAnnounced },
+        : {
+            event: next.event,
+            inDays: next.inDays,
+            expected: next.event.officiallyAnnounced && !next.official,
+          },
   };
 }
 
-function specialDay(hijri: HijriDate): SpecialDay | null {
+function specialDay({ hijri, official }: HijriOn): SpecialDay | null {
   const event = hijriEventOn(hijri);
-  if (event !== null) return { kind: 'event', event, expected: event.officiallyAnnounced };
+  if (event !== null) {
+    return { kind: 'event', event, expected: event.officiallyAnnounced && !official };
+  }
   if (hijri.month !== RAMADAN) return null;
   const laylatulQadr = hijri.day >= LAYLATUL_QADR_FROM_DAY;
   return {
