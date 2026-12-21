@@ -26,6 +26,7 @@ import {
   type FirestoreAccess,
 } from '../lib/firestore-port';
 import type { ReceiptRejection } from '../lib/receipt-upload';
+import type { OfficialPort } from '../lib/official-sync';
 import type { ReferencePort } from '../lib/reference-sync';
 import { readSystemInstant } from '../platform/system-clock';
 import { schedule } from '../platform/timer';
@@ -80,6 +81,24 @@ export const referencePort: ReferencePort = {
   },
   readList: async (id) => {
     const snapshot = await bounded(getDoc(doc(firestore(), 'reference', id)));
+    return snapshot.exists() ? snapshot.data() : null;
+  },
+};
+
+/**
+ * The announced Hijri month starts (spec 10.9, 12.6): `config/app` names the current version of
+ * each `officialDates/{countryCode}_{hijriYear}` document. Public reads like the reference lists,
+ * so no sign-in is needed, and each read comes from the server.
+ */
+export const officialPort: OfficialPort = {
+  readVersions: async () => {
+    const snapshot = await bounded(getDoc(doc(firestore(), 'config', 'app')));
+    if (!snapshot.exists()) return null;
+    const versions: unknown = snapshot.data().officialDatesVersions;
+    return versions;
+  },
+  readDocument: async (key) => {
+    const snapshot = await bounded(getDoc(doc(firestore(), 'officialDates', key)));
     return snapshot.exists() ? snapshot.data() : null;
   },
 };

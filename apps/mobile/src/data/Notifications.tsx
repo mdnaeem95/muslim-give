@@ -27,6 +27,7 @@ import { useDataVersion } from './data-signal';
 import { useDatabase } from './DatabaseProvider';
 import { planAndSchedule } from './notification-plan';
 import { outboxSignal } from './outbox-signal';
+import { useOfficialStarts } from './OfficialDates';
 import { useProfile } from './ProfileProvider';
 
 /** The four reasons the app asks (spec 11.1). Each has its own short explanation. */
@@ -66,6 +67,8 @@ export function NotificationsProvider({
   const toast = useToast();
   const { profile } = useProfile();
   const dataVersion = useDataVersion();
+  // New announced dates move the Islamic-day notifications (R-HIJ-07).
+  const officialStarts = useOfficialStarts();
   const [permission, setPermission] = useState<PermissionState | null>(null);
   const [showNames, setShowNamesState] = useState(readShowNames);
   const [writes, setWrites] = useState(0);
@@ -144,7 +147,9 @@ export function NotificationsProvider({
     today,
     dataVersion,
     writes,
+    officialStarts,
     profile?.hijriAdjust,
+    profile?.homeCountryCode,
     profile?.fridayReminder,
   ]);
 

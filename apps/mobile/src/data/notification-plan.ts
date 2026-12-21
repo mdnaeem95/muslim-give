@@ -41,7 +41,12 @@ export async function planAndSchedule(
   if (permission === 'granted') {
     const day = readSystemDay();
     const date = makeCivilDate(day.year, day.month, day.day);
-    const snapshot = readNotificationSnapshot(db, date, profile.hijriAdjust);
+    const snapshot = readNotificationSnapshot(
+      db,
+      date,
+      profile.hijriAdjust,
+      profile.homeCountryCode,
+    );
     const plan = planNotifications(
       snapshot,
       { date, minutes: readSystemMinutes() },

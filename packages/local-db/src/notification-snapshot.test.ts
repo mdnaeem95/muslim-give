@@ -1,6 +1,14 @@
-import type { CivilDate, Hlc, Instant, MonthKey, NewDonation } from '@muslim-give/domain';
+import type {
+  CivilDate,
+  Hlc,
+  Instant,
+  MonthKey,
+  NewDonation,
+  OfficialDates,
+} from '@muslim-give/domain';
 import { ensureDevice } from './device.js';
 import type { SqlExecutor } from './executor.js';
+import { saveCachedOfficial } from './official-cache.js';
 import { readNotificationSnapshot } from './notification-snapshot.js';
 import { createRule, generateDue, type RuleFields } from './recurring.js';
 import { upsertReminder } from './reminders.js';
@@ -10,6 +18,13 @@ const NOW = '2027-03-05T01:02:03.000Z' as Instant;
 const HLC = '000001800000000-00000-dev' as Hlc;
 const WALL = 1_800_000_000_000;
 const DAY = (value: string): CivilDate => value as CivilDate;
+const SG_1448: OfficialDates = {
+  key: 'SG_1448',
+  countryCode: 'SG',
+  hijriYear: 1448,
+  version: 2,
+  starts: [{ year: 1448, month: 9, start: DAY('2027-02-09') }],
+};
 
 const rule: RuleFields = {
   amountMinor: 5000,
@@ -59,11 +74,12 @@ beforeEach(() => {
 
 describe('the notification snapshot (spec 11.3)', () => {
   it('is empty on a phone with no records', () => {
-    expect(readNotificationSnapshot(executor, DAY('2027-03-05'), 0)).toEqual({
+    expect(readNotificationSnapshot(executor, DAY('2027-03-05'), 0, 'SG')).toEqual({
       reminders: [],
       rules: [],
       occurrences: [],
       hijriAdjustment: 0,
+      officialStarts: [],
       hasEntryToday: false,
     });
   });
@@ -85,7 +101,7 @@ describe('the notification snapshot (spec 11.3)', () => {
       resumeFromMonth: null,
       backfillDecided: false,
     });
-    const snapshot = readNotificationSnapshot(executor, DAY('2027-03-05'), 1);
+    const snapshot = readNotificationSnapshot(executor, DAY('2027-03-05'), 1, 'SG');
     expect(snapshot.reminders).toEqual([{ id: 'y1', label: "Mak's birthday", monthDay: '03-02' }]);
     expect(snapshot.rules).toEqual([
       {
@@ -102,6 +118,14 @@ describe('the notification snapshot (spec 11.3)', () => {
     expect(JSON.stringify(snapshot)).not.toContain('5000');
   });
 
+  it('carries the announced month starts for the home country only', () => {
+    saveCachedOfficial(executor, SG_1448, NOW);
+    saveCachedOfficial(executor, { ...SG_1448, key: 'MY_1448', countryCode: 'MY' }, NOW);
+    const day = DAY('2027-03-05');
+    expect(readNotificationSnapshot(executor, day, 0, 'SG').officialStarts).toEqual(SG_1448.starts);
+    expect(readNotificationSnapshot(executor, day, 0, 'ID').officialStarts).toEqual([]);
+  });
+
   it('lists the months that were made, with their status', () => {
     createRule(executor, {
       id: 'r1',
@@ -112,16 +136,20 @@ describe('the notification snapshot (spec 11.3)', () => {
       backfillDecided: false,
     });
     generateDue(executor, DAY('2027-03-20'), NOW, WALL);
-    expect(readNotificationSnapshot(executor, DAY('2027-03-20'), 0).occurrences).toEqual([
+    expect(readNotificationSnapshot(executor, DAY('2027-03-20'), 0, 'SG').occurrences).toEqual([
       { ruleId: 'r1', month: '2027-03', status: 'pending' },
     ]);
   });
 
   it('knows whether an entry is dated today, and ignores deleted ones', () => {
     insert(db, 'donations', donationRow('d1', { date: '2027-03-05', deleted: 1 }));
-    expect(readNotificationSnapshot(executor, DAY('2027-03-05'), 0).hasEntryToday).toBe(false);
+    expect(readNotificationSnapshot(executor, DAY('2027-03-05'), 0, 'SG').hasEntryToday).toBe(
+      false,
+    );
     insert(db, 'donations', donationRow('d2', { date: '2027-03-05' }));
-    expect(readNotificationSnapshot(executor, DAY('2027-03-05'), 0).hasEntryToday).toBe(true);
-    expect(readNotificationSnapshot(executor, DAY('2027-03-06'), 0).hasEntryToday).toBe(false);
+    expect(readNotificationSnapshot(executor, DAY('2027-03-05'), 0, 'SG').hasEntryToday).toBe(true);
+    expect(readNotificationSnapshot(executor, DAY('2027-03-06'), 0, 'SG').hasEntryToday).toBe(
+      false,
+    );
   });
 });

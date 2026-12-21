@@ -23,6 +23,7 @@ import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useNotifications } from '../../src/data/Notifications';
+import { useOfficialStarts } from '../../src/data/OfficialDates';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
 import { budgetMessage, buildBudgetView } from '../../src/lib/budget-view';
@@ -96,6 +97,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const notifications = useNotifications();
   const db = useDatabase();
   const today = useToday();
+  const officialStarts = useOfficialStarts();
   const { space } = useTheme();
   const [donations, setDonations] = useState<readonly StoredDonation[]>(() => allDonations(db));
   const [budget, setBudget] = useState(() => readBudget(db));
@@ -139,7 +141,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const router = useRouter();
   const account = useAccount();
   // Rule R-HIJ-06: outside the table there is no Hijri date, never a wrong one.
-  const day = islamicDay(today, profile.hijriAdjust);
+  const day = islamicDay(today, profile.hijriAdjust, officialStarts);
   const hijri = day.hijri;
   const card = specialCard(day, profile.homeCountryCode, t);
   const upcoming = upcomingLine(day, t);
