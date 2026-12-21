@@ -159,8 +159,9 @@ const referencePorts: ReferenceAdminPorts = {
 };
 
 /** Who is calling a staff function: the sign-in, and the `role` custom claim set by the owner. */
-function staffCaller(auth: { uid: string; token: { role?: unknown } } | undefined): Caller | null {
-  return auth === undefined ? null : { uid: auth.uid, role: auth.token.role };
+function staffCaller(auth: { uid: string; token: object } | undefined): Caller | null {
+  if (auth === undefined) return null;
+  return { uid: auth.uid, role: 'role' in auth.token ? auth.token.role : undefined };
 }
 
 function answer(outcome: ReferenceOutcome): { version: number | null } {
