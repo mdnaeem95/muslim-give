@@ -1210,4 +1210,3 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Also in this PR: the console shows the service's error code after "That did not work"; the empty sign-in card is hidden after sign-in; `docs/firebase-setup.md` gives the Admin SDK command that turns on the authenticator app (there is no console switch); `firebase/.firebase/` (the hosting deploy cache) is no longer tracked
 - Not built, and why: the remote push topic `official-dates-<country>` (needs a new messaging package and a native build) and fetching in the background task, so a phone sees new dates when the app opens or comes to the front; the access review and rollback rehearsal, which need the console run on staging first; deploying hosting from `deploy-staging` (needs a check that staging's deploy identity may deploy hosting)
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/firebase-setup.md` (section 11), `firebase/firestore.rules` (a comment only)
-
