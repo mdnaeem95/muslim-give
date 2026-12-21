@@ -164,7 +164,7 @@ describe('R-EID-04 people in a plan', () => {
       },
     ]);
     const [item] = queued('eidPeople');
-    const payload: Record<string, unknown> = JSON.parse(item?.payload ?? '{}');
+    const payload = JSON.parse(item?.payload ?? '{}') as Record<string, unknown>;
     expect(payload).toMatchObject({
       id: 'p1',
       planId: 'plan-2027',

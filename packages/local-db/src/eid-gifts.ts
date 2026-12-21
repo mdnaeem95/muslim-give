@@ -56,7 +56,7 @@ function baseDonation(
     givingType: EID_GIVING_TYPE,
     onBehalf: 'self',
     onBehalfName: null,
-    note: `Eid ${base.plan.year} plan`,
+    note: `Eid ${String(base.plan.year)} plan`,
   };
 }
 
