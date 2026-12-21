@@ -48,6 +48,7 @@ export function tapTarget(data: unknown, action: string): TapTarget | null {
       }
       return { kind: 'answer', ruleId, month: month.value, wentOut: action === ACTION_YES };
     }
+    case null:
     default:
       return null;
   }
