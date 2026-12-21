@@ -29,6 +29,7 @@ import {
 } from '@muslim-give/domain';
 import type { StoredProfile } from '@muslim-give/local-db';
 import { Pressable, Switch, View } from 'react-native';
+import { useReferenceLists } from '../data/ReferenceLists';
 import { t } from '../i18n';
 import { formatCivilDate } from '../lib/format';
 import {
@@ -105,11 +106,13 @@ export function DonationForm({
   const overseas = draft.where === 'overseas';
   const currency = overseas ? draft.currency : profile.homeCurrency;
   const homeName = findCountry(profile.homeCountryCode)?.name ?? profile.homeCountryCode;
+  const lists = useReferenceLists();
   const setup = recipientSetup(
     draft.category,
     draft.where,
     profile.homeCountryCode,
     draft.countryCode,
+    lists,
   );
   const married = isMarried(profile.maritalStatus);
   const usesSide =

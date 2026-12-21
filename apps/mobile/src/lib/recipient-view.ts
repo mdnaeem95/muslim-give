@@ -1,5 +1,4 @@
 import {
-  bundledList,
   foldForSearch,
   referenceListId,
   searchReference,
@@ -32,24 +31,28 @@ export interface RecipientSection {
 }
 
 export type RecipientChoice =
-  { readonly kind: 'name'; readonly name: string } | { readonly kind: 'other' };
+  | { readonly kind: 'name'; readonly name: string }
+  | { readonly kind: 'other' };
 
 const OTHER_KEY = 'other';
 
 /**
  * The recipient field for a gift, or null for an individual, who is always typed. A mosque or
  * charity gets the list of the country it was given in, when there is one: the home country for a
- * gift at home, the chosen country overseas (spec 10.1, R-CTY-05).
+ * gift at home, the chosen country overseas (spec 10.1, R-CTY-05). `lists` are the ones in use, the
+ * bundled ones or newer ones from the server (spec 12.6).
  */
 export function recipientSetup(
   category: Category,
   where: 'home' | 'overseas',
   homeCountry: string,
   overseasCountry: string | null,
+  lists: Readonly<Record<string, ReferenceList>>,
 ): RecipientSetup | null {
   if (category === 'individual') return null;
   const country = where === 'home' ? homeCountry : overseasCountry;
-  return { kind: category, list: bundledList(referenceListId(category, country, where)) };
+  const id = referenceListId(category, country, where);
+  return { kind: category, list: id === null ? null : (lists[id] ?? null) };
 }
 
 /**

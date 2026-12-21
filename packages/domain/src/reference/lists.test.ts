@@ -1,7 +1,11 @@
 import {
   BUNDLED_LISTS,
   bundledList,
+  currentLists,
   defaultRecipient,
+  heldVersions,
+  listsToFetch,
+  parseReferenceList,
   referenceListId,
   searchReference,
   usedBefore,
@@ -110,5 +114,100 @@ describe('"Used before" (spec 10.1)', () => {
 
   it('lists everything when there is no list', () => {
     expect(usedBefore(['A', 'a', 'B'], null)).toEqual(['A', 'B']);
+  });
+});
+
+const wire = (over: Record<string, unknown> = {}): unknown => ({
+  version: 3,
+  updatedAt: 'ignored',
+  items: [
+    { id: 'a', name: ' Masjid A ', active: true },
+    { id: 'b', name: 'Masjid B', active: false },
+  ],
+  ...over,
+});
+
+describe('reading a list from the server (spec 12.6)', () => {
+  it('takes a good list, trimming names and keeping retired items', () => {
+    expect(parseReferenceList('mosques-SG', wire())).toEqual({
+      id: 'mosques-SG',
+      version: 3,
+      items: [
+        { id: 'a', name: 'Masjid A', active: true },
+        { id: 'b', name: 'Masjid B', active: false },
+      ],
+    });
+  });
+
+  it('refuses a list with anything wrong, whole', () => {
+    const bad = (over: Record<string, unknown>): unknown => parseReferenceList('x', wire(over));
+    expect(bad({ version: 0 })).toBeNull();
+    expect(bad({ version: 1.5 })).toBeNull();
+    expect(bad({ version: '3' })).toBeNull();
+    expect(bad({ items: 'no' })).toBeNull();
+    expect(bad({ items: new Array(1001).fill({ id: 'a', name: 'A', active: true }) })).toBeNull();
+    expect(bad({ items: [null] })).toBeNull();
+    expect(bad({ items: [[]] })).toBeNull();
+    expect(bad({ items: [{ id: '', name: 'A', active: true }] })).toBeNull();
+    expect(bad({ items: [{ id: 'x'.repeat(101), name: 'A', active: true }] })).toBeNull();
+    expect(bad({ items: [{ id: 1, name: 'A', active: true }] })).toBeNull();
+    expect(bad({ items: [{ id: 'a', name: '  ', active: true }] })).toBeNull();
+    expect(bad({ items: [{ id: 'a', name: 'x'.repeat(121), active: true }] })).toBeNull();
+    expect(bad({ items: [{ id: 'a', name: 4, active: true }] })).toBeNull();
+    expect(bad({ items: [{ id: 'a', name: 'A', active: 'yes' }] })).toBeNull();
+    expect(
+      bad({
+        items: [
+          { id: 'a', name: 'A', active: true },
+          { id: 'a', name: 'B', active: true },
+        ],
+      }),
+    ).toBeNull();
+    expect(parseReferenceList('x', null)).toBeNull();
+    expect(parseReferenceList('x', [])).toBeNull();
+    expect(parseReferenceList('x', 'text')).toBeNull();
+  });
+});
+
+describe('which lists are used and fetched', () => {
+  const newer = (id: string, version: number): ReferenceList => ({
+    id,
+    version,
+    items: [{ id: 'z', name: 'Z', active: true }],
+  });
+
+  it('holds the bundled versions until a newer list is cached', () => {
+    expect(heldVersions([])).toEqual({
+      'mosques-SG': 1,
+      'charities-SG': 1,
+      'mosques-SA-symbolic': 1,
+    });
+    expect(
+      heldVersions([newer('mosques-SG', 4), newer('charities-SG', 1), newer('unknown', 9)])[
+        'mosques-SG'
+      ],
+    ).toBe(4);
+    expect(heldVersions([newer('charities-SG', 1)])['charities-SG']).toBe(1);
+    expect(Object.keys(heldVersions([newer('unknown', 9)]))).toHaveLength(3);
+  });
+
+  it('uses a cached list only when it is newer than the bundled one', () => {
+    const lists = currentLists([
+      newer('mosques-SG', 2),
+      newer('charities-SG', 1),
+      newer('unknown', 5),
+    ]);
+    expect(lists['mosques-SG']?.items).toHaveLength(1);
+    expect(lists['charities-SG']).toBe(BUNDLED_LISTS['charities-SG']);
+    expect(lists.unknown).toBeUndefined();
+  });
+
+  it('fetches the lists the server has on a newer version', () => {
+    const held = { a: 2, b: 2, c: 2, d: 2 };
+    expect(listsToFetch(held, { a: 3, b: 2, c: 1, d: 'x', e: 9 })).toEqual(['a']);
+    expect(listsToFetch(held, { a: 2.5, b: 3 })).toEqual(['b']);
+    expect(listsToFetch({ a: 0 }, { a: 1 })).toEqual(['a']);
+    expect(listsToFetch(held, null)).toEqual([]);
+    expect(listsToFetch(held, [])).toEqual([]);
   });
 });

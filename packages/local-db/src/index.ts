@@ -4,6 +4,7 @@ export * from './outbox.js';
 export * from './migrate.js';
 export * from './migrations.generated.js';
 export * from './donations.js';
+export * from './ref-cache.js';
 export * from './account-switch.js';
 export * from './export-rows.js';
 export * from './receipts.js';

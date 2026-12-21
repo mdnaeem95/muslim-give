@@ -1,3 +1,4 @@
+import { BUNDLED_LISTS } from '@muslim-give/domain';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isTypedName, recipientChoice, recipientSections, recipientSetup } from './recipient-view';
@@ -9,35 +10,52 @@ const en = JSON.parse(
 const say = (key: CopyKey): string => en[key] ?? key;
 
 function mosques() {
-  const setup = recipientSetup('mosque', 'home', 'SG', null);
+  const setup = recipientSetup('mosque', 'home', 'SG', null, BUNDLED_LISTS);
   if (setup === null) throw new Error('expected a setup');
   return setup;
 }
 function charities() {
-  const setup = recipientSetup('charity', 'home', 'SG', null);
+  const setup = recipientSetup('charity', 'home', 'SG', null, BUNDLED_LISTS);
   if (setup === null) throw new Error('expected a setup');
   return setup;
 }
 
 describe('which recipient field a gift gets (spec 10.1, R-CTY-05)', () => {
   it('is a plain text box for an individual', () => {
-    expect(recipientSetup('individual', 'home', 'SG', null)).toBeNull();
+    expect(recipientSetup('individual', 'home', 'SG', null, BUNDLED_LISTS)).toBeNull();
   });
 
   it('uses the home country list for a gift at home', () => {
     expect(mosques().list?.id).toBe('mosques-SG');
     expect(charities().list?.id).toBe('charities-SG');
-    expect(recipientSetup('mosque', 'home', 'MY', 'SG')?.list).toBeNull();
+    expect(recipientSetup('mosque', 'home', 'MY', 'SG', BUNDLED_LISTS)?.list).toBeNull();
   });
 
   it('uses the chosen country overseas, and the symbolic mosques for Saudi Arabia', () => {
-    expect(recipientSetup('mosque', 'overseas', 'SG', 'SA')?.list?.id).toBe('mosques-SA-symbolic');
-    expect(recipientSetup('charity', 'overseas', 'SG', 'SA')?.list).toBeNull();
-    expect(recipientSetup('mosque', 'overseas', 'SG', null)?.list).toBeNull();
+    expect(recipientSetup('mosque', 'overseas', 'SG', 'SA', BUNDLED_LISTS)?.list?.id).toBe(
+      'mosques-SA-symbolic',
+    );
+    expect(recipientSetup('charity', 'overseas', 'SG', 'SA', BUNDLED_LISTS)?.list).toBeNull();
+    expect(recipientSetup('mosque', 'overseas', 'SG', null, BUNDLED_LISTS)?.list).toBeNull();
+  });
+
+  it('uses a newer list from the server in place of the bundled one, and none when it is missing', () => {
+    const served = {
+      id: 'mosques-SG',
+      version: 2,
+      items: [{ id: 'n', name: 'Masjid New', active: true }],
+    };
+    expect(recipientSetup('mosque', 'home', 'SG', null, { 'mosques-SG': served })?.list).toBe(
+      served,
+    );
+    expect(recipientSetup('mosque', 'home', 'SG', null, {})?.list).toBeNull();
   });
 
   it('has no list where the person types the name', () => {
-    expect(recipientSetup('charity', 'home', 'MY', null)).toEqual({ kind: 'charity', list: null });
+    expect(recipientSetup('charity', 'home', 'MY', null, BUNDLED_LISTS)).toEqual({
+      kind: 'charity',
+      list: null,
+    });
   });
 });
 

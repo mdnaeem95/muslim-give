@@ -26,6 +26,7 @@ import {
   type FirestoreAccess,
 } from '../lib/firestore-port';
 import type { ReceiptRejection } from '../lib/receipt-upload';
+import type { ReferencePort } from '../lib/reference-sync';
 import { readSystemInstant } from '../platform/system-clock';
 import { schedule } from '../platform/timer';
 
@@ -63,6 +64,25 @@ export async function readReceiptRejections(uid: string): Promise<ReceiptRejecti
     return { id: found.id, reason: typeof reason === 'string' ? reason : '' };
   });
 }
+
+/**
+ * The server-managed reference lists (spec 12.6): `config/app` names the current version of each
+ * list, and `reference/{listId}` holds it. Anyone may read them (the rules allow no writes), so no
+ * sign-in is needed. Each read comes from the server, so no connection fails rather than reporting
+ * that nothing changed.
+ */
+export const referencePort: ReferencePort = {
+  readVersions: async () => {
+    const snapshot = await bounded(getDoc(doc(firestore(), 'config', 'app')));
+    if (!snapshot.exists()) return null;
+    const versions: unknown = snapshot.data().referenceVersions;
+    return versions;
+  },
+  readList: async (id) => {
+    const snapshot = await bounded(getDoc(doc(firestore(), 'reference', id)));
+    return snapshot.exists() ? (snapshot.data() as unknown) : null;
+  },
+};
 
 /** Firestore (React Native Firebase, modular API) for one user, behind the app's own interface. */
 export function createFirestoreAccess(uid: string): FirestoreAccess {
