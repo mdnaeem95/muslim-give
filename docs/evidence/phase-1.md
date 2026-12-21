@@ -1121,4 +1121,3 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage, Metro, the real `expo-background-task` and `expo-task-manager` types, and the custom entry file did not run here; `pnpm-lock.yaml` is not updated
 - Not built, and why: the sync step. It would be a second copy of the app's sync set-up (sign-in, the pause during a merge or sign-out, the receipt queue) that cannot be checked without a phone, and the app already syncs when it opens. The reference and official-dates step comes with the official-dates PR, as there is nothing to refresh yet. Neither is needed for the notifications to stay planned
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
-
