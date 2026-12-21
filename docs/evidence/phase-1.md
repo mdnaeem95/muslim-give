@@ -1037,3 +1037,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage, Metro and the real React Native types did not run here. The screen was type-checked against the real local code with stand-ins for `react`, `react-native` and Expo, so only errors from my own props, data calls and copy keys are trusted. Nothing was rendered
 - Not built, and why: editing a person's name, amount or group after adding (not in R-EID-04 to R-EID-06; remove and add again); a custom amount on the Add someone form (the spec lists chips only); notifications about Eid (Phase 3 notification work)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Islamic dates: Dashboard card and Profile adjustment
+
+- Spec items: 10.9 (R-HIJ-02, R-HIJ-03, R-HIJ-04, R-HIJ-06, the "expected" tag), 10.3 (greeting line and special-day card with "Log a donation" preset), E-20 (adjustment +1)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/domain/src/hijri/islamic-day.test.ts` (event days, Ramadan days, Laylatul Qadr from day 21, coming up, adjustment, outside the table); `apps/mobile/src/lib/islamic-view.test.ts` (card words, expected note by country, greeting line, adjustment choices, occasion from the route, every event code is a Log occasion); `packages/local-db/src/profile.test.ts` (adjustment saved, read, queued, unchanged by other saves, corrupt value refused)
+- What the tests prove: given a date and an adjustment, the card, the greeting line and the saved setting are right, including the day-before-Eid case with +1. They do not prove how the card looks, that the Log tab applies the occasion when opened, or that official dates replace the calculation (official dates are not built yet, so every announced date is shown as expected)
+- Mutation checks: not run
+- Manual or device checks: pending, on a simulator with the date changed (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native and Expo Router types did not run here. The three changed screens were type-checked against the real local code with stand-ins for the platform packages. Nothing was rendered
+- Not built, and why: official month starts per country (the server list and its publishing come later in Phase 4; until then every announced date is "expected"); the Friday card, yearly reminders and notifications (separate PRs)
+- Spec or docs updated: `docs/evidence/phase-1.md`

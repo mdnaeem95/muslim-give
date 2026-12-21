@@ -1,4 +1,9 @@
-import { CATEGORIES, buildDashboard, showDashboardAccountBar, toHijri } from '@muslim-give/domain';
+import {
+  CATEGORIES,
+  buildDashboard,
+  islamicDay,
+  showDashboardAccountBar,
+} from '@muslim-give/domain';
 import {
   allDonations,
   answerPending,
@@ -35,6 +40,7 @@ import {
   type HistoryFilter,
 } from '../../src/lib/dashboard-view';
 import { formatCivilDate, formatHijriDate } from '../../src/lib/format';
+import { specialCard, upcomingLine } from '../../src/lib/islamic-view';
 import { heroTone } from '../../src/lib/meter';
 import { describeDonation } from '../../src/lib/log-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
@@ -122,7 +128,10 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const router = useRouter();
   const account = useAccount();
   // Rule R-HIJ-06: outside the table there is no Hijri date, never a wrong one.
-  const hijri = toHijri(today, 0);
+  const day = islamicDay(today, profile.hijriAdjust);
+  const hijri = day.hijri;
+  const card = specialCard(day, profile.homeCountryCode, t);
+  const upcoming = upcomingLine(day, t);
   const greeting = t(greetingKey(profile.name), { name: profile.name });
   const history = historyRows(donations, filter, HISTORY_COUNT);
 
@@ -162,7 +171,33 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
     <Screen>
       <AppText variant="title">{greeting}</AppText>
       <AppText>{formatCivilDate(today)}</AppText>
-      {hijri === null ? null : <AppText muted>{formatHijriDate(hijri)}</AppText>}
+      {hijri === null ? null : (
+        <AppText muted>
+          {upcoming === null ? formatHijriDate(hijri) : `${formatHijriDate(hijri)} ${upcoming}`}
+        </AppText>
+      )}
+
+      {card === null ? null : (
+        <Card tone="hero">
+          <AppText variant="heading" color="heroAccent">
+            {card.title}
+          </AppText>
+          <AppText>{card.body}</AppText>
+          {card.expectedNote === null ? null : (
+            <AppText variant="caption" muted>
+              {card.expectedNote}
+            </AppText>
+          )}
+          <Button
+            label={t('islamic.log')}
+            tone="onHero"
+            accessibilityLabel={t('islamic.log.accessibility', { name: card.title })}
+            onPress={() => {
+              router.push({ pathname: '/log', params: { occasion: card.occasion } });
+            }}
+          />
+        </Card>
+      )}
 
       {showDashboardAccountBar(donations.length, account.linked) ? (
         <Card>

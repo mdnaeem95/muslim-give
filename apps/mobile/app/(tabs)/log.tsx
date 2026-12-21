@@ -17,8 +17,8 @@ import {
   type StoredDonation,
   type StoredProfile,
 } from '@muslim-give/local-db';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert as NativeAlert } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
@@ -34,6 +34,7 @@ import {
   type BudgetView,
 } from '../../src/lib/budget-view';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
+import { occasionFromParam } from '../../src/lib/islamic-view';
 import { describeDonation } from '../../src/lib/log-view';
 import { backfillQuestion, setupMessage } from '../../src/lib/monthly-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
@@ -79,6 +80,16 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const [recent, setRecent] = useState<readonly StoredDonation[]>(() =>
     latestDonations(db, RECENT_COUNT),
   );
+
+  // The special-day card on the Dashboard opens this tab with an occasion (spec 10.3). It is used
+  // once and then cleared, so it never overwrites what the person chooses later.
+  const { occasion: occasionParam } = useLocalSearchParams<{ occasion?: string }>();
+  useEffect(() => {
+    const preset = occasionFromParam(occasionParam);
+    if (preset === undefined) return;
+    setDraft((current) => ({ ...current, occasion: preset }));
+    router.setParams({ occasion: undefined });
+  }, [occasionParam, router]);
 
   const update = (next: DonationDraft): void => {
     setDraft(next);
