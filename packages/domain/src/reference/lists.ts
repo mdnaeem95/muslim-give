@@ -210,3 +210,82 @@ export function usedBefore(
   }
   return result;
 }
+
+/** Limits on a list from the server, so a bad document cannot fill the phone (spec 12.6). */
+export const REFERENCE_LIMITS = { items: 1000, id: 100, name: 120 } as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseItem(value: unknown): ReferenceItem | null {
+  if (!isRecord(value)) return null;
+  const { id, name, active } = value;
+  if (typeof id !== 'string' || id === '' || id.length > REFERENCE_LIMITS.id) return null;
+  if (typeof name !== 'string' || name.trim() === '' || name.length > REFERENCE_LIMITS.name) {
+    return null;
+  }
+  if (typeof active !== 'boolean') return null;
+  return { id, name: name.trim(), active };
+}
+
+/**
+ * A list as the server or the phone's cache holds it, or null when anything is wrong with it: the
+ * app then keeps the list it has. A list is taken whole or not at all.
+ */
+export function parseReferenceList(id: string, raw: unknown): ReferenceList | null {
+  if (!isRecord(raw)) return null;
+  const { version, items } = raw;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return null;
+  if (!Array.isArray(items) || items.length > REFERENCE_LIMITS.items) return null;
+  const parsed: ReferenceItem[] = [];
+  const seen = new Set<string>();
+  for (const value of items as unknown[]) {
+    const item = parseItem(value);
+    if (item === null || seen.has(item.id)) return null;
+    seen.add(item.id);
+    parsed.push(item);
+  }
+  return { id, version, items: parsed };
+}
+
+/** The version of each list the app already holds: the bundled one, or a newer one from the cache. */
+export function heldVersions(cached: readonly ReferenceList[]): Readonly<Record<string, number>> {
+  const held: Record<string, number> = {};
+  for (const [id, bundled] of Object.entries(BUNDLED_LISTS)) held[id] = bundled.version;
+  for (const list of cached) {
+    const current = held[list.id];
+    if (current !== undefined && list.version > current) held[list.id] = list.version;
+  }
+  return held;
+}
+
+/** Every list in use: the bundled one, replaced by the cached one when that is newer. */
+export function currentLists(
+  cached: readonly ReferenceList[],
+): Readonly<Record<string, ReferenceList>> {
+  const lists: Record<string, ReferenceList> = { ...BUNDLED_LISTS };
+  for (const list of cached) {
+    const current = lists[list.id];
+    if (current !== undefined && list.version > current.version) lists[list.id] = list;
+  }
+  return lists;
+}
+
+/**
+ * The lists to fetch: those the server says are on a newer version than the app holds. It reads
+ * `config/app.referenceVersions` (spec 12.6); lists the app does not know are ignored, and so is a
+ * version that is not a whole number.
+ */
+export function listsToFetch(
+  held: Readonly<Record<string, number>>,
+  served: unknown,
+): readonly string[] {
+  if (!isRecord(served)) return [];
+  return Object.entries(held)
+    .filter(([id, have]) => {
+      const version = served[id];
+      return typeof version === 'number' && Number.isInteger(version) && version > have;
+    })
+    .map(([id]) => id);
+}

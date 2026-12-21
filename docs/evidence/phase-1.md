@@ -1145,3 +1145,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native types did not run here. `RecipientField`, `DonationForm` and the two screens were type-checked only against stand-ins. Nothing was rendered
 - Not built, and why: fetching lists from the server, `config/app.referenceVersions` and the publish and rollback path (the next PR). Because of that the bundled list is the only list. The saved gift keeps the name only; the list item ID (`recipient_ref_id`) is not stored yet. The charity list is a starter set that needs the author's review, as the sources confirm these organisations exist but not that the list is complete
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Reference lists from the server
+
+- Spec items: 12.6 (a bundled snapshot of each list, the app compares versions with `config/app.referenceVersions` on foreground and fetches only the lists that changed), 12.3 (the `reference` and `config` paths are readable by anyone and writable by no client; already in `firebase/firestore.rules`)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/domain/src/reference/lists.test.ts` (reading a list from the server whole or not at all; which version is held; which lists are fetched), `packages/local-db/src/ref-cache.test.ts` (keep, replace and read back; a bad row is skipped), `apps/mobile/src/lib/reference-sync.test.ts` (only newer lists are fetched; a failing, missing, broken or not-newer list is skipped and the others still saved; no versions is not an error; a failed read of the versions is reported), `apps/mobile/src/lib/recipient-view.test.ts` (a served list replaces the bundled one)
+- What the tests prove: the rules for what is fetched and kept, and that a bad document never replaces a good list. They do not prove that Firestore returns these shapes, that the app asks when it comes to the front, or that the cache survives an app restart
+- Mutation checks: run by hand on the compiled stand-in: keeping a list that is not newer than held, and fetching a list at the version already held, each made tests fail; reverted
+- Manual or device checks: pending (see the PR description). The app cannot be tested against a real list until the publish function exists, so the manual check writes one by hand in the Firebase console
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `@react-native-firebase/firestore` types did not run here. `ReferenceLists.tsx`, `firestore-native.ts` and `_layout.tsx` were type-checked only against stand-ins. The Firestore rules were not changed and no rules test ran
+- Not built, and why: `publishReferenceList` (with the audit entry and rollback), the admin console, and the rollback rehearsal. They are the next PRs, and until they are in nobody can publish a list except by hand in the console. The ID of the chosen item is still not saved with a gift
+- Spec or docs updated: `docs/evidence/phase-1.md`
