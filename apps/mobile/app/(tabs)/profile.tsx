@@ -7,12 +7,14 @@ import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
+import { useNotifications } from '../../src/data/Notifications';
 import { useExportData } from '../../src/data/useExportData';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { seedTestDonations } from '../../src/data/seed-test-data';
 import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
 import { adjustmentFrom, adjustmentOptions } from '../../src/lib/islamic-view';
+import { profileNotice } from '../../src/lib/notification-view';
 import { homeFor } from '../../src/lib/profile-view';
 import { profileRows } from '../../src/lib/reminder-view';
 import { signOutFailureKey } from '../../src/lib/sign-out';
@@ -46,6 +48,9 @@ export default function ProfileScreen(): React.JSX.Element {
   const { colors, space } = useTheme();
   const exportData = useExportData();
   const { profile, save } = useProfile();
+  const notifications = useNotifications();
+  const notice =
+    notifications.permission === null ? null : profileNotice(notifications.permission, t);
   const [name, setName] = useState(profile?.name ?? '');
   const [marital, setMarital] = useState<MaritalStatus | null>(profile?.maritalStatus ?? null);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
@@ -191,11 +196,48 @@ export default function ProfileScreen(): React.JSX.Element {
                 trackColor={{ true: colors.primary }}
                 onValueChange={(fridayReminder) => {
                   saved(save({ fridayReminder }));
+                  // Spec 11.1: the first time it is turned on, ask for notifications in context.
+                  if (fridayReminder) void notifications.ensure('friday');
                 }}
               />
             </View>
             <AppText variant="caption" muted>
               {t('friday.profile.hint')}
+            </AppText>
+          </Card>
+          <Card>
+            <AppText variant="heading">{t('notify.profile.title')}</AppText>
+            {notice === null ? null : (
+              <>
+                <AppText>{notice.text}</AppText>
+                <Button
+                  label={notice.action}
+                  tone="secondary"
+                  onPress={notifications.openSettings}
+                />
+              </>
+            )}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: space.sm,
+                minHeight: touchTarget,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText weight="semibold">{t('notify.names')}</AppText>
+              </View>
+              <Switch
+                accessibilityLabel={t('notify.names')}
+                value={notifications.showNames}
+                trackColor={{ true: colors.primary }}
+                onValueChange={notifications.setShowNames}
+              />
+            </View>
+            <AppText variant="caption" muted>
+              {t('notify.names.hint')}
             </AppText>
           </Card>
           <Card>

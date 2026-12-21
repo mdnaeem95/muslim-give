@@ -29,6 +29,7 @@ import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
+import { useNotifications } from '../../src/data/Notifications';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { DonationForm } from '../../src/forms/DonationForm';
 import { t } from '../../src/i18n';
@@ -81,6 +82,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const toast = useToast();
   const account = useAccount();
   const router = useRouter();
+  const notifications = useNotifications();
   const context: FormContext = {
     home: { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
     maritalStatus: profile.maritalStatus,
@@ -340,6 +342,8 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           setRecent(latestDonations(db, RECENT_COUNT));
           setMonthBudget(budgetNow());
           toast(setupMessage(outcome, t));
+          // Spec 11.1: a month that waits for "Did it go out?" can only remind through a notification.
+          if (monthly.mode === 'confirm') void notifications.ensure('monthly');
           return;
       }
     } catch (error: unknown) {
@@ -377,6 +381,8 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           suggested: suggestedLabel(draft, t),
           onToggle: (on) => {
             setReminder((current) => ({ ...current, on }));
+            // Spec 11.1: the first time "Remind me every year" is ticked, ask in context.
+            if (on) void notifications.ensure('yearly');
           },
           onChange: (label) => {
             setReminder((current) => ({ ...current, label }));

@@ -22,6 +22,7 @@ import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
+import { useNotifications } from '../../src/data/Notifications';
 import { useProfile } from '../../src/data/ProfileProvider';
 import { t } from '../../src/i18n';
 import { budgetMessage, buildBudgetView } from '../../src/lib/budget-view';
@@ -92,6 +93,7 @@ export default function DashboardScreen(): React.JSX.Element {
 
 function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.Element {
   const { save } = useProfile();
+  const notifications = useNotifications();
   const db = useDatabase();
   const today = useToday();
   const { space } = useTheme();
@@ -215,6 +217,16 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
               router.push({ pathname: '/log', params: { occasion: card.occasion } });
             }}
           />
+          {notifications.permission === 'undetermined' ? (
+            <Button
+              label={t('notify.islamic.remind')}
+              tone="onHero"
+              onPress={() => {
+                // Spec 11.1: one of the four places where notifications are asked for, in context.
+                void notifications.ensure('islamic');
+              }}
+            />
+          ) : null}
         </Card>
       )}
 

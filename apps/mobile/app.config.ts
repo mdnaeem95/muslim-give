@@ -14,12 +14,16 @@ const SENTRY_PLUGIN: [string, object] = [
  * Permissions the app never uses and must not ask for. A receipt photo is chosen with the system
  * picker, which needs none of them, and Google Play will not accept READ_MEDIA_IMAGES for an app
  * that can use that picker. Listing them here removes them from the final manifest even when a
- * library adds them (spec 14.1: the camera is the only permission the app asks for).
+ * library adds them (spec 14.1: the camera, and notifications once the person agrees, are all the app asks for).
  */
 const BLOCKED_ANDROID_PERMISSIONS = [
   'android.permission.READ_MEDIA_IMAGES',
   'android.permission.READ_MEDIA_VIDEO',
   'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+  // Spec 11.3: reminders may arrive up to about 15 minutes late. Play restricts the exact-alarm
+  // permissions, so no library may add them.
+  'android.permission.SCHEDULE_EXACT_ALARM',
+  'android.permission.USE_EXACT_ALARM',
 ];
 
 /**
@@ -183,6 +187,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       'expo-document-picker',
+      // Local reminders (spec 11). Adds the iOS notification capability and, on Android, the
+      // boot receiver that schedules them again after a restart and the notification permission
+      // for Android 13 and later. The exact-alarm permissions are blocked above, not requested.
+      'expo-notifications',
       ['expo-splash-screen', SPLASH],
       // Google sign-in (spec 9.4). With Firebase it needs no options: it reads each platform's
       // `googleServicesFile` above, which is why those files are given to the build.
