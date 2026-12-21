@@ -1,5 +1,5 @@
 import type { CivilDate, Hlc, Instant, MonthKey } from '@muslim-give/domain';
-import { answerPending, pendingMonths } from './confirmations.js';
+import { answerPending, findPendingOccurrence, pendingMonths } from './confirmations.js';
 import { ensureDevice } from './device.js';
 import { allDonations, deleteDonation } from './donations.js';
 import type { SqlExecutor } from './executor.js';
@@ -183,5 +183,25 @@ describe('R-REC-06 answering', () => {
       code: 'device.missing',
     });
     expect(allDonations(executor)).toEqual([]);
+  });
+});
+
+describe('finding the month a notification button names', () => {
+  it('finds a waiting month by rule and month, and nothing for another month or rule', () => {
+    addRule('r1');
+    generate('2027-03-20');
+    const found = findPendingOccurrence(executor, 'r1', '2027-02' as MonthKey);
+    expect(found).not.toBeNull();
+    expect(findPendingOccurrence(executor, 'r1', '2026-12' as MonthKey)).toBeNull();
+    expect(findPendingOccurrence(executor, 'nope', '2027-02' as MonthKey)).toBeNull();
+  });
+
+  it('finds nothing once the month is answered', () => {
+    addRule('r1');
+    generate('2027-03-20');
+    const id = findPendingOccurrence(executor, 'r1', '2027-02' as MonthKey);
+    expect(id).not.toBeNull();
+    answerPending(executor, id ?? '', false, NOW, WALL);
+    expect(findPendingOccurrence(executor, 'r1', '2027-02' as MonthKey)).toBeNull();
   });
 });

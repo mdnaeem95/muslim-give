@@ -2,7 +2,14 @@ import * as Notifications from 'expo-notifications';
 import KeyValueStore from 'expo-sqlite/kv-store';
 import { Alert, Linking, Platform } from 'react-native';
 import { t } from '../i18n';
-import type { PermissionState, SchedulePort } from '../lib/notification-view';
+import {
+  ACTION_NO,
+  ACTION_YES,
+  CATEGORY_GENERAL,
+  CATEGORY_MONTHLY,
+  type PermissionState,
+  type SchedulePort,
+} from '../lib/notification-view';
 import { localMoment } from './system-clock';
 
 /**
@@ -39,6 +46,7 @@ export function configureNotifications(): void {
         shouldSetBadge: false,
       }),
   });
+  setUpCategories();
   if (Platform.OS !== 'android') return;
   const channels = [
     ['islamic_days', 'notify.channel.islamic_days'],
@@ -52,6 +60,31 @@ export function configureNotifications(): void {
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }
+}
+
+/**
+ * Spec 11.2: the buttons on a monthly question, and the iOS placeholder shown where the person
+ * hides previews. Pressing a button opens the app, so the write happens with the whole app running.
+ */
+function setUpCategories(): void {
+  const placeholder = { previewPlaceholder: t('notify.placeholder') };
+  void Notifications.setNotificationCategoryAsync(CATEGORY_GENERAL, [], placeholder);
+  void Notifications.setNotificationCategoryAsync(
+    CATEGORY_MONTHLY,
+    [
+      {
+        identifier: ACTION_YES,
+        buttonTitle: t('notify.action.yes'),
+        options: { opensAppToForeground: true },
+      },
+      {
+        identifier: ACTION_NO,
+        buttonTitle: t('notify.action.no'),
+        options: { opensAppToForeground: true },
+      },
+    ],
+    placeholder,
+  );
 }
 
 /** Spec 11.1: whether notifications are allowed, never asked about, or refused. */
@@ -118,7 +151,12 @@ export const systemSchedule: SchedulePort = {
   schedule: async (item) => {
     await Notifications.scheduleNotificationAsync({
       identifier: item.id,
-      content: { title: item.title, body: item.body, data: { key: item.key } },
+      content: {
+        title: item.title,
+        body: item.body,
+        data: item.data,
+        categoryIdentifier: item.category,
+      },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: localMoment(item.at.year, item.at.month, item.at.day, item.at.hour, item.at.minute),
@@ -128,3 +166,22 @@ export const systemSchedule: SchedulePort = {
   },
   cancel: (id) => Notifications.cancelScheduledNotificationAsync(id),
 };
+
+/** What the person did with a notification: tapped it, or pressed one of its buttons. */
+export interface NotificationReply {
+  /** Identifies this response, so it is handled once. */
+  readonly id: string;
+  readonly action: string;
+  readonly data: unknown;
+}
+
+/** The latest notification the person responded to, including the one that opened the app. */
+export function useNotificationReply(): NotificationReply | null {
+  const response = Notifications.useLastNotificationResponse();
+  if (response === undefined || response === null) return null;
+  return {
+    id: `${response.notification.request.identifier}|${response.actionIdentifier}|${String(response.notification.date)}`,
+    action: response.actionIdentifier,
+    data: response.notification.request.content.data,
+  };
+}

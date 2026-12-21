@@ -103,3 +103,21 @@ export function answerPending(
     return { status: 'logged', amountMinor: donation.amountMinor, currency: donation.currency };
   });
 }
+
+/**
+ * The month of a rule that is waiting for "Did it go out?", or null when it is not (answered, on
+ * this or another phone; or not made yet). A notification button names the rule and the month, and
+ * this is how the app finds the record to answer.
+ */
+export function findPendingOccurrence(
+  db: SqlExecutor,
+  ruleId: string,
+  month: MonthKey,
+): string | null {
+  const [row] = db.all(
+    `select id from recurring_occurrences
+     where rule_id = ? and month = ? and deleted = 0 and status = 'pending'`,
+    [ruleId, month],
+  );
+  return row === undefined ? null : text(row.id);
+}

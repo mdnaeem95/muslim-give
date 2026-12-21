@@ -8,6 +8,7 @@ import { ClockProvider } from '../src/clock/ClockProvider';
 import { DatabaseProvider } from '../src/data/DatabaseProvider';
 import { MonthlyGiving } from '../src/data/MonthlyGiving';
 import { NotificationsProvider } from '../src/data/Notifications';
+import { NotificationTaps } from '../src/data/NotificationTaps';
 import { ProfileProvider } from '../src/data/ProfileProvider';
 import { createClock } from '../src/lib/clock';
 import { startCrashReporting } from '../src/observability/sentry';
@@ -45,6 +46,7 @@ export default function RootLayout(): React.JSX.Element | null {
                     <MergeProvider>
                       <SessionWatcher />
                       <MonthlyGiving>
+                        <NotificationTaps />
                         <Stack screenOptions={{ headerShown: false }}>
                           <Stack.Screen name="donation/[id]" />
                           <Stack.Screen name="donation/edit/[id]" />

@@ -1097,3 +1097,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage, the real `expo-notifications` and `expo-sqlite/kv-store` types and Metro did not run here (no packages could be installed); the provider, the platform file and the changed screens were type-checked only against stand-ins. `pnpm-lock.yaml` is not updated for the new package
 - Not built, and why: tapping a notification to open the matching screen, the "Yes, log it" and "It didn't" buttons and the iOS hidden-preview placeholder (next PR, they need the response listener and a native category); the daily background task and the reboot check; the Friday time choice (default 11:00 as the spec says); official dates and remote push
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
+
+## Notifications: taps and the monthly buttons
+
+- Spec items: 11.2 (a tap opens the matching screen with presets; "Yes, log it" and "It didn't" open the app and apply the choice; the iOS hidden-preview placeholder), R-REC-06 (answering a month), R-LOG-07 (preset from a reminder)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/notification-tap.test.ts` (each kind of notification leads to the right screen and preset; a notification that lost its detail opens the Dashboard; one that is not ours does nothing; the two buttons name the rule and month and mean yes and no; a button with an unusable rule or month opens the Dashboard instead of guessing; what the person is told afterwards); `apps/mobile/src/lib/notification-view.test.ts` (what a tap carries holds no name or amount; only the monthly question has the buttons); `packages/local-db/src/confirmations.test.ts` (a waiting month is found by rule and month, and not once answered)
+- What the tests prove: the decision from "what the notification carried and which button" to "what the app does" is right, and that a button answers exactly the month it names. They do not prove that the buttons appear, that pressing one reaches the app when it was closed, or that the iOS placeholder shows
+- Mutation checks: run by hand on the compiled stand-in: swapping yes and no, and letting any tap answer, each made a test fail; reverted
+- Manual or device checks: pending, on a real iPhone and Android phone (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `expo-notifications` types (categories, `useLastNotificationResponse`) did not run here; the component and platform file were type-checked only against stand-ins. Nothing was rendered
+- Not built, and why: the daily background task and the reboot check; official dates and remote push; the Friday time choice. A Friday note opens the Dashboard, where its card and "Log again" button are, rather than the Log
+- Spec or docs updated: `docs/evidence/phase-1.md`

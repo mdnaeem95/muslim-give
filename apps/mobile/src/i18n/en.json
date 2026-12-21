@@ -803,5 +803,8 @@
   "notify.channel.islamic_days": "Special Islamic days",
   "notify.channel.dates_to_remember": "Dates to remember",
   "notify.channel.friday": "Friday",
-  "notify.channel.monthly_giving": "Monthly giving"
+  "notify.channel.monthly_giving": "Monthly giving",
+  "notify.action.yes": "Yes, log it",
+  "notify.action.no": "It didn't",
+  "notify.placeholder": "A reminder from Muslim Give"
 }
