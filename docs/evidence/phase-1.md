@@ -1157,3 +1157,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `@react-native-firebase/firestore` types did not run here. `ReferenceLists.tsx`, `firestore-native.ts` and `_layout.tsx` were type-checked only against stand-ins. The Firestore rules were not changed and no rules test ran
 - Not built, and why: `publishReferenceList` (with the audit entry and rollback), the admin console, and the rollback rehearsal. They are the next PRs, and until they are in nobody can publish a list except by hand in the console. The ID of the chosen item is still not saved with a gift
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Publishing reference lists
+
+- Spec items: 12.6 (versions that only go up, retired items stay), 12.7 (the console never writes Firestore; staff roles by custom claim), 11.4 and the function table in 12.2 (`publishReferenceList`), 13.1 T9 (versioned documents with rollback), decision D-07 (answered for a single operator: one person, two steps)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `functions/src/reference-admin.test.ts` (who may call what; the checks on items; saving a draft; publishing with the checklist, the waiting period, the retired-items guard and a list that changed underneath; rolling back)
+- What the tests prove: the rules of the three functions against stand-in ports. They do not prove that the Firestore transaction writes what the rules say it does, that the claim reaches the token, or that a phone then picks the new version up
+- Mutation checks: run by hand on the compiled stand-in: allowing a publish at exactly the waiting period, and allowing a rollback to the current version, each made tests fail; reverted
+- Manual or device checks: pending. Nothing can call the functions until the admin console exists (next PR), so the check after deploy is only that they are listed and refuse an anonymous call (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage, and the real `firebase-admin` and `firebase-functions` types did not run here. `functions/src/index.ts` was not type-checked at all, because the packages are not installed in the sandbox. The Firestore transaction in `index.ts` is excluded from coverage like the rest of that file and was not run, not even on the emulator
+- Deviation from the spec: D-07 and 12.7 name a separate editor and reviewer. For a single operator the second pair of eyes is replaced by a one-hour wait between draft and publish and a three-point checklist. Spec 12.7's multi-factor sign-in is not yet enforced by the functions; it comes with the console and its access review
+- Not built, and why: the admin console (next), official dates and `publishOfficialDates`, the remote push topic, and the rollback rehearsal. A rollback can only return to a version published by this function, not the version bundled in the app
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/firebase-setup.md` (section 11), `firebase/firestore.rules` (a comment only)
