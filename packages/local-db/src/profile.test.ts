@@ -1,4 +1,4 @@
-import type { Instant } from '@muslim-give/domain';
+import type { CivilDate, Instant } from '@muslim-give/domain';
 import type { SqlExecutor, SqlValue } from './executor.js';
 import { pendingCount, takeBatch } from './outbox.js';
 import { firstOpen, readProfile, saveProfile, type FirstOpenInput } from './profile.js';
@@ -45,6 +45,8 @@ describe('spec 9.1 first open', () => {
       homeCurrency: 'SGD',
       welcomeSeen: false,
       hijriAdjust: 0,
+      fridayReminder: false,
+      fridayDismissedDate: null,
     });
     const [queued] = takeBatch(executor, NOW);
     expect(queued).toMatchObject({
@@ -139,6 +141,8 @@ describe('saveProfile (spec 10.12)', () => {
       homeCurrency: 'SGD',
       welcomeSeen: true,
       hijriAdjust: 0,
+      fridayReminder: false,
+      fridayDismissedDate: null,
     });
   });
 
@@ -229,5 +233,36 @@ describe('spec 10.9 the Islamic date adjustment', () => {
     saveProfile(executor, { hijriAdjust: 1 }, later, 2000);
     saveProfile(executor, { name: 'Isa' }, later, 3000);
     expect(readProfile(executor)).toMatchObject({ name: 'Isa', hijriAdjust: 1 });
+  });
+});
+
+describe('spec 10.7 the Friday reminder setting', () => {
+  const later = '2027-03-06T00:00:00.000Z' as Instant;
+
+  it('is off at first, can be turned on and off, and is queued with the whole profile', () => {
+    firstOpen(executor, input);
+    for (const fridayReminder of [true, false]) {
+      expect(saveProfile(executor, { fridayReminder }, later, 2000).ok).toBe(true);
+      expect(readProfile(executor)?.fridayReminder).toBe(fridayReminder);
+      const [queued] = takeBatch(executor, NOW).filter((item) => item.collection === 'profile');
+      const payload: unknown = JSON.parse(queued?.payload ?? '{}');
+      expect(payload).toMatchObject({ fridayReminder, name: '' });
+    }
+  });
+
+  it('remembers the day the card was dismissed, and can forget it', () => {
+    firstOpen(executor, input);
+    saveProfile(executor, { fridayDismissedDate: '2027-03-05' as CivilDate }, later, 2000);
+    expect(readProfile(executor)?.fridayDismissedDate).toBe('2027-03-05');
+    saveProfile(executor, { name: 'Isa' }, later, 3000);
+    expect(readProfile(executor)?.fridayDismissedDate).toBe('2027-03-05');
+    saveProfile(executor, { fridayDismissedDate: null }, later, 4000);
+    expect(readProfile(executor)?.fridayDismissedDate).toBeNull();
+  });
+
+  it('refuses a stored dismissal date that is not a real day', () => {
+    firstOpen(executor, input);
+    db.prepare("update profile set friday_dismissed_date = '2027-02-30'").run();
+    expect(() => readProfile(executor)).toThrow('row.corrupt');
   });
 });

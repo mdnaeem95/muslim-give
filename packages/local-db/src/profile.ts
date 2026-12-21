@@ -3,7 +3,9 @@ import {
   MARITAL_STATUSES,
   err,
   ok,
+  parseCivilDate,
   type AppError,
+  type CivilDate,
   type Hlc,
   type HijriAdjustment,
   type Instant,
@@ -25,13 +27,24 @@ export interface StoredProfile {
   readonly welcomeSeen: boolean;
   /** Spec 10.9: shifts the Islamic date by a day where no official date is known. */
   readonly hijriAdjust: HijriAdjustment;
+  /** Spec 10.7: the Friday card on the Dashboard. Off until the person turns it on. */
+  readonly fridayReminder: boolean;
+  /** The Friday the card was dismissed on, so it stays away for that day. */
+  readonly fridayDismissedDate: CivilDate | null;
 }
 
 /** Every column of the profile row, which is what is queued for upload. */
 interface FullProfile extends StoredProfile {
   readonly createdAt: string;
-  readonly fridayReminder: boolean;
-  readonly fridayDismissedDate: string | null;
+}
+
+/** The stored dismissal date: a real calendar date, or none. */
+function dismissedOf(value: SqlValue | undefined): CivilDate | null {
+  const stored = nullableText(value);
+  if (stored === null) return null;
+  const parsed = parseCivilDate(stored);
+  if (!parsed.ok) throw new Error('row.corrupt');
+  return parsed.value;
 }
 
 /** The stored adjustment, which the table only allows to be -1, 0 or 1. */
@@ -52,7 +65,7 @@ function readFull(db: SqlExecutor): FullProfile | null {
     homeCurrency: text(row.home_currency),
     hijriAdjust: adjustmentOf(row.hijri_adjust),
     fridayReminder: whole(row.friday_reminder) === 1,
-    fridayDismissedDate: nullableText(row.friday_dismissed_date),
+    fridayDismissedDate: dismissedOf(row.friday_dismissed_date),
     welcomeSeen: whole(row.welcome_seen) === 1,
   };
 }
@@ -68,6 +81,8 @@ export function readProfile(db: SqlExecutor): StoredProfile | null {
     homeCurrency: full.homeCurrency,
     welcomeSeen: full.welcomeSeen,
     hijriAdjust: full.hijriAdjust,
+    fridayReminder: full.fridayReminder,
+    fridayDismissedDate: full.fridayDismissedDate,
   };
 }
 
@@ -155,6 +170,8 @@ export interface ProfileChange {
   readonly homeCurrency?: string;
   readonly welcomeSeen?: boolean;
   readonly hijriAdjust?: HijriAdjustment;
+  readonly fridayReminder?: boolean;
+  readonly fridayDismissedDate?: CivilDate | null;
 }
 
 /**
@@ -185,7 +202,8 @@ export function saveProfile(
       () => {
         db.run(
           `update profile set updated_at = ?, hlc = ?, name = ?, marital_status = ?,
-             home_country_code = ?, home_currency = ?, welcome_seen = ?, hijri_adjust = ?
+             home_country_code = ?, home_currency = ?, welcome_seen = ?, hijri_adjust = ?,
+             friday_reminder = ?, friday_dismissed_date = ?
            where id = 'profile'`,
           [
             now,
@@ -196,6 +214,8 @@ export function saveProfile(
             next.homeCurrency,
             next.welcomeSeen ? 1 : 0,
             next.hijriAdjust,
+            next.fridayReminder ? 1 : 0,
+            next.fridayDismissedDate,
           ],
         );
       },
