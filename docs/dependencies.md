@@ -29,6 +29,7 @@ Every dependency needs an entry (spec 18.4): need, maintenance, New Architecture
 | expo-build-properties                                                     | mobile       | Builds iOS Firebase pods as dynamic frameworks (v27 needs it)              | MIT        |
 | expo-network                                                              | mobile       | Tells the sync when the phone is back online (spec 8.5)                    | MIT        |
 | expo-notifications                                                        | mobile       | Local reminders: special days, Fridays, yearly dates (spec 11)             | MIT        |
+| expo-background-task, expo-task-manager                                   | mobile       | Daily task: plan monthly gifts and notifications again (spec 11.5)         | MIT        |
 | expo-screen-capture                                                       | mobile       | Keeps the income calculator out of screenshots and the app switcher        | MIT        |
 | prettier                                                                  | root dev     | Formatting                                                                 | MIT        |
 | eslint, typescript-eslint                                                 | root dev     | Linting                                                                    | MIT        |

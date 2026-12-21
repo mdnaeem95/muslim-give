@@ -1109,3 +1109,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `expo-notifications` types (categories, `useLastNotificationResponse`) did not run here; the component and platform file were type-checked only against stand-ins. Nothing was rendered
 - Not built, and why: the daily background task and the reboot check; official dates and remote push; the Friday time choice. A Friday note opens the Dashboard, where its card and "Log again" button are, rather than the Log
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Daily background task
+
+- Spec items: 11.5 (one task, 24 h minimum, finishes within 25 s, steps in order, nothing relies on it), 11.3 (re-plan on the daily task)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/background-run.test.ts` (steps run in order; a failing step does not stop the next; what is left is skipped once 25 s are used up, and not before; the budget is a parameter; the system is told "failed" only when nothing got done)
+- What the tests prove: the order, the time limit and the failure handling of the task. They do not prove the system ever starts it, that the database opens in the background, or that notifications are re-planned by it
+- Mutation checks: run by hand on the compiled stand-in: starting a step at exactly the limit, and stopping at the first failure, each made tests fail; reverted
+- Manual or device checks: pending, on real phones. iOS background tasks do not run on simulators (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage, Metro, the real `expo-background-task` and `expo-task-manager` types, and the custom entry file did not run here; `pnpm-lock.yaml` is not updated
+- Not built, and why: the sync step. It would be a second copy of the app's sync set-up (sign-in, the pause during a merge or sign-out, the receipt queue) that cannot be checked without a phone, and the app already syncs when it opens. The reference and official-dates step comes with the official-dates PR, as there is nothing to refresh yet. Neither is needed for the notifications to stay planned
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
+
