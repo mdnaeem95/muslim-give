@@ -1049,3 +1049,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native and Expo Router types did not run here. The three changed screens were type-checked against the real local code with stand-ins for the platform packages. Nothing was rendered
 - Not built, and why: official month starts per country (the server list and its publishing come later in Phase 4; until then every announced date is "expected"); the Friday card, yearly reminders and notifications (separate PRs)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Yearly reminders: Log tick, Dates to remember, Profile list
+
+- Spec items: 10.6 (R-YR-01, R-YR-02, R-YR-03, R-YR-04, R-YR-06), R-LOG-07 (preset from a reminder, source `reminder`); R-YR-05 (notifications) is not in this PR
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/domain/src/reminder-form.test.ts` (name chosen, cut at 40 characters without splitting a character, month-day); `packages/local-db/src/reminders.test.ts` (make, same date and name updates, capitals ignored, other name or other day is a second reminder, remove, list order, bad name refused, no device clock, damaged rows); `packages/local-db/src/save.test.ts` (entry and reminder saved together and both queued, second save updates the same reminder, nothing saved when the reminder fails, entry source); `apps/mobile/src/lib/reminder-view.test.ts` (suggested name, dates, Today / Tomorrow / in n days, due list within 7 days and soonest first, 29 February on 28 February, preset from a reminder, route parameter)
+- What the tests prove: a gift saved with the tick writes the donation, the reminder and both uploads in one transaction, or none of them; logging the same date and name again changes the one reminder; the Dashboard list holds exactly the reminders due in the next 7 days, in order; removing a reminder leaves donations alone and is queued for upload; the Log form comes back filled from a reminder and updates it when saved. They do not prove how any screen looks, that the tick is easy to find, that the Log tab applies the preset when opened from the Dashboard, or that the reminder reaches another device
+- Mutation checks: not run
+- Manual or device checks: pending, on a simulator (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native and Expo Router types did not run here. The four changed screens and the form were type-checked against the real local code with stand-ins for the platform packages. Nothing was rendered
+- Not built, and why: notifications 7 days before and on the day (R-YR-05, the notification PRs later in Phase 3 and 4); repeating by Islamic date (open decision D-04, later release); a reminder keeps no country, so a last gift in another currency than the home one is not copied into the Log amount
+- Spec or docs updated: `docs/evidence/phase-1.md`

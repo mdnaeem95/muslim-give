@@ -4,11 +4,14 @@ import {
   checkMonthly,
   firstDueDate,
   monthKeyOf,
+  reminderMonthDay,
   type CivilDate,
   type DonationDraft,
+  type DonationSource,
   type FormContext,
   type FormErrors,
   type Instant,
+  type MonthDay,
   type MonthKey,
   type MonthlyDraft,
 } from '@muslim-give/domain';
@@ -16,6 +19,7 @@ import { createDonation, updateDonation } from './donations.js';
 import { nextHlc } from './device.js';
 import type { SqlExecutor } from './executor.js';
 import { createRule, generateDue } from './recurring.js';
+import { upsertReminder } from './reminders.js';
 
 export interface SaveDonationInput {
   readonly draft: DonationDraft;
@@ -26,6 +30,13 @@ export interface SaveDonationInput {
   readonly wallMillis: number;
   /** The person has already answered "Is this amount right?" with yes. */
   readonly amountConfirmed: boolean;
+  /** Where the entry came from when it is not typed in fresh, e.g. a reminder (R-LOG-07). */
+  readonly source?: Extract<DonationSource, 'repeat_friday' | 'reminder'>;
+  /**
+   * "Remind me every year on this date" (R-YR-01): the reminder to make, or to update when one
+   * with the same month-day and name exists (R-YR-02). Its ID is used only for a new reminder.
+   */
+  readonly reminder?: { readonly id: string; readonly label: string };
 }
 
 export type SaveOutcome =
@@ -34,6 +45,11 @@ export type SaveOutcome =
       readonly id: string;
       readonly amountMinor: number;
       readonly currency: string;
+      /** Set when a reminder was made or updated with the entry, with the date it repeats on. */
+      readonly reminder: {
+        readonly action: 'created' | 'updated';
+        readonly monthDay: MonthDay;
+      } | null;
     }
   | { readonly status: 'invalid'; readonly errors: FormErrors }
   | {
@@ -62,12 +78,29 @@ export function saveDonation(db: SqlExecutor, input: SaveDonationInput): SaveOut
   return db.transaction((): SaveOutcome => {
     const hlc = nextHlc(db, input.wallMillis);
     if (!hlc.ok) return { status: 'failed', code: hlc.error.code };
-    createDonation(db, { id: input.id, now: input.now, hlc: hlc.value, donation });
+    const saved = input.source === undefined ? donation : { ...donation, source: input.source };
+    createDonation(db, { id: input.id, now: input.now, hlc: hlc.value, donation: saved });
+    let reminder: { readonly action: 'created' | 'updated'; readonly monthDay: MonthDay } | null =
+      null;
+    if (input.reminder !== undefined) {
+      const made = upsertReminder(db, {
+        id: input.reminder.id,
+        label: input.reminder.label,
+        donation: saved,
+        donationId: input.id,
+        now: input.now,
+        wallMillis: input.wallMillis,
+      });
+      // Undo the donation too, so the entry and its reminder are saved together or not at all.
+      if (!made.ok) throw new Error(made.error.code);
+      reminder = { action: made.value, monthDay: reminderMonthDay(saved.date) };
+    }
     return {
       status: 'saved',
       id: input.id,
       amountMinor: donation.amountMinor,
       currency: donation.currency,
+      reminder,
     };
   });
 }

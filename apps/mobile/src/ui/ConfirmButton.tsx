@@ -9,6 +9,7 @@ import { touchTarget } from './touch';
  */
 export function ConfirmButton({
   label,
+  accessibilityLabel,
   confirmTitle,
   confirmMessage,
   confirmLabel,
@@ -17,6 +18,8 @@ export function ConfirmButton({
   destructive = true,
 }: {
   readonly label: string;
+  /** What a screen reader says when the visible label is not enough: which row "Remove" is for. */
+  readonly accessibilityLabel?: string | undefined;
   readonly confirmTitle: string;
   readonly confirmMessage: string;
   readonly confirmLabel: string;
@@ -27,7 +30,7 @@ export function ConfirmButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={() => {
         NativeAlert.alert(confirmTitle, confirmMessage, [
           { text: cancelLabel, style: 'cancel' },

@@ -14,6 +14,7 @@ import { ensureDevice } from './device.js';
 import { latestDonations, readDonation } from './donations.js';
 import { pendingCount, takeBatch } from './outbox.js';
 import { readRules } from './recurring.js';
+import { listReminders } from './reminders.js';
 import {
   editDonation,
   saveDonation,
@@ -60,6 +61,7 @@ describe('R-LOG-01 saving the Log form', () => {
       id: 'd1',
       amountMinor: 1250,
       currency: 'SGD',
+      reminder: null,
     });
     expect(latestDonations(executor, 5).map((row) => row.id)).toEqual(['d1']);
     expect(pendingCount(executor)).toBe(1);
@@ -97,6 +99,63 @@ describe('R-LOG-01 saving the Log form', () => {
       code: 'device.missing',
     });
     expect(latestDonations(executor, 5)).toEqual([]);
+  });
+});
+
+describe('R-YR-01 and R-LOG-07 saving with a yearly reminder', () => {
+  const birthday: DonationDraft = {
+    ...filled,
+    relationship: 'mother',
+    occasion: 'birthday',
+    date: '2027-03-02',
+  };
+
+  it('saves the entry and its reminder together, and queues both', () => {
+    const outcome = saveDonation(
+      executor,
+      input(birthday, { reminder: { id: 'r1', label: "Mak's birthday" } }),
+    );
+    expect(outcome).toMatchObject({
+      status: 'saved',
+      reminder: { action: 'created', monthDay: '03-02' },
+    });
+    expect(listReminders(executor)).toMatchObject([
+      { id: 'r1', label: "Mak's birthday", monthDay: '03-02', sourceDonationId: 'd1' },
+    ]);
+    expect(
+      takeBatch(executor, '2027-03-05T00:00:00.000Z' as Instant).map((e) => e.collection),
+    ).toEqual(['donations', 'reminders']);
+  });
+
+  it('R-YR-02 updates the same reminder instead of adding a second', () => {
+    saveDonation(executor, input(birthday, { reminder: { id: 'r1', label: "Mak's birthday" } }));
+    const again = saveDonation(
+      executor,
+      input(
+        { ...birthday, amountText: '30', date: '2027-03-02' },
+        { id: 'd2', wallMillis: 2000, reminder: { id: 'r2', label: "MAK'S BIRTHDAY" } },
+      ),
+    );
+    expect(again).toMatchObject({ reminder: { action: 'updated', monthDay: '03-02' } });
+    expect(listReminders(executor)).toMatchObject([
+      { id: 'r1', label: "MAK'S BIRTHDAY", lastAmountMinor: 3000, sourceDonationId: 'd2' },
+    ]);
+  });
+
+  it('saves nothing at all when the reminder cannot be saved', () => {
+    expect(() =>
+      saveDonation(executor, input(birthday, { reminder: { id: 'r1', label: '' } })),
+    ).toThrow('reminder.label_invalid');
+    expect(latestDonations(executor, 5)).toEqual([]);
+    expect(listReminders(executor)).toEqual([]);
+    expect(pendingCount(executor)).toBe(0);
+  });
+
+  it('R-LOG-07 records where an entry came from', () => {
+    saveDonation(executor, input(filled, { source: 'reminder' }));
+    expect(latestDonations(executor, 5)[0]?.source).toBe('reminder');
+    saveDonation(executor, input(filled, { id: 'd2', wallMillis: 2000 }));
+    expect(readDonation(executor, 'd2')?.source).toBe('manual');
   });
 });
 

@@ -1,9 +1,11 @@
 import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-give/domain';
-import { Link, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert as NativeAlert, Pressable } from 'react-native';
+import { listReminders, removeReminder, type StoredReminder } from '@muslim-give/local-db';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert as NativeAlert, Pressable, View } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
+import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useExportData } from '../../src/data/useExportData';
 import { useProfile } from '../../src/data/ProfileProvider';
@@ -12,14 +14,19 @@ import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
 import { adjustmentFrom, adjustmentOptions } from '../../src/lib/islamic-view';
 import { homeFor } from '../../src/lib/profile-view';
+import { profileRows } from '../../src/lib/reminder-view';
 import { signOutFailureKey } from '../../src/lib/sign-out';
+import { logger } from '../../src/observability/logger';
 import { appEnvironment, sendTestReport } from '../../src/observability/sentry';
+import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import { AppText } from '../../src/ui/AppText';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { ChipGroup } from '../../src/ui/Chip';
+import { ConfirmButton } from '../../src/ui/ConfirmButton';
 import { CountryPicker } from '../../src/ui/CountryPicker';
 import { CurrencyPicker } from '../../src/ui/CurrencyPicker';
+import { ListRow } from '../../src/ui/ListRow';
 import { PrivacyLink } from '../../src/ui/PrivacyLink';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
@@ -40,6 +47,30 @@ export default function ProfileScreen(): React.JSX.Element {
   const [name, setName] = useState(profile?.name ?? '');
   const [marital, setMarital] = useState<MaritalStatus | null>(profile?.maritalStatus ?? null);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [reminders, setReminders] = useState<readonly StoredReminder[]>(() => listReminders(db));
+  // The tabs stay mounted, so a reminder made on the Log tab is read again when this one shows.
+  const dataVersion = useDataVersion();
+  useFocusEffect(
+    useCallback(() => {
+      setReminders(listReminders(db));
+    }, [db, dataVersion]),
+  );
+
+  // R-YR-06: removing a reminder never touches past donations.
+  const removeOne = (id: string): void => {
+    try {
+      const removed = removeReminder(db, id, readSystemInstant(), readSystemMillis());
+      setReminders(listReminders(db));
+      if (removed.ok) toast(t('reminder.removed'));
+      else {
+        logger.error('reminder.remove_failed', { code: removed.error.code });
+        toast(t('reminder.remove.failed'), 'over');
+      }
+    } catch (error: unknown) {
+      logger.failure('reminder.remove_failed', error);
+      toast(t('reminder.remove.failed'), 'over');
+    }
+  };
 
   const saved = (kept: boolean): void => {
     toast(kept ? t('profile.saved') : t('profile.failed'), kept ? 'default' : 'over');
@@ -137,6 +168,29 @@ export default function ProfileScreen(): React.JSX.Element {
             <AppText variant="caption" muted>
               {t('profile.hijri.hint')}
             </AppText>
+          </Card>
+          <Card>
+            <AppText variant="heading">{t('reminder.profile.title')}</AppText>
+            {reminders.length === 0 ? (
+              <AppText muted>{t('reminder.profile.empty')}</AppText>
+            ) : (
+              profileRows(reminders).map((row) => (
+                <View key={row.id}>
+                  <ListRow title={row.title} subtitle={row.subtitle} divider={false} />
+                  <ConfirmButton
+                    label={t('reminder.remove')}
+                    accessibilityLabel={t('reminder.remove.accessibility', { name: row.title })}
+                    confirmTitle={t('reminder.remove.title')}
+                    confirmMessage={t('reminder.remove.body', { name: row.title })}
+                    confirmLabel={t('reminder.remove.confirm')}
+                    cancelLabel={t('reminder.remove.cancel')}
+                    onConfirm={() => {
+                      removeOne(row.id);
+                    }}
+                  />
+                </View>
+              ))
+            )}
           </Card>
           <Card>
             <AppText variant="heading">{t('account.profile.title')}</AppText>

@@ -7,10 +7,12 @@ import {
 import {
   allDonations,
   answerPending,
+  listReminders,
   pendingMonths,
   readBudget,
   type PendingMonth,
   type StoredDonation,
+  type StoredReminder,
   type StoredProfile,
 } from '@muslim-give/local-db';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -41,10 +43,12 @@ import {
 } from '../../src/lib/dashboard-view';
 import { formatCivilDate, formatHijriDate } from '../../src/lib/format';
 import { specialCard, upcomingLine } from '../../src/lib/islamic-view';
+import { joinLabel } from '../../src/lib/labels';
 import { heroTone } from '../../src/lib/meter';
 import { describeDonation } from '../../src/lib/log-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
 import { confirmQuestion, confirmSpoken } from '../../src/lib/monthly-view';
+import { dueCards } from '../../src/lib/reminder-view';
 import { logger } from '../../src/observability/logger';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
 import type { ChartRow } from '../../src/lib/chart';
@@ -91,6 +95,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const [donations, setDonations] = useState<readonly StoredDonation[]>(() => allDonations(db));
   const [budget, setBudget] = useState(() => readBudget(db));
   const [pending, setPending] = useState<readonly PendingMonth[]>(() => pendingMonths(db));
+  const [reminders, setReminders] = useState<readonly StoredReminder[]>(() => listReminders(db));
   const toast = useToast();
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
   const [filter, setFilter] = useState<HistoryFilter>('all');
@@ -102,6 +107,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
       setDonations(allDonations(db));
       setBudget(readBudget(db));
       setPending(pendingMonths(db));
+      setReminders(listReminders(db));
     }, [db, dataVersion]),
   );
   const currency = profile.homeCurrency;
@@ -132,6 +138,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const hijri = day.hijri;
   const card = specialCard(day, profile.homeCountryCode, t);
   const upcoming = upcomingLine(day, t);
+  const dates = dueCards(reminders, today, t);
   const greeting = t(greetingKey(profile.name), { name: profile.name });
   const history = historyRows(donations, filter, HISTORY_COUNT);
 
@@ -196,6 +203,46 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
               router.push({ pathname: '/log', params: { occasion: card.occasion } });
             }}
           />
+        </Card>
+      )}
+
+      {dates.length === 0 ? null : (
+        <Card>
+          <AppText variant="heading">{t('reminder.dashboard.title')}</AppText>
+          {dates.map((item) => (
+            <View key={item.id} style={{ gap: space.xs }}>
+              <View
+                accessible
+                accessibilityLabel={joinLabel([
+                  item.title,
+                  item.dateText,
+                  item.lastSpoken,
+                  item.when,
+                ])}
+              >
+                <AppText weight="semibold">{item.title}</AppText>
+                <AppText variant="caption" muted>
+                  {item.dateText}
+                </AppText>
+                {item.lastText === null ? null : (
+                  <AppText variant="caption" muted>
+                    {item.lastText}
+                  </AppText>
+                )}
+                <AppText weight="bold" color={item.isToday ? 'primaryText' : 'textSecondary'}>
+                  {item.when}
+                </AppText>
+              </View>
+              <Button
+                label={t('reminder.log')}
+                tone={item.isToday ? 'primary' : 'secondary'}
+                accessibilityLabel={t('reminder.log.accessibility', { name: item.title })}
+                onPress={() => {
+                  router.push({ pathname: '/log', params: { reminder: item.id } });
+                }}
+              />
+            </View>
+          ))}
         </Card>
       )}
 
