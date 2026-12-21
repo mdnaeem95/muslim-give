@@ -161,8 +161,7 @@ const referencePorts: ReferenceAdminPorts = {
 /** Who is calling a staff function: the sign-in, and the `role` custom claim set by the owner. */
 function staffCaller(
   auth:
-    | { uid: string; token: object & { firebase: { sign_in_second_factor?: string } } }
-    | undefined,
+    { uid: string; token: object & { firebase: { sign_in_second_factor?: string } } } | undefined,
 ): Caller | null {
   if (auth === undefined) return null;
   return {
