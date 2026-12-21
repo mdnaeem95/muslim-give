@@ -4,6 +4,8 @@ import { allDonations, deleteDonation, readDonation } from './donations.js';
 import {
   giveOnePacket,
   packetsGiven,
+  readEidGivenMinor,
+  removeEidPersonWithGift,
   tickEidPerson,
   undoOnePacket,
   untickEidPerson,
@@ -362,5 +364,51 @@ describe('R-EID-07 packets', () => {
     db.prepare("update device set install_id = 'not valid!'").run();
     expect(code(give('pk1'))).toBe('hlc.invalid');
     expect(allDonations(executor)).toEqual([]);
+  });
+});
+
+describe('R-EID-02 given is read back from the log', () => {
+  it('adds people gifts and packet gifts, and drops a gift that is deleted from the Log', () => {
+    expect(readEidGivenMinor(executor, 'plan-2027')).toBe(0);
+    tick();
+    packets(3, 200);
+    give('pk1');
+    give('pk2');
+    expect(readEidGivenMinor(executor, 'plan-2027')).toBe(1400);
+    deleteDonation(executor, 'pk1', LATER, 7000);
+    expect(readEidGivenMinor(executor, 'plan-2027')).toBe(1200);
+    expect(readEidGivenMinor(executor, 'another-plan')).toBe(0);
+  });
+});
+
+describe('R-EID-06 removing a person', () => {
+  it('removes an unticked person alone', () => {
+    expect(removeEidPersonWithGift(executor, 'p1', LATER, 7000)).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(readEidPeople(executor, 'plan-2027')).toEqual([]);
+  });
+
+  it('removes a ticked person and their log entry together', () => {
+    tick();
+    expect(removeEidPersonWithGift(executor, 'p1', LATER, 7000)).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(readEidPeople(executor, 'plan-2027')).toEqual([]);
+    expect(readDonation(executor, 'don_eid_p1')).toBeNull();
+    expect(readEidGivenMinor(executor, 'plan-2027')).toBe(0);
+  });
+
+  it('says so when the person is not there, and keeps both when the clock fails', () => {
+    expect(code(removeEidPersonWithGift(executor, 'nobody', LATER, 7000))).toBe(
+      'eid.person_not_found',
+    );
+    tick();
+    db.prepare("update device set install_id = 'not valid!'").run();
+    expect(code(removeEidPersonWithGift(executor, 'p1', LATER, 7000))).toBe('hlc.invalid');
+    expect(readEidPeople(executor, 'plan-2027')).toHaveLength(1);
+    expect(readDonation(executor, 'don_eid_p1')).not.toBeNull();
   });
 });

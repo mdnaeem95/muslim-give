@@ -16,6 +16,7 @@ import {
   PERSON_WITH_LIVE_GIFT,
   changeRecord,
   readEidPlan,
+  removeEidPerson,
   toPerson,
   type StoredEidPlan,
 } from './eid-plan.js';
@@ -277,5 +278,36 @@ export function undoOnePacket(
     );
     if (latest === undefined) return err({ code: 'eid.packets_none_given' });
     return deleteDonation(db, text(latest.id), now, wallMillis);
+  });
+}
+
+/**
+ * R-EID-02: what has been given for a plan: the sum of its live gifts in the log, people and
+ * packets together. It is read from the log every time, so the planner and the log cannot disagree.
+ */
+export function readEidGivenMinor(db: SqlExecutor, planId: string): number {
+  return db
+    .all('select amount_minor from donations where eid_plan_id = ? and deleted = 0', [planId])
+    .reduce((total, row) => total + whole(row.amount_minor), 0);
+}
+
+/**
+ * R-EID-06: removing a person who is ticked removes their gift from the log too, in one
+ * transaction. An unticked person is removed alone.
+ */
+export function removeEidPersonWithGift(
+  db: SqlExecutor,
+  personId: string,
+  now: Instant,
+  wallMillis: number,
+): Result<void, AppError> {
+  return db.transaction((): Result<void, AppError> => {
+    const [raw] = db.all(`${PERSON_WITH_LIVE_GIFT} where p.id = ? and p.deleted = 0`, [personId]);
+    if (raw === undefined) return err({ code: 'eid.person_not_found' });
+    if (toPerson(raw).donationId !== null) {
+      const unticked = untickEidPerson(db, personId, now, wallMillis);
+      if (!unticked.ok) return unticked;
+    }
+    return removeEidPerson(db, personId, now, wallMillis);
   });
 }
