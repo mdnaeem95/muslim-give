@@ -1109,4 +1109,3 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `expo-notifications` types (categories, `useLastNotificationResponse`) did not run here; the component and platform file were type-checked only against stand-ins. Nothing was rendered
 - Not built, and why: the daily background task and the reboot check; official dates and remote push; the Friday time choice. A Friday note opens the Dashboard, where its card and "Log again" button are, rather than the Log
 - Spec or docs updated: `docs/evidence/phase-1.md`
-
