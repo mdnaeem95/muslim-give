@@ -15,6 +15,7 @@ export function TextField({
   maxLength,
   error,
   kind = 'text',
+  placeholder,
 }: {
   readonly label: string;
   readonly value: string;
@@ -23,6 +24,8 @@ export function TextField({
   readonly error?: string | undefined;
   /** `email` and `password` set the keyboard, auto-fill and (for a password) hide the text. */
   readonly kind?: 'text' | 'email' | 'password';
+  /** Grey text shown while the box is empty. */
+  readonly placeholder?: string | undefined;
 }): React.JSX.Element {
   const { colors, space, fontFamily, fontSize, maxFontScale } = useTheme();
   return (
@@ -34,6 +37,8 @@ export function TextField({
         value={value}
         onChangeText={onChangeText}
         maxLength={maxLength}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textMuted}
         accessibilityLabel={label}
         accessibilityHint={error}
         secureTextEntry={kind === 'password'}

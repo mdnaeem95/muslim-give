@@ -12,6 +12,7 @@ export * from './totals.js';
 export * from './budget.js';
 export * from './recurring.js';
 export * from './reminders.js';
+export * from './reminder-form.js';
 export * from './friday.js';
 export * from './eid.js';
 export * from './eid-person.js';

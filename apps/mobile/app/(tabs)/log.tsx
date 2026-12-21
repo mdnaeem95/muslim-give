@@ -1,17 +1,21 @@
 import {
   initialDraft,
   initialMonthly,
+  initialReminder,
   resetAfterSave,
+  resolveReminderLabel,
   turnMonthly,
   type DonationDraft,
   type FormContext,
   type FormErrors,
   type MonthlyDraft,
+  type ReminderDraft,
 } from '@muslim-give/domain';
 import {
   allDonations,
   latestDonations,
   readBudget,
+  readReminder,
   saveDonation,
   saveMonthly,
   type StoredDonation,
@@ -38,6 +42,12 @@ import { occasionFromParam } from '../../src/lib/islamic-view';
 import { describeDonation } from '../../src/lib/log-view';
 import { backfillQuestion, setupMessage } from '../../src/lib/monthly-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
+import {
+  monthDayText,
+  presetFromReminder,
+  reminderIdFromParam,
+  suggestedLabel,
+} from '../../src/lib/reminder-view';
 import { logger } from '../../src/observability/logger';
 import { newId } from '../../src/platform/random';
 import { readSystemInstant, readSystemMillis } from '../../src/platform/system-clock';
@@ -76,6 +86,9 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   };
   const [draft, setDraft] = useState<DonationDraft>(() => initialDraft(context));
   const [monthly, setMonthly] = useState<MonthlyDraft>(() => initialMonthly(today));
+  const [reminder, setReminder] = useState<ReminderDraft>(initialReminder);
+  // Set while the form came from a yearly reminder, so the saved entry says so (R-LOG-07).
+  const [source, setSource] = useState<'reminder' | undefined>(undefined);
   const [errors, setErrors] = useState<FormErrors>({});
   const [recent, setRecent] = useState<readonly StoredDonation[]>(() =>
     latestDonations(db, RECENT_COUNT),
@@ -90,6 +103,29 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     setDraft((current) => ({ ...current, occasion: preset }));
     router.setParams({ occasion: undefined });
   }, [occasionParam, router]);
+
+  // "Log donation" on a yearly reminder opens this tab with the reminder's ID (R-LOG-07). It is read
+  // once and then cleared, like the occasion above.
+  const { reminder: reminderParam } = useLocalSearchParams<{ reminder?: string }>();
+  useEffect(() => {
+    const id = reminderIdFromParam(reminderParam);
+    if (id === undefined) return;
+    router.setParams({ reminder: undefined });
+    const found = readReminder(db, id);
+    if (found === null) {
+      toast(t('reminder.preset.missing'), 'over');
+      return;
+    }
+    const preset = presetFromReminder(found, {
+      home: { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
+      maritalStatus: profile.maritalStatus,
+      today,
+    });
+    setDraft(preset.draft);
+    setReminder(preset.reminder);
+    setSource('reminder');
+    setErrors({});
+  }, [reminderParam, db, router, toast, profile, today]);
 
   const update = (next: DonationDraft): void => {
     setDraft(next);
@@ -144,6 +180,15 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
         now: readSystemInstant(),
         wallMillis,
         amountConfirmed,
+        ...(source === undefined ? {} : { source }),
+        ...(reminder.on
+          ? {
+              reminder: {
+                id: newId(wallMillis),
+                label: resolveReminderLabel(reminder.label, suggestedLabel(draft, t)),
+              },
+            }
+          : {}),
       });
       switch (outcome.status) {
         case 'invalid':
@@ -172,6 +217,8 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           return;
         case 'saved': {
           setDraft(resetAfterSave(draft, context));
+          setReminder(initialReminder);
+          setSource(undefined);
           setErrors({});
           setRecent(latestDonations(db, RECENT_COUNT));
           const after = budgetNow();
@@ -183,7 +230,16 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
             profile.homeCurrency,
             t,
           );
-          toast(savedMessage.message, savedMessage.tone);
+          const reminderNote =
+            outcome.reminder === null
+              ? ''
+              : ` ${t(
+                  outcome.reminder.action === 'created'
+                    ? 'reminder.saved.created'
+                    : 'reminder.saved.updated',
+                  { date: monthDayText(outcome.reminder.monthDay) },
+                )}`;
+          toast(`${savedMessage.message}${reminderNote}`, savedMessage.tone);
           account.evaluatePrompt();
           return;
         }
@@ -252,6 +308,8 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           return;
         case 'saved':
           setDraft(resetAfterSave(draft, context));
+          setReminder(initialReminder);
+          setSource(undefined);
           setMonthly(initialMonthly(today));
           setErrors({});
           setRecent(latestDonations(db, RECENT_COUNT));
@@ -287,6 +345,16 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
           onChange: (next) => {
             setMonthly(next);
             setErrors({});
+          },
+        }}
+        reminder={{
+          value: reminder,
+          suggested: suggestedLabel(draft, t),
+          onToggle: (on) => {
+            setReminder((current) => ({ ...current, on }));
+          },
+          onChange: (label) => {
+            setReminder((current) => ({ ...current, label }));
           },
         }}
         onChange={update}

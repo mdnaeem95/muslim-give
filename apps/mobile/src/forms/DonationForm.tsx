@@ -24,6 +24,8 @@ import {
   type FormErrors,
   type FormField,
   type MonthlyDraft,
+  type ReminderDraft,
+  REMINDER_LABEL_MAX,
 } from '@muslim-give/domain';
 import type { StoredProfile } from '@muslim-give/local-db';
 import { Pressable, Switch, View } from 'react-native';
@@ -66,6 +68,7 @@ export function DonationForm({
   amountHint,
   submitLabel,
   monthly,
+  reminder,
   onChange,
   onSubmit,
 }: {
@@ -81,6 +84,14 @@ export function DonationForm({
     readonly value: MonthlyDraft;
     readonly onToggle: (on: boolean) => void;
     readonly onChange: (next: MonthlyDraft) => void;
+  };
+  /** "Remind me every year on this date" (R-YR-01); only the Log screen offers it. */
+  readonly reminder?: {
+    readonly value: ReminderDraft;
+    /** The name the app suggests from the form, shown while the box is empty. */
+    readonly suggested: string;
+    readonly onToggle: (on: boolean) => void;
+    readonly onChange: (label: string) => void;
   };
   readonly onChange: (next: DonationDraft) => void;
   readonly onSubmit: () => void;
@@ -428,6 +439,46 @@ export function DonationForm({
                     monthly.onChange({ ...monthly.value, mode });
                   }}
                 />
+              </>
+            ) : null}
+          </>
+        )}
+        {reminder === undefined || repeats ? null : (
+          <>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: space.sm,
+                minHeight: touchTarget,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText weight="semibold">{t('reminder.toggle')}</AppText>
+                <AppText variant="caption" muted>
+                  {t('reminder.toggle.hint')}
+                </AppText>
+              </View>
+              <Switch
+                accessibilityLabel={t('reminder.toggle')}
+                value={reminder.value.on}
+                trackColor={{ true: colors.primary }}
+                onValueChange={reminder.onToggle}
+              />
+            </View>
+            {reminder.value.on ? (
+              <>
+                <TextField
+                  label={t('reminder.name.label')}
+                  value={reminder.value.label}
+                  maxLength={REMINDER_LABEL_MAX}
+                  placeholder={reminder.suggested}
+                  onChangeText={reminder.onChange}
+                />
+                <AppText variant="caption" muted>
+                  {t('reminder.name.hint')}
+                </AppText>
               </>
             ) : null}
           </>

@@ -19,6 +19,7 @@ export * from './budget.js';
 export * from './eid-plan.js';
 export * from './eid-gifts.js';
 export * from './recurring.js';
+export * from './reminders.js';
 export * from './occurrences.js';
 export * from './confirmations.js';
 export * from './rule-changes.js';
