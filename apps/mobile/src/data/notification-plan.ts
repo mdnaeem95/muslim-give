@@ -32,10 +32,12 @@ export async function planAndSchedule(
   input: {
     readonly permission: PermissionState | null;
     readonly showNames: boolean;
+    /** Minutes after midnight the Friday note comes (R-FRI-04). */
+    readonly fridayMinutes: number;
     readonly profile: StoredProfile | null;
   },
 ): Promise<void> {
-  const { permission, showNames, profile } = input;
+  const { permission, showNames, fridayMinutes, profile } = input;
   if (permission === null || profile === null) return;
   let wanted: WantedNotification[] = [];
   if (permission === 'granted') {
@@ -50,7 +52,12 @@ export async function planAndSchedule(
     const plan = planNotifications(
       snapshot,
       { date, minutes: readSystemMinutes() },
-      { ...DEFAULT_NOTIFICATION_SETTINGS, showNames, friday: profile.fridayReminder },
+      {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        showNames,
+        friday: profile.fridayReminder,
+        fridayMinutes,
+      },
     );
     wanted = wantedFrom(plan, t);
   }

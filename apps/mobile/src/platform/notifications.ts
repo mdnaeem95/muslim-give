@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import KeyValueStore from 'expo-sqlite/kv-store';
 import { Alert, Linking, Platform } from 'react-native';
 import { t } from '../i18n';
+import { fridayMinutesFrom } from '../lib/friday-time';
 import {
   ACTION_NO,
   ACTION_YES,
@@ -21,6 +22,7 @@ import { localMoment } from './system-clock';
 const ASKED_KEY = 'notifications.asked';
 /** A setting of this phone, not of the account: what a lock screen may show is decided per phone. */
 const NAMES_KEY = 'notifications.show_names';
+const FRIDAY_TIME_KEY = 'notifications.friday_minutes';
 
 /** Spec 11.2: "Show names in notifications", off until the person turns it on. */
 export function readShowNames(): boolean {
@@ -29,6 +31,18 @@ export function readShowNames(): boolean {
 
 export function writeShowNames(on: boolean): void {
   KeyValueStore.setItemSync(NAMES_KEY, on ? '1' : '0');
+}
+
+/**
+ * Spec 10.7, R-FRI-04: when the Friday note comes. Kept on this phone, as scheduled notifications
+ * are of this phone and a person may want a different hour on another.
+ */
+export function readFridayMinutes(): number {
+  return fridayMinutesFrom(KeyValueStore.getItemSync(FRIDAY_TIME_KEY));
+}
+
+export function writeFridayMinutes(minutes: number): void {
+  KeyValueStore.setItemSync(FRIDAY_TIME_KEY, String(minutes));
 }
 
 /**

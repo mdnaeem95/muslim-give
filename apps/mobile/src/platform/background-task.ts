@@ -19,7 +19,7 @@ import { refreshReferenceLists } from '../lib/reference-sync';
 import { createSqlExecutor } from '../lib/sql-executor';
 import { logger } from '../observability/logger';
 import { officialPort, referencePort } from '../sync/firestore-native';
-import { readPermission, readShowNames } from './notifications';
+import { readFridayMinutes, readPermission, readShowNames } from './notifications';
 import { readSystemDay, readSystemInstant, readSystemMillis } from './system-clock';
 
 /** The one background task (spec 11.5). */
@@ -46,6 +46,7 @@ async function runDaily(): Promise<boolean> {
       await planAndSchedule(db, {
         permission: await readPermission(),
         showNames: readShowNames(),
+        fridayMinutes: readFridayMinutes(),
         profile: readProfile(db),
       });
     };

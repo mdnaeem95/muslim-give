@@ -18,6 +18,7 @@ import { useProfile } from '../../src/data/ProfileProvider';
 import { seedTestDonations } from '../../src/data/seed-test-data';
 import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
+import { fridayMinutesOfChip, fridayTimeOptions } from '../../src/lib/friday-time';
 import { adjustmentFrom, adjustmentOptions } from '../../src/lib/islamic-view';
 import { profileNotice } from '../../src/lib/notification-view';
 import { homeChangeMessage, homeFor } from '../../src/lib/profile-view';
@@ -219,6 +220,20 @@ export default function ProfileScreen(): React.JSX.Element {
             <AppText variant="caption" muted>
               {t('friday.profile.hint')}
             </AppText>
+            {profile.fridayReminder ? (
+              <>
+                <AppText weight="semibold">{t('friday.profile.time')}</AppText>
+                <ChipGroup
+                  accessibilityLabel={t('friday.profile.time')}
+                  value={String(notifications.fridayMinutes)}
+                  options={fridayTimeOptions()}
+                  onChange={(value) => {
+                    const minutes = fridayMinutesOfChip(value);
+                    if (minutes !== undefined) notifications.setFridayMinutes(minutes);
+                  }}
+                />
+              </>
+            ) : null}
           </Card>
           <Card>
             <AppText variant="heading">{t('notify.profile.title')}</AppText>
