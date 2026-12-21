@@ -28,10 +28,7 @@ const AT = {
 
 /** The Android channels (spec 11.2); iOS has none and ignores this. */
 export type NotificationChannel =
-  | 'islamic_days'
-  | 'dates_to_remember'
-  | 'friday'
-  | 'monthly_giving';
+  'islamic_days' | 'dates_to_remember' | 'friday' | 'monthly_giving';
 
 /**
  * What a notification says, as facts. The phone turns it into words, so the planner holds no
