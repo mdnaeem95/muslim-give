@@ -32,8 +32,7 @@ export interface RecipientSection {
 }
 
 export type RecipientChoice =
-  | { readonly kind: 'name'; readonly name: string }
-  | { readonly kind: 'other' };
+  { readonly kind: 'name'; readonly name: string } | { readonly kind: 'other' };
 
 const OTHER_KEY = 'other';
 
