@@ -1025,3 +1025,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint and real Jest coverage did not run here (no packages could be installed). The new files were run under Node's test runner with Node's coverage: 100% lines, branches and functions for the three new source files. Jest counts a few more branches, so `pnpm verify` is the check. The first `pnpm verify` found two lint errors (a number in a template literal, an `any` from `JSON.parse`), fixed together after scanning every new file for both
 - Not built, and why: screens (next PR); editing a person's amount while ticked (not in the spec's planner flow; remove and add again); deleting a plan (the spec has no such action)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Eid Planner: screens
+
+- Spec items: 10.8 (R-EID-01 to R-EID-07, R-EID-09, copy people from last year), 6.5 and 6.6 (touch targets, spoken labels), 6.7 (all copy from the catalog)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/eid-view.test.ts` (planned, given, KPIs, alerts, groups, packet progress, copy offer, year list, relationship order, error words); `packages/local-db/src/eid-gifts.test.ts` (given read back from the log; remove a ticked person together with their log entry)
+- What the tests prove: the numbers and words the Eid tab shows come from tested functions, and removing a ticked person removes both records or neither. They do not prove how the screen looks or behaves: React components are not covered by Jest here
+- Mutation checks: not run
+- Manual or device checks: pending, on a simulator (see the PR description for the exact list)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage, Metro and the real React Native types did not run here. The screen was type-checked against the real local code with stand-ins for `react`, `react-native` and Expo, so only errors from my own props, data calls and copy keys are trusted. Nothing was rendered
+- Not built, and why: editing a person's name, amount or group after adding (not in R-EID-04 to R-EID-06; remove and add again); a custom amount on the Add someone form (the spec lists chips only); notifications about Eid (Phase 3 notification work)
+- Spec or docs updated: `docs/evidence/phase-1.md`
