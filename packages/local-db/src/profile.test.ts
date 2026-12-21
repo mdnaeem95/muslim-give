@@ -44,6 +44,7 @@ describe('spec 9.1 first open', () => {
       homeCountryCode: 'SG',
       homeCurrency: 'SGD',
       welcomeSeen: false,
+      hijriAdjust: 0,
     });
     const [queued] = takeBatch(executor, NOW);
     expect(queued).toMatchObject({
@@ -105,6 +106,15 @@ describe('spec 9.1 first open', () => {
     };
     expect(() => readProfile(corrupt)).toThrow('row.corrupt');
   });
+
+  it('reports a profile with an Islamic date adjustment outside -1 to 1', () => {
+    const corrupt: SqlExecutor = {
+      run: () => undefined,
+      all: () => [{ ...storedRow, hijri_adjust: 2 }],
+      transaction: (work) => work(),
+    };
+    expect(() => readProfile(corrupt)).toThrow('row.corrupt');
+  });
 });
 
 describe('saveProfile (spec 10.12)', () => {
@@ -128,6 +138,7 @@ describe('saveProfile (spec 10.12)', () => {
       homeCountryCode: 'SG',
       homeCurrency: 'SGD',
       welcomeSeen: true,
+      hijriAdjust: 0,
     });
   });
 
@@ -196,5 +207,27 @@ describe('saveProfile (spec 10.12)', () => {
     expect(result.ok).toBe(false);
     expect(result.ok ? '' : result.error.code).toBe('hlc.invalid');
     expect(readProfile(executor)?.name).toBe('');
+  });
+});
+
+describe('spec 10.9 the Islamic date adjustment', () => {
+  const later = '2027-03-06T00:00:00.000Z' as Instant;
+
+  it('is saved, read back and queued with the whole profile, and can be set back', () => {
+    firstOpen(executor, input);
+    for (const hijriAdjust of [1, -1, 0] as const) {
+      expect(saveProfile(executor, { hijriAdjust }, later, 2000).ok).toBe(true);
+      expect(readProfile(executor)?.hijriAdjust).toBe(hijriAdjust);
+      const [queued] = takeBatch(executor, NOW).filter((item) => item.collection === 'profile');
+      const payload: unknown = JSON.parse(queued?.payload ?? '{}');
+      expect(payload).toMatchObject({ hijriAdjust, name: '', homeCurrency: 'SGD' });
+    }
+  });
+
+  it('leaves the adjustment alone when something else is saved', () => {
+    firstOpen(executor, input);
+    saveProfile(executor, { hijriAdjust: 1 }, later, 2000);
+    saveProfile(executor, { name: 'Isa' }, later, 3000);
+    expect(readProfile(executor)).toMatchObject({ name: 'Isa', hijriAdjust: 1 });
   });
 });

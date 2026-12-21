@@ -10,6 +10,7 @@ import { useProfile } from '../../src/data/ProfileProvider';
 import { seedTestDonations } from '../../src/data/seed-test-data';
 import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
+import { adjustmentFrom, adjustmentOptions } from '../../src/lib/islamic-view';
 import { homeFor } from '../../src/lib/profile-view';
 import { signOutFailureKey } from '../../src/lib/sign-out';
 import { appEnvironment, sendTestReport } from '../../src/observability/sentry';
@@ -120,6 +121,21 @@ export default function ProfileScreen(): React.JSX.Element {
               {t('profile.country.hint', {
                 country: findCountry(profile.homeCountryCode)?.name ?? profile.homeCountryCode,
               })}
+            </AppText>
+          </Card>
+          <Card>
+            <AppText variant="heading">{t('profile.hijri.title')}</AppText>
+            <ChipGroup
+              accessibilityLabel={t('profile.hijri.label')}
+              value={String(profile.hijriAdjust)}
+              options={adjustmentOptions(t)}
+              onChange={(value) => {
+                const hijriAdjust = adjustmentFrom(value);
+                if (hijriAdjust !== undefined) saved(save({ hijriAdjust }));
+              }}
+            />
+            <AppText variant="caption" muted>
+              {t('profile.hijri.hint')}
             </AppText>
           </Card>
           <Card>

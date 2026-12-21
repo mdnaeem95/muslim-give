@@ -1,15 +1,17 @@
 import {
+  HIJRI_ADJUSTMENTS,
   MARITAL_STATUSES,
   err,
   ok,
   type AppError,
   type Hlc,
+  type HijriAdjustment,
   type Instant,
   type MaritalStatus,
   type Result,
 } from '@muslim-give/domain';
 import { ensureDevice, nextHlc } from './device.js';
-import type { SqlExecutor } from './executor.js';
+import type { SqlExecutor, SqlValue } from './executor.js';
 import { recordChange } from './outbox.js';
 import { nullableChoice, nullableText, text, whole } from './row.js';
 
@@ -21,14 +23,22 @@ export interface StoredProfile {
   readonly homeCurrency: string;
   /** False until the Welcome card has been answered or skipped (spec 9.1). */
   readonly welcomeSeen: boolean;
+  /** Spec 10.9: shifts the Islamic date by a day where no official date is known. */
+  readonly hijriAdjust: HijriAdjustment;
 }
 
 /** Every column of the profile row, which is what is queued for upload. */
 interface FullProfile extends StoredProfile {
   readonly createdAt: string;
-  readonly hijriAdjust: number;
   readonly fridayReminder: boolean;
   readonly fridayDismissedDate: string | null;
+}
+
+/** The stored adjustment, which the table only allows to be -1, 0 or 1. */
+function adjustmentOf(value: SqlValue | undefined): HijriAdjustment {
+  const found = HIJRI_ADJUSTMENTS.find((adjustment) => adjustment === value);
+  if (found === undefined) throw new Error('row.corrupt');
+  return found;
 }
 
 function readFull(db: SqlExecutor): FullProfile | null {
@@ -40,7 +50,7 @@ function readFull(db: SqlExecutor): FullProfile | null {
     maritalStatus: nullableChoice(MARITAL_STATUSES, row.marital_status),
     homeCountryCode: text(row.home_country_code),
     homeCurrency: text(row.home_currency),
-    hijriAdjust: whole(row.hijri_adjust),
+    hijriAdjust: adjustmentOf(row.hijri_adjust),
     fridayReminder: whole(row.friday_reminder) === 1,
     fridayDismissedDate: nullableText(row.friday_dismissed_date),
     welcomeSeen: whole(row.welcome_seen) === 1,
@@ -57,6 +67,7 @@ export function readProfile(db: SqlExecutor): StoredProfile | null {
     homeCountryCode: full.homeCountryCode,
     homeCurrency: full.homeCurrency,
     welcomeSeen: full.welcomeSeen,
+    hijriAdjust: full.hijriAdjust,
   };
 }
 
@@ -143,6 +154,7 @@ export interface ProfileChange {
   readonly homeCountryCode?: string;
   readonly homeCurrency?: string;
   readonly welcomeSeen?: boolean;
+  readonly hijriAdjust?: HijriAdjustment;
 }
 
 /**
@@ -173,7 +185,8 @@ export function saveProfile(
       () => {
         db.run(
           `update profile set updated_at = ?, hlc = ?, name = ?, marital_status = ?,
-             home_country_code = ?, home_currency = ?, welcome_seen = ? where id = 'profile'`,
+             home_country_code = ?, home_currency = ?, welcome_seen = ?, hijri_adjust = ?
+           where id = 'profile'`,
           [
             now,
             hlc.value,
@@ -182,6 +195,7 @@ export function saveProfile(
             next.homeCountryCode,
             next.homeCurrency,
             next.welcomeSeen ? 1 : 0,
+            next.hijriAdjust,
           ],
         );
       },
