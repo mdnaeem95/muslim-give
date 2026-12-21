@@ -762,5 +762,15 @@
   "reminder.remove.cancel": "Keep it",
   "reminder.removed": "Reminder removed",
   "reminder.remove.failed": "Couldn't remove this reminder",
-  "reminder.preset.missing": "That reminder is no longer there."
+  "reminder.preset.missing": "That reminder is no longer there.",
+  "friday.title": "Jumaah Mubarak.",
+  "friday.body": "A good day for sadaqah.",
+  "friday.log": "Log a donation",
+  "friday.log.again": "Log {amount} to {recipient} again",
+  "friday.dismiss": "Dismiss",
+  "friday.dismiss.accessibility": "Dismiss the Friday reminder for today",
+  "friday.profile.title": "Friday reminder",
+  "friday.profile.toggle": "Friday reminder",
+  "friday.profile.hint": "A gentle note on Fridays: “Jumaah Mubarak. A good day for sadaqah.”",
+  "friday.preset.missing": "That entry is no longer there."
 }

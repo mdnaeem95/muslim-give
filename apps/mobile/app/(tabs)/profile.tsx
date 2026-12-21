@@ -2,7 +2,7 @@ import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-gi
 import { listReminders, removeReminder, type StoredReminder } from '@muslim-give/local-db';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert as NativeAlert, Pressable, View } from 'react-native';
+import { Alert as NativeAlert, Pressable, Switch, View } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
@@ -31,6 +31,7 @@ import { PrivacyLink } from '../../src/ui/PrivacyLink';
 import { Screen } from '../../src/ui/Screen';
 import { TextField } from '../../src/ui/TextField';
 import { useToast } from '../../src/ui/Toast';
+import { useTheme } from '../../src/ui/theme';
 import { touchTarget } from '../../src/ui/touch';
 
 /** How many test entries the staging-only button adds (spec 16: the speed checks use 5,000). */
@@ -42,6 +43,7 @@ export default function ProfileScreen(): React.JSX.Element {
   const today = useToday();
   const account = useAccount();
   const router = useRouter();
+  const { colors, space } = useTheme();
   const exportData = useExportData();
   const { profile, save } = useProfile();
   const [name, setName] = useState(profile?.name ?? '');
@@ -167,6 +169,33 @@ export default function ProfileScreen(): React.JSX.Element {
             />
             <AppText variant="caption" muted>
               {t('profile.hijri.hint')}
+            </AppText>
+          </Card>
+          <Card>
+            <AppText variant="heading">{t('friday.profile.title')}</AppText>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: space.sm,
+                minHeight: touchTarget,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText weight="semibold">{t('friday.profile.toggle')}</AppText>
+              </View>
+              <Switch
+                accessibilityLabel={t('friday.profile.toggle')}
+                value={profile.fridayReminder}
+                trackColor={{ true: colors.primary }}
+                onValueChange={(fridayReminder) => {
+                  saved(save({ fridayReminder }));
+                }}
+              />
+            </View>
+            <AppText variant="caption" muted>
+              {t('friday.profile.hint')}
             </AppText>
           </Card>
           <Card>

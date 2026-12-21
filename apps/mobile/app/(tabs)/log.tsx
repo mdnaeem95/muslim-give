@@ -15,6 +15,7 @@ import {
   allDonations,
   latestDonations,
   readBudget,
+  readDonation,
   readReminder,
   saveDonation,
   saveMonthly,
@@ -38,6 +39,7 @@ import {
   type BudgetView,
 } from '../../src/lib/budget-view';
 import { toDashboardEntry } from '../../src/lib/dashboard-view';
+import { fridayIdFromParam, presetFromFriday } from '../../src/lib/friday-view';
 import { occasionFromParam } from '../../src/lib/islamic-view';
 import { describeDonation } from '../../src/lib/log-view';
 import { backfillQuestion, setupMessage } from '../../src/lib/monthly-view';
@@ -88,7 +90,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const [monthly, setMonthly] = useState<MonthlyDraft>(() => initialMonthly(today));
   const [reminder, setReminder] = useState<ReminderDraft>(initialReminder);
   // Set while the form came from a yearly reminder, so the saved entry says so (R-LOG-07).
-  const [source, setSource] = useState<'reminder' | undefined>(undefined);
+  const [source, setSource] = useState<'reminder' | 'repeat_friday' | undefined>(undefined);
   const [errors, setErrors] = useState<FormErrors>({});
   const [recent, setRecent] = useState<readonly StoredDonation[]>(() =>
     latestDonations(db, RECENT_COUNT),
@@ -126,6 +128,29 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
     setSource('reminder');
     setErrors({});
   }, [reminderParam, db, router, toast, profile, today]);
+
+  // "Log {amount} to {recipient} again" on the Friday card opens this tab with last Friday's gift.
+  const { friday: fridayParam } = useLocalSearchParams<{ friday?: string }>();
+  useEffect(() => {
+    const id = fridayIdFromParam(fridayParam);
+    if (id === undefined) return;
+    router.setParams({ friday: undefined });
+    const found = readDonation(db, id);
+    if (found === null) {
+      toast(t('friday.preset.missing'), 'over');
+      return;
+    }
+    setDraft(
+      presetFromFriday(found, {
+        home: { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
+        maritalStatus: profile.maritalStatus,
+        today,
+      }),
+    );
+    setReminder(initialReminder);
+    setSource('repeat_friday');
+    setErrors({});
+  }, [fridayParam, db, router, toast, profile, today]);
 
   const update = (next: DonationDraft): void => {
     setDraft(next);

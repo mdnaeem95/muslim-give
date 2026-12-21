@@ -17,7 +17,7 @@ import {
 } from '@muslim-give/local-db';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
@@ -42,6 +42,7 @@ import {
   type HistoryFilter,
 } from '../../src/lib/dashboard-view';
 import { formatCivilDate, formatHijriDate } from '../../src/lib/format';
+import { fridayCard } from '../../src/lib/friday-view';
 import { specialCard, upcomingLine } from '../../src/lib/islamic-view';
 import { joinLabel } from '../../src/lib/labels';
 import { heroTone } from '../../src/lib/meter';
@@ -64,6 +65,7 @@ import { ListRow } from '../../src/ui/ListRow';
 import { Meter } from '../../src/ui/Meter';
 import { Screen } from '../../src/ui/Screen';
 import { useToast } from '../../src/ui/Toast';
+import { touchTarget } from '../../src/ui/touch';
 import { useTheme } from '../../src/ui/theme';
 
 /** How many entries the History list shows (spec 10.3). */
@@ -89,6 +91,7 @@ export default function DashboardScreen(): React.JSX.Element {
 }
 
 function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.Element {
+  const { save } = useProfile();
   const db = useDatabase();
   const today = useToday();
   const { space } = useTheme();
@@ -139,6 +142,15 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   const card = specialCard(day, profile.homeCountryCode, t);
   const upcoming = upcomingLine(day, t);
   const dates = dueCards(reminders, today, t);
+  const friday = fridayCard(
+    {
+      donations,
+      profile,
+      home: { homeCountry: profile.homeCountryCode, homeCurrency: profile.homeCurrency },
+      today,
+    },
+    t,
+  );
   const greeting = t(greetingKey(profile.name), { name: profile.name });
   const history = historyRows(donations, filter, HISTORY_COUNT);
 
@@ -201,6 +213,41 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
             accessibilityLabel={t('islamic.log.accessibility', { name: card.title })}
             onPress={() => {
               router.push({ pathname: '/log', params: { occasion: card.occasion } });
+            }}
+          />
+        </Card>
+      )}
+
+      {friday === null ? null : (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="heading">{friday.title}</AppText>
+              <AppText>{friday.body}</AppText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('friday.dismiss.accessibility')}
+              onPress={() => {
+                // R-FRI-02: stays away for the rest of today, and is back on the next Friday.
+                save({ fridayDismissedDate: today });
+              }}
+              style={{ minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center' }}
+            >
+              <AppText color="primaryText" weight="semibold" center>
+                {t('friday.dismiss')}
+              </AppText>
+            </Pressable>
+          </View>
+          <Button
+            label={friday.action}
+            accessibilityLabel={friday.actionSpoken}
+            onPress={() => {
+              router.push(
+                friday.repeatId === null
+                  ? '/log'
+                  : { pathname: '/log', params: { friday: friday.repeatId } },
+              );
             }}
           />
         </Card>

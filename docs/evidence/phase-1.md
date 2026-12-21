@@ -1061,3 +1061,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native and Expo Router types did not run here. The four changed screens and the form were type-checked against the real local code with stand-ins for the platform packages. Nothing was rendered
 - Not built, and why: notifications 7 days before and on the day (R-YR-05, the notification PRs later in Phase 3 and 4); repeating by Islamic date (open decision D-04, later release); a reminder keeps no country, so a last gift in another currency than the home one is not copied into the Log amount
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Friday card on the Dashboard and the Profile switch
+
+- Spec items: 10.7 (R-FRI-01, R-FRI-02, R-FRI-03), R-LOG-07 (preset from last Friday's gift, source `repeat_friday`); R-FRI-04 (the Friday notification) is not in this PR
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/local-db/src/profile.test.ts` (the switch and the dismissal day are saved, read, queued with the whole profile and kept when something else is saved; a dismissal date that is not a real day is refused); `apps/mobile/src/lib/friday-view.test.ts` (card shows on a Friday only when on, not dismissed today and with no entry dated today; the button repeats the most recent home-currency Friday gift and skips overseas and Eid Planner gifts; plain "Log a donation" otherwise; words for a screen reader; the Log form from last Friday's gift dated today)
+- What the tests prove: given the profile, the entries and today's date, the card and its button are right. They do not prove how it looks, that Dismiss feels reachable, that the Log tab applies the preset when opened from the card, or that the setting reaches another device
+- Mutation checks: not run
+- Manual or device checks: pending, on a simulator with the date changed to a Friday (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native and Expo Router types did not run here. The three changed screens were type-checked against the real local code with stand-ins for the platform packages. Nothing was rendered
+- Not built, and why: the Friday notification at the chosen time, skipped when an entry was already logged (R-FRI-04), comes with the notification PRs; the time choice with it
+- Spec or docs updated: `docs/evidence/phase-1.md`
