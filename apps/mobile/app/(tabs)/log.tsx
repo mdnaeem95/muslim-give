@@ -17,13 +17,14 @@ import {
   readBudget,
   readDonation,
   readReminder,
+  recipientNames,
   saveDonation,
   saveMonthly,
   type StoredDonation,
   type StoredProfile,
 } from '@muslim-give/local-db';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert as NativeAlert } from 'react-native';
 import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
@@ -173,6 +174,8 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const [monthBudget, setMonthBudget] = useState<BudgetView>(budgetNow);
   // The tabs stay mounted, so a budget changed on the Budget tab, or an entry deleted from its detail, is read again when this tab shows.
   const dataVersion = useDataVersion();
+  // A charity typed on an earlier gift is offered again under "Used before" (spec 10.1).
+  const usedCharities = useMemo(() => recipientNames(db, 'charity'), [db, dataVersion]);
   useFocusEffect(
     useCallback(() => {
       setMonthBudget(budgetNow());
@@ -362,6 +365,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
         errors={errors}
         today={today}
         amountHint={budgetHint}
+        usedCharities={usedCharities}
         submitLabel={monthlyOn ? t('monthly.save') : t('log.save')}
         monthly={{
           value: monthly,

@@ -809,5 +809,16 @@
   "notify.placeholder": "A reminder from Muslim Give",
   "profile.country.changed": "Country updated. New donations will be in {currency}.",
   "profile.currency.changed": "Currency updated. New donations will be in {currency}.",
-  "profile.country.changed.budget": "Please check your monthly budget is in {currency} too."
+  "profile.country.changed.budget": "Please check your monthly budget is in {currency} too.",
+  "recipient.title.mosque": "Choose a mosque",
+  "recipient.title.charity": "Choose an organisation",
+  "recipient.placeholder.mosque": "Choose a mosque",
+  "recipient.placeholder.charity": "Choose an organisation",
+  "recipient.hint": "Opens a searchable list",
+  "recipient.search": "Search the list",
+  "recipient.close": "Close",
+  "recipient.noMatch": "Nothing matches “{query}”. Choose Other to type the name.",
+  "recipient.section.used": "Used before",
+  "recipient.other": "Other (type name)",
+  "recipient.listNote": "Mosque and charity lists are only for Singapore for now. You can type the names."
 }

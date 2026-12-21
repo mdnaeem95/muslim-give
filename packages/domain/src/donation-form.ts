@@ -19,6 +19,7 @@ import {
   relationshipUsesLine,
   relationshipUsesSide,
 } from './relationship.js';
+import { defaultRecipient } from './reference/lists.js';
 import { err, ok, type Result } from './result.js';
 
 /** Where the gift was made: in the person's home country, or overseas (spec 10.1). */
@@ -133,7 +134,13 @@ function withOccasionFollowing(
  */
 export function changeCategory(draft: DonationDraft, category: Category): DonationDraft {
   if (category === draft.category) return draft;
-  return { ...withOccasionFollowing(draft, category, draft.where), recipientName: '' };
+  return {
+    ...withOccasionFollowing(draft, category, draft.where),
+    recipientName: defaultRecipient(
+      category,
+      draft.where === 'overseas' ? draft.countryCode : null,
+    ),
+  };
 }
 
 /**
@@ -148,15 +155,23 @@ export function changeWhere(draft: DonationDraft, where: Where): DonationDraft {
     : { ...moved, amountText: '', recipientName: '' };
 }
 
-/** A country is chosen overseas: its currency fills in (spec 10.1, R-CTY-01) and can be changed. */
+/**
+ * A country is chosen overseas: its currency fills in (spec 10.1, R-CTY-01) and can be changed. A
+ * recipient chosen for the earlier country does not carry over to another one (R-CTY-05).
+ */
 export function chooseCountry(draft: DonationDraft, countryCode: string): DonationDraft {
   const country = findCountry(countryCode);
   const currency = country === null ? draft.currency : country.currency;
+  const changedCountry = draft.countryCode !== null && countryCode !== draft.countryCode;
   return {
     ...draft,
     countryCode,
     currency,
     amountText: currency === draft.currency ? draft.amountText : '',
+    recipientName:
+      changedCountry || draft.recipientName === ''
+        ? defaultRecipient(draft.category, countryCode)
+        : draft.recipientName,
   };
 }
 

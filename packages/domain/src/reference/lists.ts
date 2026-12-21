@@ -1,0 +1,212 @@
+import { foldForSearch } from '../countries/countries.js';
+
+/** Spec 12.6: one entry of a reference list. Retired entries stay, inactive, so old entries resolve. */
+export interface ReferenceItem {
+  readonly id: string;
+  readonly name: string;
+  readonly active: boolean;
+}
+
+export interface ReferenceList {
+  readonly id: string;
+  readonly version: number;
+  readonly items: readonly ReferenceItem[];
+}
+
+export type RecipientKind = 'mosque' | 'charity';
+
+/**
+ * Which list a gift's recipient comes from (spec 10.1, R-CTY-05), or null when there is none and
+ * the person types the name. Singapore has mosque and charity lists; overseas in Saudi Arabia has
+ * the symbolic mosques. Everywhere else it is free text.
+ */
+export function referenceListId(
+  kind: RecipientKind,
+  countryCode: string | null,
+  where: 'home' | 'overseas',
+): string | null {
+  if (countryCode === 'SG') return kind === 'mosque' ? 'mosques-SG' : 'charities-SG';
+  if (countryCode === 'SA' && where === 'overseas' && kind === 'mosque') {
+    return 'mosques-SA-symbolic';
+  }
+  return null;
+}
+
+/** "Masjid al-Haram" is filled in for a gift to a mosque overseas in Saudi Arabia (spec 10.1). */
+export function defaultRecipient(category: string, countryCode: string | null): string {
+  return category === 'mosque' && countryCode === 'SA' ? 'Masjid al-Haram' : '';
+}
+
+/** A stable ID from a prefix and a name: lower case, letters and digits, joined by hyphens. */
+function slug(prefix: string, name: string): string {
+  const words = foldForSearch(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${prefix}-${words}`;
+}
+
+function list(id: string, prefix: string, names: readonly string[]): ReferenceList {
+  return {
+    id,
+    version: 1,
+    items: names.map((name) => ({ id: slug(prefix, name), name, active: true })),
+  };
+}
+
+/**
+ * The mosques in the Muis directory (muis.gov.sg/mosque/Our-Mosques/Mosque-Directory), 70 of them,
+ * under the names Muis uses.
+ */
+const SINGAPORE_MOSQUES = [
+  'Abdul Aleem Siddique',
+  'Abdul Gafoor',
+  'Abdul Hamid Kampung Pasiran',
+  'Ahmad',
+  'Ahmad Ibrahim',
+  'Al-Abdul Razak',
+  'Al-Abrar',
+  'Al-Amin',
+  'Al-Ansar',
+  'Al-Falah',
+  'Al-Firdaus',
+  'Al-Huda',
+  'Al-Iman',
+  'Al-Islah',
+  'Al-Istighfar',
+  'Al-Istiqamah',
+  'Alkaff Kampung Melayu',
+  'Alkaff Upper Serangoon',
+  'Al-Khair',
+  'Al-Mawaddah',
+  'Al-Mukminin',
+  'Al-Muttaqin',
+  'Al-Taqua',
+  'Angullia',
+  'An-Nahdhah',
+  'An-Nur',
+  'Ar-Raudhah',
+  'Assyafaah',
+  'Assyakirin',
+  "Ba'alwie",
+  'Bencoolen',
+  'Burhani',
+  'Darul Aman',
+  'Darul Ghufran',
+  'Darul Makmur',
+  'Darussalam',
+  'En-Naeem',
+  'Haji Mohd Salleh (G)',
+  'Haji Muhammad Salleh (P)',
+  'Haji Yusoff',
+  'Hajjah Fatimah',
+  'Hajjah Rahimabi',
+  'Hang Jebat',
+  'Hasanah',
+  'Hussain Sulaiman',
+  'Jamae Chulia',
+  'Jamek Queenstown',
+  'Jamiyah Ar-Rabitah',
+  'Kampong Delta',
+  'Kampung Siglap',
+  'Kassim',
+  'Khadijah',
+  'Khalid',
+  'Maarof',
+  'Malabar',
+  'Moulana Mohd Ali',
+  'Muhajirin',
+  'Mujahidin',
+  'Mydin',
+  'Omar Kg Melaka',
+  'Omar Salmah',
+  'Petempatan Melayu Sembawang',
+  'Pulau Bukom',
+  'Pusara Aman',
+  'Sallim Mattar',
+  'Sultan',
+  'Tasek Utara',
+  'Tentera Di Raja',
+  'Wak Tanjong',
+  'Yusof Ishak',
+] as const;
+
+/**
+ * A starting list of Singapore Muslim organisations. The server list (spec 12.6) replaces it
+ * without a release, so it can be corrected and extended.
+ */
+const SINGAPORE_CHARITIES = [
+  'Association of Muslim Professionals (AMP)',
+  'Jamiyah Singapore',
+  'Mercy Relief',
+  'Muhammadiyah Association of Singapore',
+  'Muslim Kidney Action Association (MKAC)',
+  'Muslimin Trust Fund Association',
+  'Persatuan Pemudi Islam Singapura (PPIS)',
+  'Pertapis Education and Welfare Centre',
+  'Rahmatan Lil Alamin Foundation (RLAF)',
+  'Yayasan MENDAKI',
+  'Young Women Muslim Association (YWMA)',
+] as const;
+
+const SYMBOLIC_MOSQUES = [
+  'Masjid al-Haram',
+  'Masjid an-Nabawi',
+  'Masjid Quba',
+  'Masjid al-Qiblatayn',
+] as const;
+
+/** Spec 12.6: the app bundles a snapshot of every list, so the first open, even offline, has them. */
+export const BUNDLED_LISTS: Readonly<Record<string, ReferenceList>> = {
+  'mosques-SG': list(
+    'mosques-SG',
+    'sg-mosque',
+    SINGAPORE_MOSQUES.map((name) => `Masjid ${name}`),
+  ),
+  'charities-SG': list('charities-SG', 'sg-charity', SINGAPORE_CHARITIES),
+  'mosques-SA-symbolic': list('mosques-SA-symbolic', 'sa-mosque', SYMBOLIC_MOSQUES),
+};
+
+/** The bundled list with this ID, or null. */
+export function bundledList(id: string | null): ReferenceList | null {
+  return id === null ? null : (BUNDLED_LISTS[id] ?? null);
+}
+
+/**
+ * The active entries that match what was typed, best first: names that start with the text, then
+ * names where a word starts with it. Accents and case are ignored, and an empty search keeps the
+ * list's own order (spec 6.5).
+ */
+export function searchReference(source: ReferenceList, query: string): readonly ReferenceItem[] {
+  const active = source.items.filter((item) => item.active);
+  const needle = foldForSearch(query);
+  if (needle === '') return active;
+  const starts: ReferenceItem[] = [];
+  const words: ReferenceItem[] = [];
+  for (const item of active) {
+    const name = foldForSearch(item.name);
+    if (name.startsWith(needle)) starts.push(item);
+    else if (name.split(/[^a-z0-9']+/).some((word) => word.startsWith(needle))) words.push(item);
+  }
+  return [...starts, ...words];
+}
+
+/**
+ * The organisations the person gave to before that are not in the list, newest first, each once
+ * (spec 10.1, "Used before"). Names are compared ignoring case and spaces at the ends.
+ */
+export function usedBefore(
+  pastNames: readonly (string | null)[],
+  source: ReferenceList | null,
+): readonly string[] {
+  const known = new Set<string>((source?.items ?? []).map((item) => foldForSearch(item.name)));
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of pastNames) {
+    const name = raw?.trim() ?? '';
+    const key = foldForSearch(name);
+    if (name === '' || known.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    result.push(name);
+  }
+  return result;
+}

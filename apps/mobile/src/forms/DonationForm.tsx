@@ -41,6 +41,7 @@ import {
   shiftDate,
 } from '../lib/log-view';
 import { dayText, monthYearText } from '../lib/monthly-view';
+import { recipientSetup } from '../lib/recipient-view';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -54,6 +55,7 @@ import { Stepper } from '../ui/Stepper';
 import { TextField } from '../ui/TextField';
 import { touchTarget } from '../ui/touch';
 import { useTheme } from '../ui/theme';
+import { RecipientField } from './RecipientField';
 
 /**
  * The donation form (spec 10.1) shared by Log, where it starts empty, and Edit, where it starts
@@ -66,6 +68,7 @@ export function DonationForm({
   errors,
   today,
   amountHint,
+  usedCharities,
   submitLabel,
   monthly,
   reminder,
@@ -78,6 +81,8 @@ export function DonationForm({
   readonly today: CivilDate;
   /** The live budget line under the amount (R-LOG-02), or null for none. */
   readonly amountHint: string | null;
+  /** The person's own earlier charity names, newest first ("Used before", spec 10.1). */
+  readonly usedCharities: readonly string[];
   readonly submitLabel: string;
   /** "Repeats every month" (R-REC-01); only the Log screen offers it. */
   readonly monthly?: {
@@ -100,6 +105,12 @@ export function DonationForm({
   const overseas = draft.where === 'overseas';
   const currency = overseas ? draft.currency : profile.homeCurrency;
   const homeName = findCountry(profile.homeCountryCode)?.name ?? profile.homeCountryCode;
+  const setup = recipientSetup(
+    draft.category,
+    draft.where,
+    profile.homeCountryCode,
+    draft.countryCode,
+  );
   const married = isMarried(profile.maritalStatus);
   const usesSide =
     draft.relationship !== null && married && relationshipUsesSide(draft.relationship);
@@ -255,16 +266,14 @@ export function DonationForm({
             )}
           </>
         ) : null}
-        <TextField
-          label={t(`log.recipient.${draft.category}`)}
+        <RecipientField
+          key={`${draft.category}-${setup?.list?.id ?? 'typed'}`}
+          category={draft.category}
+          setup={setup}
           value={draft.recipientName}
-          maxLength={
-            draft.category === 'individual'
-              ? FIELD_LIMITS.individualName
-              : FIELD_LIMITS.organisationName
-          }
+          used={usedCharities}
           error={message('recipient')}
-          onChangeText={(recipientName) => {
+          onChange={(recipientName) => {
             onChange({ ...draft, recipientName });
           }}
         />
