@@ -127,27 +127,21 @@ export function buildEidView(input: EidViewInput, say: Say): EidView {
   const kids = packetRow('kids');
   const elderly = packetRow('elderly');
   const plannedMinor = eidPlannedMinor(people, kids, elderly);
-  const sections = PERSON_GROUPS.map(
-    (group): EidSection => ({
-      group,
-      rows: people
-        .filter((person) => person.group === group)
-        .map((person) => ({
-          id: person.id,
-          name: person.name,
-          relationship: relationshipText(
-            relationshipLabel(
-              person.relationship,
-              person.relationshipSide,
-              person.relationshipLine,
-            ),
-            say,
-          ),
-          amountMinor: person.amountMinor,
-          ticked: person.donationId !== null,
-        })),
-    }),
-  ).filter((section) => section.rows.length > 0);
+  const sections = PERSON_GROUPS.map((group): EidSection => ({
+    group,
+    rows: people
+      .filter((person) => person.group === group)
+      .map((person) => ({
+        id: person.id,
+        name: person.name,
+        relationship: relationshipText(
+          relationshipLabel(person.relationship, person.relationshipSide, person.relationshipLine),
+          say,
+        ),
+        amountMinor: person.amountMinor,
+        ticked: person.donationId !== null,
+      })),
+  })).filter((section) => section.rows.length > 0);
   return {
     budgetMinor: plan.budgetMinor,
     plannedMinor,
