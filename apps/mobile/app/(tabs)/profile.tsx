@@ -1,5 +1,10 @@
 import { NAME_MAX, checkName, findCountry, type MaritalStatus } from '@muslim-give/domain';
-import { listReminders, removeReminder, type StoredReminder } from '@muslim-give/local-db';
+import {
+  listReminders,
+  readBudget,
+  removeReminder,
+  type StoredReminder,
+} from '@muslim-give/local-db';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert as NativeAlert, Pressable, Switch, View } from 'react-native';
@@ -15,7 +20,7 @@ import { t } from '../../src/i18n';
 import { canSendTestReport } from '../../src/lib/crash-reporting';
 import { adjustmentFrom, adjustmentOptions } from '../../src/lib/islamic-view';
 import { profileNotice } from '../../src/lib/notification-view';
-import { homeFor } from '../../src/lib/profile-view';
+import { homeChangeMessage, homeFor } from '../../src/lib/profile-view';
 import { profileRows } from '../../src/lib/reminder-view';
 import { signOutFailureKey } from '../../src/lib/sign-out';
 import { logger } from '../../src/observability/logger';
@@ -83,6 +88,16 @@ export default function ProfileScreen(): React.JSX.Element {
     toast(kept ? t('profile.saved') : t('profile.failed'), kept ? 'default' : 'over');
   };
 
+  // R-CTY-03: after a change of country or currency, say what new donations will be in, and warn
+  // when the budget is in another currency (it is paused until set again, R-BUD-06).
+  const homeSaved = (changed: 'country' | 'currency', currency: string, kept: boolean): void => {
+    if (!kept) {
+      saved(false);
+      return;
+    }
+    toast(homeChangeMessage(changed, currency, readBudget(db)?.currency ?? null, t));
+  };
+
   const signOut = (): void => {
     void account.signOut().then((result) => {
       if (result.status === 'failed') {
@@ -145,14 +160,14 @@ export default function ProfileScreen(): React.JSX.Element {
               value={profile.homeCountryCode}
               onChange={(code) => {
                 const home = homeFor(code);
-                if (home !== null) saved(save(home));
+                if (home !== null) homeSaved('country', home.homeCurrency, save(home));
               }}
             />
             <CurrencyPicker
               label={t('profile.currency.label')}
               value={profile.homeCurrency}
               onChange={(homeCurrency) => {
-                saved(save({ homeCurrency }));
+                homeSaved('currency', homeCurrency, save({ homeCurrency }));
               }}
             />
             <AppText variant="caption" muted>
