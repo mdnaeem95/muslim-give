@@ -10,6 +10,15 @@ import type { Tell } from './dashboard-view';
 /** Every identifier this app gives the system starts with this, so it never touches another's. */
 export const NOTIFICATION_ID_PREFIX = 'mg:';
 
+/** The iOS and Android notification categories: which buttons a notification carries (spec 11.2). */
+export const CATEGORY_GENERAL = 'general';
+export const CATEGORY_MONTHLY = 'monthlyconfirm';
+/** The two buttons on a monthly confirmation: "Yes, log it" and "It didn't". */
+export const ACTION_YES = 'yes';
+export const ACTION_NO = 'no';
+
+export type NotificationCategory = typeof CATEGORY_GENERAL | typeof CATEGORY_MONTHLY;
+
 /** A notification ready for the system: the plan's facts turned into words and a time. */
 export interface WantedNotification {
   /** The plan's key (spec 11.3). */
@@ -27,6 +36,9 @@ export interface WantedNotification {
     readonly minute: number;
   };
   readonly channel: NotificationChannel;
+  readonly category: NotificationCategory;
+  /** What a tap needs to open the right screen. Strings only, and never an amount or a name. */
+  readonly data: Readonly<Record<string, string>>;
   readonly title: string;
   readonly body: string;
 }
@@ -72,6 +84,20 @@ export function notificationBody(message: NotificationMessage, tell: Tell): stri
   }
 }
 
+/** What a tap needs, taken from the plan's facts. Names and amounts are not among them. */
+export function notificationData(message: NotificationMessage): Record<string, string> {
+  switch (message.type) {
+    case 'islamic_day':
+      return { type: message.type, eventCode: message.eventCode };
+    case 'yearly':
+      return { type: message.type, reminderId: message.reminderId };
+    case 'friday':
+      return { type: message.type };
+    case 'monthly_confirm':
+      return { type: message.type, ruleId: message.ruleId, month: message.month };
+  }
+}
+
 /** A short fingerprint of the text and time, so an edit gets a new identifier (FNV-1a, 32 bit). */
 function fingerprint(text: string): string {
   let hash = 0x811c9dc5;
@@ -87,10 +113,12 @@ const twoDigits = (value: number): string => String(value).padStart(2, '0');
 export function wantedFrom(plan: readonly PlannedNotification[], tell: Tell): WantedNotification[] {
   return plan.map((item) => {
     const body = notificationBody(item.message, tell);
+    const category = item.message.type === 'monthly_confirm' ? CATEGORY_MONTHLY : CATEGORY_GENERAL;
+    const data = { key: item.key, ...notificationData(item.message) };
     const fireAt = `${item.date}T${twoDigits(Math.floor(item.minutes / 60))}:${twoDigits(item.minutes % 60)}`;
     return {
       key: item.key,
-      id: `${NOTIFICATION_ID_PREFIX}${item.key}~${fingerprint(`${fireAt}|${body}`)}`,
+      id: `${NOTIFICATION_ID_PREFIX}${item.key}~${fingerprint(`${fireAt}|${category}|${JSON.stringify(data)}|${body}`)}`,
       fireAt,
       at: {
         year: Number(item.date.slice(0, 4)),
@@ -100,6 +128,8 @@ export function wantedFrom(plan: readonly PlannedNotification[], tell: Tell): Wa
         minute: item.minutes % 60,
       },
       channel: item.channel,
+      category,
+      data,
       title: tell('notify.title'),
       body,
     };

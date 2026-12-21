@@ -10,6 +10,7 @@ import type { ScheduledEntry } from '@muslim-give/local-db';
 import type { CopyKey } from './log-view';
 import {
   notificationBody,
+  notificationData,
   permissionStep,
   profileNotice,
   scheduleActions,
@@ -106,6 +107,52 @@ const planned = (
   message,
 });
 
+describe('what a tap needs, and the buttons', () => {
+  it('names the screen and the record, never a name or an amount', () => {
+    expect(notificationData(islamic('ashura', 'on_the_day', false))).toEqual({
+      type: 'islamic_day',
+      eventCode: 'ashura',
+    });
+    expect(
+      notificationData({
+        type: 'yearly',
+        reminderId: 'r1',
+        label: "Mak's birthday",
+        when: 'today',
+      }),
+    ).toEqual({ type: 'yearly', reminderId: 'r1' });
+    expect(notificationData({ type: 'friday' })).toEqual({ type: 'friday' });
+    expect(
+      notificationData({
+        type: 'monthly_confirm',
+        ruleId: 'r1',
+        month: '2027-03' as MonthKey,
+        name: 'Masjid Sultan',
+      }),
+    ).toEqual({ type: 'monthly_confirm', ruleId: 'r1', month: '2027-03' });
+  });
+
+  it('puts the two buttons on the monthly question only', () => {
+    const [monthly, friday] = wantedFrom(
+      [
+        planned('mon:r1:2027-03', 600, {
+          type: 'monthly_confirm',
+          ruleId: 'r1',
+          month: '2027-03' as MonthKey,
+          name: null,
+        }),
+        planned('fri:2027-03-05', 660, { type: 'friday' }),
+      ],
+      tell,
+    );
+    expect(monthly).toMatchObject({
+      category: 'monthlyconfirm',
+      data: { key: 'mon:r1:2027-03', type: 'monthly_confirm', ruleId: 'r1', month: '2027-03' },
+    });
+    expect(friday).toMatchObject({ category: 'general', data: { key: 'fri:2027-03-05' } });
+  });
+});
+
 describe('the plan in words', () => {
   it('writes the time as local date and clock, the app name as title, and a changing id', () => {
     const [first] = wantedFrom([planned('fri:2027-03-05', 665, { type: 'friday' })], tell);
@@ -145,6 +192,8 @@ const wanted = (key: string, id = `mg:${key}~1`): WantedNotification => ({
   fireAt: '2027-03-05T11:00',
   at: { year: 2027, month: 3, day: 5, hour: 11, minute: 0 },
   channel: 'friday',
+  category: 'general',
+  data: { type: 'friday' },
   title: 'Muslim Give',
   body: 'x',
 });
