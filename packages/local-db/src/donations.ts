@@ -11,6 +11,7 @@ import {
   type AppError,
   type CivilDate,
   type DonationSource,
+  type EidPacketGroupKey,
   type GivingType,
   type Hlc,
   type Instant,
@@ -41,6 +42,12 @@ export interface CreateDonationInput {
   readonly donation: NewDonation;
   /** Set when a monthly rule made this donation (R-REC-03): which rule, and for which month. */
   readonly recurring?: { readonly ruleId: string; readonly month: MonthKey };
+  /** Set when an Eid plan made this donation (R-EID-05, R-EID-07): the plan, and who or what for. */
+  readonly eid?: {
+    readonly planId: string;
+    readonly personId: string | null;
+    readonly packetGroup: EidPacketGroupKey | null;
+  };
 }
 
 /**
@@ -75,9 +82,9 @@ export function createDonation(db: SqlExecutor, input: CreateDonationInput): voi
     source: donation.source,
     recurringRuleId: input.recurring?.ruleId ?? null,
     occurrenceMonth: input.recurring?.month ?? null,
-    eidPlanId: null,
-    eidPersonId: null,
-    eidPacketGroup: null,
+    eidPlanId: input.eid?.planId ?? null,
+    eidPersonId: input.eid?.personId ?? null,
+    eidPacketGroup: input.eid?.packetGroup ?? null,
   };
   const names = ['hlc', ...Object.keys(fields).map(columnOf)];
   const values = [input.hlc, ...Object.values(fields)];

@@ -13,6 +13,7 @@ export * from './recurring.js';
 export * from './reminders.js';
 export * from './friday.js';
 export * from './eid.js';
+export * from './eid-person.js';
 export * from './account-prompt.js';
 export * from './sync/hlc.js';
 export * from './sync/ids.js';
