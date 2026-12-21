@@ -80,7 +80,7 @@ export const referencePort: ReferencePort = {
   },
   readList: async (id) => {
     const snapshot = await bounded(getDoc(doc(firestore(), 'reference', id)));
-    return snapshot.exists() ? (snapshot.data() as unknown) : null;
+    return snapshot.exists() ? snapshot.data() : null;
   },
 };
 
