@@ -575,7 +575,7 @@ describe('reading official dates', () => {
       reply(200, null),
       reply(200, {}),
       reply(200, { fields: {} }),
-      reply(200, doc(1.5 as number, {})),
+      reply(200, doc(1.5, {})),
       reply(200, doc(1, { '9': {} })),
       reply(200, doc(1, {}, null)),
       reply(200, {
