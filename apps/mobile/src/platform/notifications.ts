@@ -3,6 +3,7 @@ import KeyValueStore from 'expo-sqlite/kv-store';
 import { Alert, Linking, Platform } from 'react-native';
 import { t } from '../i18n';
 import type { PermissionState, SchedulePort } from '../lib/notification-view';
+import { localMoment } from './system-clock';
 
 /**
  * The one file that talks to the phone's notification system (spec 11). The plan, the words and
@@ -120,7 +121,7 @@ export const systemSchedule: SchedulePort = {
       content: { title: item.title, body: item.body, data: { key: item.key } },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: new Date(item.at.year, item.at.month - 1, item.at.day, item.at.hour, item.at.minute),
+        date: localMoment(item.at.year, item.at.month, item.at.day, item.at.hour, item.at.minute),
         channelId: item.channel,
       },
     });
