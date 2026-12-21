@@ -11,8 +11,10 @@ import { NotificationsProvider } from '../src/data/Notifications';
 import { NotificationTaps } from '../src/data/NotificationTaps';
 import { ProfileProvider } from '../src/data/ProfileProvider';
 import { createClock } from '../src/lib/clock';
+import { logger } from '../src/observability/logger';
 import { startCrashReporting } from '../src/observability/sentry';
 import { startAppCheck } from '../src/platform/app-check';
+import { registerBackgroundTask } from '../src/platform/background-task';
 import { configureNotifications } from '../src/platform/notifications';
 import { useAppFonts } from '../src/platform/fonts';
 import { holdSplash, useHideSplash } from '../src/platform/splash';
@@ -26,6 +28,10 @@ startCrashReporting();
 startAppCheck();
 // Android needs the notification channels before its permission dialog can show (spec 11.1).
 configureNotifications();
+// Spec 11.5: asks the system for the daily task. It may run it late or not at all; nothing relies on it.
+registerBackgroundTask().catch((error: unknown) => {
+  logger.failure('background.register_failed', error);
+});
 
 const systemClock = createClock(readSystemDay);
 

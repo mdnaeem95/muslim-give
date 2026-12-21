@@ -1,10 +1,4 @@
 import {
-  makeCivilDate,
-  planNotifications,
-  DEFAULT_NOTIFICATION_SETTINGS,
-} from '@muslim-give/domain';
-import { readNotificationSnapshot, readScheduled, saveScheduled } from '@muslim-give/local-db';
-import {
   createContext,
   useCallback,
   useContext,
@@ -17,13 +11,7 @@ import {
 import { AppState } from 'react-native';
 import { useToday } from '../clock/ClockProvider';
 import { t } from '../i18n';
-import {
-  permissionStep,
-  syncSchedule,
-  wantedFrom,
-  type PermissionState,
-  type WantedNotification,
-} from '../lib/notification-view';
+import { permissionStep, type PermissionState } from '../lib/notification-view';
 import { logger } from '../observability/logger';
 import {
   explainPermission,
@@ -31,14 +19,13 @@ import {
   readPermission,
   readShowNames,
   requestPermission,
-  systemSchedule,
   writeShowNames,
 } from '../platform/notifications';
 import { schedule as runAfter } from '../platform/timer';
-import { readSystemDay, readSystemMinutes } from '../platform/system-clock';
 import { useToast } from '../ui/Toast';
 import { useDataVersion } from './data-signal';
 import { useDatabase } from './DatabaseProvider';
+import { planAndSchedule } from './notification-plan';
 import { outboxSignal } from './outbox-signal';
 import { useProfile } from './ProfileProvider';
 
@@ -94,26 +81,7 @@ export function NotificationsProvider({
     return asked;
   }, []);
 
-  const planOnce = useCallback(async (): Promise<void> => {
-    const { permission: allowed, showNames: names, profile: current } = latest.current;
-    // Until the phone says whether notifications are allowed, leave what is scheduled alone.
-    if (allowed === null || current === null) return;
-    let wanted: WantedNotification[] = [];
-    if (allowed === 'granted') {
-      const day = readSystemDay();
-      const date = makeCivilDate(day.year, day.month, day.day);
-      const snapshot = readNotificationSnapshot(db, date, current.hijriAdjust);
-      const plan = planNotifications(
-        snapshot,
-        { date, minutes: readSystemMinutes() },
-        { ...DEFAULT_NOTIFICATION_SETTINGS, showNames: names, friday: current.fridayReminder },
-      );
-      wanted = wantedFrom(plan, t);
-    }
-    const outcome = await syncSchedule(wanted, readScheduled(db), systemSchedule);
-    saveScheduled(db, outcome.entries);
-    if (outcome.failed > 0) logger.error('notify.schedule_failed', { failed: outcome.failed });
-  }, [db]);
+  const planOnce = useCallback((): Promise<void> => planAndSchedule(db, latest.current), [db]);
 
   const replan = useCallback(async (): Promise<void> => {
     if (running.current) {
