@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc -p web/tsconfig.json && tsc -p web/tsconfig.staff.json",
-    "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json --noEmit && tsc -p web/tsconfig.staff.json --noEmit",
+    "build": "tsc -p web/tsconfig.delete.json && tsc -p web/tsconfig.staff.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json",
     "lint": "eslint .",
     "test": "mkdir -p coverage && NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs --json --outputFile=coverage/test-results.json",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-muslim-give \"NODE_OPTIONS=--experimental-vm-modules jest --config jest.rules.config.mjs\""

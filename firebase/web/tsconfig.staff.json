@@ -1,11 +1,5 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ES2022", "DOM"],
-    "types": [],
-    "noEmit": false,
-    "outDir": "../hosting/public/staff",
-    "rootDir": "src"
-  },
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "../hosting/public/staff" },
   "include": ["src/staff-core.ts", "src/staff-page.ts", "src/delete-account-core.ts"]
 }

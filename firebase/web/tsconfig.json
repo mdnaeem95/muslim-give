@@ -3,9 +3,8 @@
   "compilerOptions": {
     "lib": ["ES2022", "DOM"],
     "types": [],
-    "noEmit": false,
-    "outDir": "../hosting/public/delete-account",
+    "noEmit": true,
     "rootDir": "src"
   },
-  "include": ["src/delete-account-core.ts", "src/delete-account-page.ts"]
+  "include": ["src"]
 }

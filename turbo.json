@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["lib/**", "hosting/public/delete-account/*.js"]
+      "outputs": ["lib/**", "hosting/public/delete-account/*.js", "hosting/public/staff/*.js"]
     },
     "typecheck": { "dependsOn": ["^typecheck"] },
     "lint": {},
