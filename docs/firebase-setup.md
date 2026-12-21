@@ -606,3 +606,21 @@ APP_ENV=production eas submit --platform ios --profile production --id <the-new-
 **What was ruled out.** The build has the `appattest-environment=production` entitlement and the provisioning profile allows it; the Firebase iOS app is registered with App Attest (Team ID `RF3P52KUZA`); the build's `GoogleService-Info.plist` is the registered iOS app's (`BUNDLE_ID` `sg.muslimgive.app`, `PROJECT_ID` `muslimgive-prod`).
 
 **If it still fails.** The DeviceCheck fallback would need an Apple DeviceCheck key (a secret `.p8`, uploaded to Firebase's App Check, DeviceCheck row; never pasted into chat). Do this only if the system log shows App Attest itself failing.
+
+## 11. Staff roles for the reference-list functions (spec 12.6, 12.7, D-07)
+
+`saveReferenceDraft`, `publishReferenceList` and `rollbackReferenceList` only answer a signed-in user whose token has a `role` claim: `editor` (may save drafts) or `reviewer` (may also publish and roll back). As the only operator you hold `reviewer`. Publishing needs a draft at least an hour old and every point of the checklist (`names-checked-against-source`, `spelling-checked`, `no-name-reused`), which stand in for the second reviewer (recorded as a deviation from D-07).
+
+Give your own user the role once per project, from `functions/`, with your Google sign-in set up for the Admin SDK (`gcloud auth application-default login`). `<uid>` is the user's ID in the Firebase console, under Authentication:
+
+```sh
+cd ~/muslim-give/functions
+GOOGLE_CLOUD_PROJECT=<project-id> node --input-type=module -e "
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+initializeApp();
+await getAuth().setCustomUserClaims('<uid>', { role: 'reviewer' });
+"
+```
+
+The user signs out and in again for the claim to reach their token. Every publish and rollback writes an `adminAudit` entry (a hash of your ID, the list, the version, the time) and keeps the version in `referenceHistory/{listId}_{version}`.

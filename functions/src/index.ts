@@ -28,6 +28,16 @@ import {
 import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.js';
 import { checkReceipt, userQuotaBytes, type ReceiptPorts } from './receipt-check.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
+import {
+  publishReferenceList as publishList,
+  rollbackReferenceList as rollbackList,
+  saveReferenceDraft as saveDraft,
+  type Caller,
+  type Draft,
+  type ReferenceAdminPorts,
+  type ReferenceItem,
+  type ReferenceOutcome,
+} from './reference-admin.js';
 import type { HttpFetch } from './http.js';
 import { createKms } from './kms.js';
 import {
@@ -77,6 +87,105 @@ const ports: DeleteGuestPorts = {
 };
 
 const http: HttpFetch = (url, init) => fetch(url, init);
+
+/**
+ * Spec 12.6: the reference lists. `reference/{listId}` is what the apps read, `config/app` names
+ * each list's current version, `referenceHistory/{listId}_{version}` keeps every published version
+ * for rollback, `referenceDrafts/{listId}` holds the draft, and `adminAudit` the audit entries. The
+ * rules give clients read access to the first two only.
+ */
+const referencePorts: ReferenceAdminPorts = {
+  readPublished: async (listId) => {
+    const found = await getFirestore().doc(`reference/${listId}`).get();
+    if (!found.exists) return null;
+    const { version, items } = found.data() as { version: number; items: ReferenceItem[] };
+    return { version, items };
+  },
+  readDraft: async (listId) => {
+    const found = await getFirestore().doc(`referenceDrafts/${listId}`).get();
+    return found.exists ? (found.data() as Draft) : null;
+  },
+  writeDraft: async (listId, draft) => {
+    await getFirestore()
+      .doc(`referenceDrafts/${listId}`)
+      .set({ ...draft });
+  },
+  readHistory: async (listId, version) => {
+    const found = await getFirestore()
+      .doc(`referenceHistory/${listId}_${String(version)}`)
+      .get();
+    return found.exists ? (found.data() as { items: ReferenceItem[] }).items : null;
+  },
+  commit: (change) =>
+    getFirestore().runTransaction(async (transaction) => {
+      const db = getFirestore();
+      const listRef = db.doc(`reference/${change.listId}`);
+      const current = await transaction.get(listRef);
+      const stored: unknown = current.exists ? current.data()?.version : null;
+      const have = typeof stored === 'number' ? stored : null;
+      if (have !== change.expectedVersion) return false;
+      const at = Timestamp.fromMillis(change.nowMillis);
+      const items = change.items.map((item) => ({ ...item }));
+      transaction.set(listRef, {
+        version: change.version,
+        updatedAt: at.toDate().toISOString(),
+        items,
+      });
+      transaction.set(db.doc(`referenceHistory/${change.listId}_${String(change.version)}`), {
+        listId: change.listId,
+        version: change.version,
+        items,
+        publishedAt: at,
+        event: change.event,
+      });
+      transaction.set(
+        db.doc('config/app'),
+        { referenceVersions: { [change.listId]: change.version } },
+        { merge: true },
+      );
+      transaction.set(db.collection('adminAudit').doc(), {
+        event: change.event === 'publish' ? 'publishReferenceList' : 'rollbackReferenceList',
+        listId: change.listId,
+        version: change.version,
+        fromVersion: change.fromVersion,
+        actor: change.actor,
+        draftBy: change.draftBy,
+        at,
+      });
+      transaction.delete(db.doc(`referenceDrafts/${change.listId}`));
+      return true;
+    }),
+  hash: baseSteps.hash,
+};
+
+/** Who is calling a staff function: the sign-in, and the `role` custom claim set by the owner. */
+function staffCaller(auth: { uid: string; token: { role?: unknown } } | undefined): Caller | null {
+  return auth === undefined ? null : { uid: auth.uid, role: auth.token.role };
+}
+
+function answer(outcome: ReferenceOutcome): { version: number | null } {
+  if (!outcome.ok) throw new HttpsError(outcome.failure, outcome.reason);
+  return { version: outcome.version };
+}
+
+// App Check is not enforced on the staff functions: the console is a web page that cannot attest.
+// They are protected by the staff sign-in and the role claim instead (spec 12.7).
+const staffOptions = { region: REGION, enforceAppCheck: false } as const;
+
+/** Spec 12.6: saves a draft of a reference list. Role `editor` or `reviewer`. */
+export const saveReferenceDraft = onCall(staffOptions, async (request) =>
+  answer(await saveDraft(referencePorts, staffCaller(request.auth), nowMillis(), request.data)),
+);
+
+/** Spec 12.6, 11.4: publishes the draft as the next version. Role `reviewer`. */
+export const publishReferenceList = onCall(staffOptions, async (request) =>
+  answer(await publishList(referencePorts, staffCaller(request.auth), nowMillis(), request.data)),
+);
+
+/** Spec 12.6: puts an earlier version's items back as a new version. Role `reviewer`. */
+export const rollbackReferenceList = onCall(staffOptions, async (request) =>
+  answer(await rollbackList(referencePorts, staffCaller(request.auth), nowMillis(), request.data)),
+);
 
 /** The Sign in with Apple key (the `.p8` text), kept in Secret Manager (docs/firebase-setup.md, section 15). */
 const appleKey = defineSecret('APPLE_SIGN_IN_KEY');
