@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "../hosting/public/delete-account" },
+  "include": ["src/delete-account-core.ts", "src/delete-account-page.ts"]
+}

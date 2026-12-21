@@ -1,0 +1,445 @@
+{
+  "mosques-SG": {
+    "id": "mosques-SG",
+    "version": 1,
+    "items": [
+      {
+        "id": "sg-mosque-masjid-abdul-aleem-siddique",
+        "name": "Masjid Abdul Aleem Siddique",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-abdul-gafoor",
+        "name": "Masjid Abdul Gafoor",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-abdul-hamid-kampung-pasiran",
+        "name": "Masjid Abdul Hamid Kampung Pasiran",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-ahmad",
+        "name": "Masjid Ahmad",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-ahmad-ibrahim",
+        "name": "Masjid Ahmad Ibrahim",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-abdul-razak",
+        "name": "Masjid Al-Abdul Razak",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-abrar",
+        "name": "Masjid Al-Abrar",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-amin",
+        "name": "Masjid Al-Amin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-ansar",
+        "name": "Masjid Al-Ansar",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-falah",
+        "name": "Masjid Al-Falah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-firdaus",
+        "name": "Masjid Al-Firdaus",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-huda",
+        "name": "Masjid Al-Huda",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-iman",
+        "name": "Masjid Al-Iman",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-islah",
+        "name": "Masjid Al-Islah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-istighfar",
+        "name": "Masjid Al-Istighfar",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-istiqamah",
+        "name": "Masjid Al-Istiqamah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-alkaff-kampung-melayu",
+        "name": "Masjid Alkaff Kampung Melayu",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-alkaff-upper-serangoon",
+        "name": "Masjid Alkaff Upper Serangoon",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-khair",
+        "name": "Masjid Al-Khair",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-mawaddah",
+        "name": "Masjid Al-Mawaddah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-mukminin",
+        "name": "Masjid Al-Mukminin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-muttaqin",
+        "name": "Masjid Al-Muttaqin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-al-taqua",
+        "name": "Masjid Al-Taqua",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-angullia",
+        "name": "Masjid Angullia",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-an-nahdhah",
+        "name": "Masjid An-Nahdhah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-an-nur",
+        "name": "Masjid An-Nur",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-ar-raudhah",
+        "name": "Masjid Ar-Raudhah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-assyafaah",
+        "name": "Masjid Assyafaah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-assyakirin",
+        "name": "Masjid Assyakirin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-ba-alwie",
+        "name": "Masjid Ba'alwie",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-bencoolen",
+        "name": "Masjid Bencoolen",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-burhani",
+        "name": "Masjid Burhani",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-darul-aman",
+        "name": "Masjid Darul Aman",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-darul-ghufran",
+        "name": "Masjid Darul Ghufran",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-darul-makmur",
+        "name": "Masjid Darul Makmur",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-darussalam",
+        "name": "Masjid Darussalam",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-en-naeem",
+        "name": "Masjid En-Naeem",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-haji-mohd-salleh-g",
+        "name": "Masjid Haji Mohd Salleh (G)",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-haji-muhammad-salleh-p",
+        "name": "Masjid Haji Muhammad Salleh (P)",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-haji-yusoff",
+        "name": "Masjid Haji Yusoff",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-hajjah-fatimah",
+        "name": "Masjid Hajjah Fatimah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-hajjah-rahimabi",
+        "name": "Masjid Hajjah Rahimabi",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-hang-jebat",
+        "name": "Masjid Hang Jebat",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-hasanah",
+        "name": "Masjid Hasanah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-hussain-sulaiman",
+        "name": "Masjid Hussain Sulaiman",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-jamae-chulia",
+        "name": "Masjid Jamae Chulia",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-jamek-queenstown",
+        "name": "Masjid Jamek Queenstown",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-jamiyah-ar-rabitah",
+        "name": "Masjid Jamiyah Ar-Rabitah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-kampong-delta",
+        "name": "Masjid Kampong Delta",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-kampung-siglap",
+        "name": "Masjid Kampung Siglap",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-kassim",
+        "name": "Masjid Kassim",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-khadijah",
+        "name": "Masjid Khadijah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-khalid",
+        "name": "Masjid Khalid",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-maarof",
+        "name": "Masjid Maarof",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-malabar",
+        "name": "Masjid Malabar",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-moulana-mohd-ali",
+        "name": "Masjid Moulana Mohd Ali",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-muhajirin",
+        "name": "Masjid Muhajirin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-mujahidin",
+        "name": "Masjid Mujahidin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-mydin",
+        "name": "Masjid Mydin",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-omar-kg-melaka",
+        "name": "Masjid Omar Kg Melaka",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-omar-salmah",
+        "name": "Masjid Omar Salmah",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-petempatan-melayu-sembawang",
+        "name": "Masjid Petempatan Melayu Sembawang",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-pulau-bukom",
+        "name": "Masjid Pulau Bukom",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-pusara-aman",
+        "name": "Masjid Pusara Aman",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-sallim-mattar",
+        "name": "Masjid Sallim Mattar",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-sultan",
+        "name": "Masjid Sultan",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-tasek-utara",
+        "name": "Masjid Tasek Utara",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-tentera-di-raja",
+        "name": "Masjid Tentera Di Raja",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-wak-tanjong",
+        "name": "Masjid Wak Tanjong",
+        "active": true
+      },
+      {
+        "id": "sg-mosque-masjid-yusof-ishak",
+        "name": "Masjid Yusof Ishak",
+        "active": true
+      }
+    ]
+  },
+  "charities-SG": {
+    "id": "charities-SG",
+    "version": 1,
+    "items": [
+      {
+        "id": "sg-charity-association-of-muslim-professionals-amp",
+        "name": "Association of Muslim Professionals (AMP)",
+        "active": true
+      },
+      {
+        "id": "sg-charity-jamiyah-singapore",
+        "name": "Jamiyah Singapore",
+        "active": true
+      },
+      {
+        "id": "sg-charity-mercy-relief",
+        "name": "Mercy Relief",
+        "active": true
+      },
+      {
+        "id": "sg-charity-muhammadiyah-association-of-singapore",
+        "name": "Muhammadiyah Association of Singapore",
+        "active": true
+      },
+      {
+        "id": "sg-charity-muslim-kidney-action-association-mkac",
+        "name": "Muslim Kidney Action Association (MKAC)",
+        "active": true
+      },
+      {
+        "id": "sg-charity-muslimin-trust-fund-association",
+        "name": "Muslimin Trust Fund Association",
+        "active": true
+      },
+      {
+        "id": "sg-charity-persatuan-pemudi-islam-singapura-ppis",
+        "name": "Persatuan Pemudi Islam Singapura (PPIS)",
+        "active": true
+      },
+      {
+        "id": "sg-charity-pertapis-education-and-welfare-centre",
+        "name": "Pertapis Education and Welfare Centre",
+        "active": true
+      },
+      {
+        "id": "sg-charity-rahmatan-lil-alamin-foundation-rlaf",
+        "name": "Rahmatan Lil Alamin Foundation (RLAF)",
+        "active": true
+      },
+      {
+        "id": "sg-charity-yayasan-mendaki",
+        "name": "Yayasan MENDAKI",
+        "active": true
+      },
+      {
+        "id": "sg-charity-young-women-muslim-association-ywma",
+        "name": "Young Women Muslim Association (YWMA)",
+        "active": true
+      }
+    ]
+  },
+  "mosques-SA-symbolic": {
+    "id": "mosques-SA-symbolic",
+    "version": 1,
+    "items": [
+      {
+        "id": "sa-mosque-masjid-al-haram",
+        "name": "Masjid al-Haram",
+        "active": true
+      },
+      {
+        "id": "sa-mosque-masjid-an-nabawi",
+        "name": "Masjid an-Nabawi",
+        "active": true
+      },
+      {
+        "id": "sa-mosque-masjid-quba",
+        "name": "Masjid Quba",
+        "active": true
+      },
+      {
+        "id": "sa-mosque-masjid-al-qiblatayn",
+        "name": "Masjid al-Qiblatayn",
+        "active": true
+      }
+    ]
+  }
+}

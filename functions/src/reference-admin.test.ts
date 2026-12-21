@@ -16,8 +16,8 @@ import {
 
 const NOW = 1_800_000_000_000;
 const item = (id: string, name = id, active = true): ReferenceItem => ({ id, name, active });
-const reviewer = { uid: 'u1', role: 'reviewer' };
-const editor = { uid: 'u2', role: 'editor' };
+const reviewer = { uid: 'u1', role: 'reviewer', secondFactor: true };
+const editor = { uid: 'u2', role: 'editor', secondFactor: true };
 const confirmations = [...CHECKLIST];
 
 interface Setup {
@@ -84,12 +84,29 @@ describe('who may change a list (spec 12.7)', () => {
         failure: 'unauthenticated',
         reason: 'sign-in-needed',
       });
-      expect(await run(ports, { uid: 'x', role: undefined }, NOW, data)).toEqual({
+      expect(
+        await run(ports, { uid: 'x', role: undefined, secondFactor: true }, NOW, data),
+      ).toEqual({
         ok: false,
         failure: 'permission-denied',
         reason: 'not-allowed',
       });
     }
+  });
+
+  it('refuses staff who signed in without a second factor, for every function', async () => {
+    const { ports, drafts, commits } = harness({ draft: draftOf([item('a')]) });
+    const data = { listId: 'mosques-SG', items: [item('a')], confirmations, toVersion: 2 };
+    const password = { ...reviewer, secondFactor: false };
+    for (const run of [saveReferenceDraft, publishReferenceList, rollbackReferenceList]) {
+      expect(await run(ports, password, NOW, data)).toEqual({
+        ok: false,
+        failure: 'permission-denied',
+        reason: 'second-factor-needed',
+      });
+    }
+    expect(drafts).toEqual([]);
+    expect(commits).toEqual([]);
   });
 
   it('lets an editor save a draft but not publish or roll back', async () => {

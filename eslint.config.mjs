@@ -11,6 +11,7 @@ export default defineConfig(
       'functions/lib/**',
       'firebase/functions-deploy/**',
       'firebase/hosting/public/delete-account/*.js',
+      'firebase/hosting/public/staff/*.js',
       '**/.expo/**',
       'packages/local-db/src/migrations.generated.ts',
     ],

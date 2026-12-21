@@ -611,6 +611,14 @@ APP_ENV=production eas submit --platform ios --profile production --id <the-new-
 
 `saveReferenceDraft`, `publishReferenceList` and `rollbackReferenceList` only answer a signed-in user whose token has a `role` claim: `editor` (may save drafts) or `reviewer` (may also publish and roll back). As the only operator you hold `reviewer`. Publishing needs a draft at least an hour old and every point of the checklist (`names-checked-against-source`, `spelling-checked`, `no-name-reused`), which stand in for the second reviewer (recorded as a deviation from D-07).
 
+**The console** is at `/staff` on each project's address (`https://muslimgive-staging.web.app/staff`, and `https://muslimgive.app/staff` for production). It is not linked from anywhere and asks to be left out of search results, but the protection is the sign-in, the role and the second factor, not the address. The functions refuse a token that did not use a second factor (`second-factor-needed`).
+
+Set it up once per project, in this order:
+
+1. Firebase console > Authentication > **Sign-in method** > upgrade to **Identity Platform** (it needs the project on the Blaze plan; sign-in at this size stays in the free tier). Then Authentication > **Settings > Multi-factor authentication**: turn on **TOTP** (authenticator app). SMS is not needed.
+2. Authentication > **Users** > Add user: your email and a strong password. This is a staff account, separate from your donor account in the app if you have one.
+3. Give the user the role (below), then sign in at `/staff`. It says the account has no authenticator yet: press **Send verification email**, open the link in the email, press **Start**, type the setup key into your authenticator app ("enter a setup key"), type its first code and press **Add authenticator**. Then sign in again with your password and a code.
+
 Give your own user the role once per project, from `functions/`, with your Google sign-in set up for the Admin SDK (`gcloud auth application-default login`). `<uid>` is the user's ID in the Firebase console, under Authentication:
 
 ```sh

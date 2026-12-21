@@ -25,7 +25,10 @@ const PAGES = [
   '404.html',
   'privacy/index.html',
   'delete-account/index.html',
+  'staff/index.html',
 ] as const;
+/** The pages that run a script of their own. */
+const SCRIPTED: readonly string[] = ['delete-account/index.html', 'staff/index.html'];
 const pagePath = (page: string): string => `${config.public}/${page}`;
 
 describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
@@ -48,12 +51,9 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     expect(html).not.toMatch(/<style|style="/u);
   });
 
-  it.each(PAGES.filter((page) => page !== 'delete-account/index.html'))(
-    '%s has no script at all',
-    (page) => {
-      expect(read(pagePath(page))).not.toContain('<script');
-    },
-  );
+  it.each(PAGES.filter((page) => !SCRIPTED.includes(page)))('%s has no script at all', (page) => {
+    expect(read(pagePath(page))).not.toContain('<script');
+  });
 
   it('gives the deletion page one script from its own site and no inline script', () => {
     const html = read(pagePath('delete-account/index.html'));
@@ -61,6 +61,13 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     expect(html).toContain(
       '<script type="module" src="/delete-account/delete-account-page.js"></script>',
     );
+  });
+
+  it('gives the staff console one script from its own site, and keeps it out of search results', () => {
+    const html = read(pagePath('staff/index.html'));
+    expect(html.match(/<script/gu)).toHaveLength(1);
+    expect(html).toContain('<script type="module" src="/staff/staff-page.js"></script>');
+    expect(html).toContain('<meta name="robots" content="noindex" />');
   });
 
   it('keeps the 404 out of search results but not the privacy policy', () => {
@@ -148,6 +155,27 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     // Hosting applies matching rules in order, so the specific rule must come after "**".
     const sources = config.headers.map((rule) => rule.source);
     expect(sources.indexOf('/delete-account')).toBeGreaterThan(sources.indexOf('**'));
+  });
+
+  it('lets the staff console reach sign-in, Firestore and our own functions, and nothing else', () => {
+    const rules = config.headers.filter((rule) => rule.source === '/staff');
+    expect(rules).toHaveLength(1);
+    const csp = rules[0]?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe');
+    const connect = /connect-src ([^;]+);/u.exec(csp)?.[1]?.split(' ');
+    expect(connect).toEqual([
+      "'self'",
+      'https://identitytoolkit.googleapis.com',
+      'https://firestore.googleapis.com',
+      'https://asia-southeast1-muslimgive-dev.cloudfunctions.net',
+      'https://asia-southeast1-muslimgive-staging.cloudfunctions.net',
+      'https://asia-southeast1-muslimgive-prod.cloudfunctions.net',
+    ]);
+    const sources = config.headers.map((rule) => rule.source);
+    expect(sources.indexOf('/staff')).toBeGreaterThan(sources.indexOf('**'));
   });
 
   it('serves both app-link files as JSON (the Apple file has no extension)', () => {

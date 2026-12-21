@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "../hosting/public/staff" },
+  "include": ["src/staff-core.ts", "src/staff-page.ts", "src/delete-account-core.ts"]
+}

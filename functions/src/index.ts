@@ -159,9 +159,16 @@ const referencePorts: ReferenceAdminPorts = {
 };
 
 /** Who is calling a staff function: the sign-in, and the `role` custom claim set by the owner. */
-function staffCaller(auth: { uid: string; token: object } | undefined): Caller | null {
+function staffCaller(
+  auth:
+    { uid: string; token: object & { firebase: { sign_in_second_factor?: string } } } | undefined,
+): Caller | null {
   if (auth === undefined) return null;
-  return { uid: auth.uid, role: 'role' in auth.token ? auth.token.role : undefined };
+  return {
+    uid: auth.uid,
+    role: 'role' in auth.token ? auth.token.role : undefined,
+    secondFactor: auth.token.firebase.sign_in_second_factor !== undefined,
+  };
 }
 
 function answer(outcome: ReferenceOutcome): { version: number | null } {
