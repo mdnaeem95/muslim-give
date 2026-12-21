@@ -1,3 +1,4 @@
+import { addDays, type CivilDate } from '../dates/civil-date.js';
 import { fromHijri } from './hijri.js';
 import {
   OFFICIAL_SANITY_DAYS,
@@ -9,7 +10,7 @@ import {
   startsFor,
 } from './official-dates.js';
 
-const RAMADAN = fromHijri({ year: 1448, month: 9, day: 1 }) ?? '';
+const RAMADAN = fromHijri({ year: 1448, month: 9, day: 1 }) ?? ('' as CivilDate);
 const doc = (over: Record<string, unknown> = {}): unknown => ({
   version: 2,
   source: 'MUIS announcement',
@@ -34,11 +35,7 @@ describe('reading an official-dates document (spec 12.6)', () => {
   });
 
   it('takes a start a day or two from the table, and not one far from it', () => {
-    const calc = fromHijri({ year: 1448, month: 9, day: 1 });
-    const at = (offset: number): string => {
-      const base = new Date(`${calc ?? ''}T00:00:00Z`).getTime() + offset * 86_400_000;
-      return new Date(base).toISOString().slice(0, 10);
-    };
+    const at = (offset: number): string => addDays(RAMADAN, offset);
     expect(parseOfficialDates('SG_1448', doc({ monthStarts: { '9': at(2) } }))).not.toBeNull();
     expect(
       parseOfficialDates('SG_1448', doc({ monthStarts: { '9': at(OFFICIAL_SANITY_DAYS) } })),
