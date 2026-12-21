@@ -135,20 +135,15 @@ export function upsertReminder(
       lastDate: donation.date,
       sourceDonationId: input.donationId,
     };
-    const existing = findMatchingReminder(listReminders(db), { monthDay, label: input.label });
+    const rows = db
+      .all('select * from reminders where deleted = 0', [])
+      .map((raw) => ({ ...toReminder(raw), raw }));
+    const existing = findMatchingReminder(rows, { monthDay, label: input.label });
     if (existing === null) {
       create(db, input.id, input.now, hlc.value, { ...kept, monthDay });
       return ok('created');
     }
-    const [raw] = db.all('select * from reminders where id = ?', [existing.id]);
-    // The row was just read from this table, so it is there.
-    change(
-      db,
-      raw as Record<string, SqlValue>,
-      { ...kept, updatedAt: input.now },
-      hlc.value,
-      false,
-    );
+    change(db, existing.raw, { ...kept, updatedAt: input.now }, hlc.value, false);
     return ok('updated');
   });
 }
