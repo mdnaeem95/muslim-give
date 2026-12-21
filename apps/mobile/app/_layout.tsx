@@ -7,10 +7,12 @@ import { GuestProvider } from '../src/auth/GuestProvider';
 import { ClockProvider } from '../src/clock/ClockProvider';
 import { DatabaseProvider } from '../src/data/DatabaseProvider';
 import { MonthlyGiving } from '../src/data/MonthlyGiving';
+import { NotificationsProvider } from '../src/data/Notifications';
 import { ProfileProvider } from '../src/data/ProfileProvider';
 import { createClock } from '../src/lib/clock';
 import { startCrashReporting } from '../src/observability/sentry';
 import { startAppCheck } from '../src/platform/app-check';
+import { configureNotifications } from '../src/platform/notifications';
 import { useAppFonts } from '../src/platform/fonts';
 import { holdSplash, useHideSplash } from '../src/platform/splash';
 import { readSystemDay } from '../src/platform/system-clock';
@@ -21,6 +23,8 @@ holdSplash();
 startCrashReporting();
 // Starts attesting before the first sync or sign-in; a failure to start is logged, not fatal.
 startAppCheck();
+// Android needs the notification channels before its permission dialog can show (spec 11.1).
+configureNotifications();
 
 const systemClock = createClock(readSystemDay);
 
@@ -36,43 +40,45 @@ export default function RootLayout(): React.JSX.Element | null {
           <SyncProvider>
             <ProfileProvider>
               <ToastProvider>
-                <AccountProvider>
-                  <MergeProvider>
-                    <SessionWatcher />
-                    <MonthlyGiving>
-                      <Stack screenOptions={{ headerShown: false }}>
-                        <Stack.Screen name="donation/[id]" />
-                        <Stack.Screen name="donation/edit/[id]" />
-                        <Stack.Screen
-                          name="modals/create-account"
-                          options={{ presentation: 'modal' }}
-                        />
-                        <Stack.Screen name="modals/sign-in" options={{ presentation: 'modal' }} />
-                        <Stack.Screen name="modals/receipt" options={{ presentation: 'modal' }} />
-                        <Stack.Screen
-                          name="modals/duplicates"
-                          options={{ presentation: 'modal' }}
-                        />
-                        <Stack.Screen
-                          name="modals/export-everything"
-                          options={{ presentation: 'modal', gestureEnabled: false }}
-                        />
-                        <Stack.Screen
-                          name="modals/delete-account"
-                          options={{ presentation: 'modal' }}
-                        />
-                        <Stack.Screen
-                          name="modals/merge"
-                          options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-                        />
-                        <Stack.Screen
-                          name="modals/welcome"
-                          options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
-                        />
-                      </Stack>
-                    </MonthlyGiving>
-                  </MergeProvider>
-                </AccountProvider>
+                <NotificationsProvider>
+                  <AccountProvider>
+                    <MergeProvider>
+                      <SessionWatcher />
+                      <MonthlyGiving>
+                        <Stack screenOptions={{ headerShown: false }}>
+                          <Stack.Screen name="donation/[id]" />
+                          <Stack.Screen name="donation/edit/[id]" />
+                          <Stack.Screen
+                            name="modals/create-account"
+                            options={{ presentation: 'modal' }}
+                          />
+                          <Stack.Screen name="modals/sign-in" options={{ presentation: 'modal' }} />
+                          <Stack.Screen name="modals/receipt" options={{ presentation: 'modal' }} />
+                          <Stack.Screen
+                            name="modals/duplicates"
+                            options={{ presentation: 'modal' }}
+                          />
+                          <Stack.Screen
+                            name="modals/export-everything"
+                            options={{ presentation: 'modal', gestureEnabled: false }}
+                          />
+                          <Stack.Screen
+                            name="modals/delete-account"
+                            options={{ presentation: 'modal' }}
+                          />
+                          <Stack.Screen
+                            name="modals/merge"
+                            options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                          />
+                          <Stack.Screen
+                            name="modals/welcome"
+                            options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+                          />
+                        </Stack>
+                      </MonthlyGiving>
+                    </MergeProvider>
+                  </AccountProvider>
+                </NotificationsProvider>
               </ToastProvider>
             </ProfileProvider>
           </SyncProvider>

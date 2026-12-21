@@ -7,6 +7,23 @@ export function readSystemDay(): LocalDay {
   return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
 }
 
+/** Minutes since local midnight, for the notification plan (spec 11.3). */
+export function readSystemMinutes(): number {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+/** A local date and time of day, in the phone's own time zone (month 1 to 12), for a notification. */
+export function localMoment(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): Date {
+  return new Date(year, month - 1, day, hour, minute);
+}
+
 /** Milliseconds from now to the next local midnight, when "today" changes. */
 export function millisUntilLocalMidnight(): number {
   const now = new Date();
