@@ -180,6 +180,21 @@ export function allDonations(db: SqlExecutor): StoredDonation[] {
     .map(toDonation);
 }
 
+/**
+ * The recipient names typed for gifts of this category, newest first, for "Used before" in the
+ * charity list (spec 10.1). A name can repeat; the caller removes the repeats.
+ */
+export function recipientNames(db: SqlExecutor, category: Category): string[] {
+  return db
+    .all(
+      `select recipient_name from donations
+       where deleted = 0 and category = ? and recipient_name is not null
+       order by date desc, created_at desc, id desc`,
+      [category],
+    )
+    .map((raw) => text(raw.recipient_name));
+}
+
 /** One saved donation, or null when there is none with this id (or it was deleted). */
 export function readDonation(db: SqlExecutor, id: string): StoredDonation | null {
   const [raw] = db.all('select * from donations where id = ? and deleted = 0', [id]);

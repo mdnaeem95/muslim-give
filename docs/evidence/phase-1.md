@@ -1133,3 +1133,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native types did not run here. The Profile screen was not type-checked against the real packages. Nothing was rendered
 - Not built, and why: the Singapore mosque and charity lists with "Other", the Saudi symbolic mosques and the note "Mosque and charity lists are only for Singapore for now" (R-CTY-05, spec 12.6). They need the reference-list data and picker, which is the next PR
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Mosque and charity lists
+
+- Spec items: 10.1 (Mosque and Charity pickers, "Other", "Used before", Masjid al-Haram preselected), R-CTY-05 (the note where there is no list), 12.6 (a bundled snapshot of each list, with stable IDs and an `active` flag)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/domain/src/reference/lists.test.ts` (which list a gift uses; the bundled lists, their IDs and the 70 mosques; the Saudi default; search order, accents and retired items; "Used before"), `packages/domain/src/donation-form.test.ts` (the recipient follows the country and category), `packages/local-db/src/donations.test.ts` (`recipientNames`), `apps/mobile/src/lib/recipient-view.test.ts` (the setup, the sections, what a tap means, when the text box starts open)
+- What the tests prove: the rules for choosing and searching a list, and what the picker would show and fill in. They do not prove the sheet renders, scrolls or opens on a phone, or that the list matches what Muis publishes today
+- Mutation checks: run by hand on the compiled stand-in: showing "Used before" for a mosque, and putting word matches before prefix matches, each made tests fail; reverted
+- Manual or device checks: pending, on a simulator (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native types did not run here. `RecipientField`, `DonationForm` and the two screens were type-checked only against stand-ins. Nothing was rendered
+- Not built, and why: fetching lists from the server, `config/app.referenceVersions` and the publish and rollback path (the next PR). Because of that the bundled list is the only list. The saved gift keeps the name only; the list item ID (`recipient_ref_id`) is not stored yet. The charity list is a starter set that needs the author's review, as the sources confirm these organisations exist but not that the list is complete
+- Spec or docs updated: `docs/evidence/phase-1.md`

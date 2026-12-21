@@ -4,7 +4,12 @@ import {
   type FormContext,
   type FormErrors,
 } from '@muslim-give/domain';
-import { editDonation, readDonation, type StoredProfile } from '@muslim-give/local-db';
+import {
+  editDonation,
+  readDonation,
+  recipientNames,
+  type StoredProfile,
+} from '@muslim-give/local-db';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert as NativeAlert, Pressable } from 'react-native';
@@ -47,6 +52,7 @@ function EditForm({ profile }: { readonly profile: StoredProfile }): React.JSX.E
     today,
   };
   const [saved] = useState(() => readDonation(db, id));
+  const [usedCharities] = useState(() => recipientNames(db, 'charity'));
   const [draft, setDraft] = useState<DonationDraft | null>(() =>
     saved === null ? null : draftFromDonation(saved, context),
   );
@@ -135,6 +141,7 @@ function EditForm({ profile }: { readonly profile: StoredProfile }): React.JSX.E
         errors={errors}
         today={today}
         amountHint={null}
+        usedCharities={usedCharities}
         submitLabel={t('edit.save')}
         onChange={(next) => {
           setDraft(next);

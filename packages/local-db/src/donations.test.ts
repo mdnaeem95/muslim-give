@@ -6,6 +6,7 @@ import {
   deleteDonation,
   latestDonations,
   readDonation,
+  recipientNames,
   type CreateDonationInput,
 } from './donations.js';
 import { pendingCount, takeBatch } from './outbox.js';
@@ -257,6 +258,39 @@ describe('allDonations', () => {
 
   it('is empty before anything is saved', () => {
     expect(allDonations(executor)).toEqual([]);
+  });
+});
+
+describe('recipientNames', () => {
+  const named = (id: string, category: 'mosque' | 'charity', name: string, date: string) =>
+    input(id, {
+      category,
+      recipientName: name,
+      relationship: null,
+      date: date as CivilDate,
+    });
+
+  it('lists the names for one category newest first, skipping other categories and deleted gifts', () => {
+    createDonation(executor, named('a', 'charity', 'Old Fund', '2027-01-01'));
+    createDonation(executor, named('b', 'charity', 'New Fund', '2027-03-01'));
+    createDonation(executor, named('c', 'mosque', 'Masjid X', '2027-02-01'));
+    createDonation(executor, input('d', { recipientName: 'Aisha' }));
+    insert(
+      db,
+      'donations',
+      donationRow('gone', {
+        deleted: 1,
+        category: 'charity',
+        recipient_name: 'Gone',
+        relationship: null,
+      }),
+    );
+    expect(recipientNames(executor, 'charity')).toEqual(['New Fund', 'Old Fund']);
+    expect(recipientNames(executor, 'mosque')).toEqual(['Masjid X']);
+  });
+
+  it('is empty before anything is saved', () => {
+    expect(recipientNames(executor, 'charity')).toEqual([]);
   });
 });
 

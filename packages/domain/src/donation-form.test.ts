@@ -110,6 +110,35 @@ describe('changing "Given to"', () => {
   });
 });
 
+describe('the recipient follows the country (spec 10.1, R-CTY-05)', () => {
+  const inSaudi = (): DonationDraft =>
+    chooseCountry(changeCategory(changeWhere(valid(), 'overseas'), 'mosque'), 'SA');
+
+  it('preselects Masjid al-Haram for a mosque overseas in Saudi Arabia', () => {
+    expect(inSaudi().recipientName).toBe('Masjid al-Haram');
+    const charity = chooseCountry(changeWhere(valid(), 'overseas'), 'SA');
+    expect(charity.recipientName).toBe('');
+  });
+
+  it('preselects it when the category is switched to mosque after the country', () => {
+    const away = chooseCountry(changeWhere(valid(), 'overseas'), 'SA');
+    expect(changeCategory(away, 'mosque').recipientName).toBe('Masjid al-Haram');
+  });
+
+  it('does not carry a recipient from one country to another', () => {
+    const typed = { ...inSaudi(), recipientName: 'Masjid Quba' };
+    expect(chooseCountry(typed, 'MY').recipientName).toBe('');
+    expect(chooseCountry(typed, 'SA').recipientName).toBe('Masjid Quba');
+  });
+
+  it('keeps a name typed before the first country was chosen', () => {
+    const typed = changeCategory(changeWhere(valid(), 'overseas'), 'charity');
+    expect(chooseCountry({ ...typed, recipientName: 'Local Fund' }, 'MY').recipientName).toBe(
+      'Local Fund',
+    );
+  });
+});
+
 describe('changing "Where did you give?"', () => {
   it('forgets the country and currency when going home', () => {
     const away = chooseCountry(changeWhere(valid(), 'overseas'), 'MY');
