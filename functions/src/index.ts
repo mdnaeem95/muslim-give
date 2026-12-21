@@ -29,6 +29,15 @@ import { handleDeleteAccount, type DeleteAccountPorts } from './delete-account.j
 import { checkReceipt, userQuotaBytes, type ReceiptPorts } from './receipt-check.js';
 import { handleDeleteGuest, isUserNotFound, type DeleteGuestPorts } from './delete-guest.js';
 import {
+  publishOfficialDates as publishDates,
+  rollbackOfficialDates as rollbackDates,
+  saveOfficialDraft as saveDatesDraft,
+  type DatesDraft,
+  type DatesHistory,
+  type MonthStarts,
+  type OfficialAdminPorts,
+} from './official-admin.js';
+import {
   publishReferenceList as publishList,
   rollbackReferenceList as rollbackList,
   saveReferenceDraft as saveDraft,
@@ -158,6 +167,82 @@ const referencePorts: ReferenceAdminPorts = {
   hash: baseSteps.hash,
 };
 
+/**
+ * Spec 12.6: the official Hijri dates. `officialDates/{key}` is what the apps read, `config/app`
+ * names each document's current version, `officialHistory/{key}_{version}` keeps every published
+ * version for rollback, `officialDrafts/{key}` holds the draft, and `adminAudit` the audit entries.
+ * The rules give clients read access to the first two only.
+ */
+const officialPorts: OfficialAdminPorts = {
+  readPublished: async (key) => {
+    const found = await getFirestore().doc(`officialDates/${key}`).get();
+    if (!found.exists) return null;
+    const { version, monthStarts } = found.data() as { version: number; monthStarts: MonthStarts };
+    return { version, monthStarts };
+  },
+  readDraft: async (key) => {
+    const found = await getFirestore().doc(`officialDrafts/${key}`).get();
+    return found.exists ? (found.data() as DatesDraft) : null;
+  },
+  writeDraft: async (key, draft) => {
+    await getFirestore()
+      .doc(`officialDrafts/${key}`)
+      .set({ ...draft });
+  },
+  readHistory: async (key, version) => {
+    const found = await getFirestore()
+      .doc(`officialHistory/${key}_${String(version)}`)
+      .get();
+    return found.exists ? (found.data() as DatesHistory) : null;
+  },
+  commit: (change) =>
+    getFirestore().runTransaction(async (transaction) => {
+      const db = getFirestore();
+      const dateRef = db.doc(`officialDates/${change.key}`);
+      const current = await transaction.get(dateRef);
+      const stored: unknown = current.exists ? current.data()?.version : null;
+      const have = typeof stored === 'number' ? stored : null;
+      if (have !== change.expectedVersion) return false;
+      const at = Timestamp.fromMillis(change.nowMillis);
+      const monthStarts = { ...change.monthStarts };
+      transaction.set(dateRef, {
+        version: change.version,
+        updatedAt: at.toDate().toISOString(),
+        monthStarts,
+        source: change.source,
+        overrideReason: change.overrideReason,
+        enteredBy: change.draftBy,
+        reviewedBy: change.actor,
+      });
+      transaction.set(db.doc(`officialHistory/${change.key}_${String(change.version)}`), {
+        key: change.key,
+        version: change.version,
+        monthStarts,
+        source: change.source,
+        publishedAt: at,
+        event: change.event,
+      });
+      transaction.set(
+        db.doc('config/app'),
+        { officialDatesVersions: { [change.key]: change.version } },
+        { merge: true },
+      );
+      transaction.set(db.collection('adminAudit').doc(), {
+        event: change.event === 'publish' ? 'publishOfficialDates' : 'rollbackOfficialDates',
+        key: change.key,
+        version: change.version,
+        fromVersion: change.fromVersion,
+        overrideReason: change.overrideReason,
+        actor: change.actor,
+        draftBy: change.draftBy,
+        at,
+      });
+      transaction.delete(db.doc(`officialDrafts/${change.key}`));
+      return true;
+    }),
+  hash: baseSteps.hash,
+};
+
 /** Who is calling a staff function: the sign-in, and the `role` custom claim set by the owner. */
 function staffCaller(
   auth:
@@ -193,6 +278,21 @@ export const publishReferenceList = onCall(staffOptions, async (request) =>
 /** Spec 12.6: puts an earlier version's items back as a new version. Role `reviewer`. */
 export const rollbackReferenceList = onCall(staffOptions, async (request) =>
   answer(await rollbackList(referencePorts, staffCaller(request.auth), nowMillis(), request.data)),
+);
+
+/** Spec 12.6: saves a draft of a country's announced month starts. Role `editor` or `reviewer`. */
+export const saveOfficialDraft = onCall(staffOptions, async (request) =>
+  answer(await saveDatesDraft(officialPorts, staffCaller(request.auth), nowMillis(), request.data)),
+);
+
+/** Spec 10.9, 12.6: publishes the draft as the next version. Role `reviewer`. */
+export const publishOfficialDates = onCall(staffOptions, async (request) =>
+  answer(await publishDates(officialPorts, staffCaller(request.auth), nowMillis(), request.data)),
+);
+
+/** Spec 12.6: puts an earlier version's dates back as a new version. Role `reviewer`. */
+export const rollbackOfficialDates = onCall(staffOptions, async (request) =>
+  answer(await rollbackDates(officialPorts, staffCaller(request.auth), nowMillis(), request.data)),
 );
 
 /** The Sign in with Apple key (the `.p8` text), kept in Secret Manager (docs/firebase-setup.md, section 15). */

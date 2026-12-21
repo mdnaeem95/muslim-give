@@ -52,9 +52,26 @@ export const STAFF_MESSAGES: Readonly<Record<StaffFailure, string>> = {
 export interface Failed {
   readonly status: 'failed';
   readonly failure: StaffFailure;
+  /** The service's own error code, kept for a failure that has no words of its own. */
+  readonly code?: string;
 }
 
-const failed = (failure: StaffFailure): Failed => ({ status: 'failed', failure });
+const failed = (failure: StaffFailure, code?: string): Failed =>
+  code === undefined ? { status: 'failed', failure } : { status: 'failed', failure, code };
+
+/** An error code such as `OPERATION_NOT_ALLOWED` at the start of a message, and nothing else of it. */
+const ERROR_CODE = /^[A-Z][A-Z0-9_]{2,59}(?![A-Za-z0-9_])/u;
+
+function codeOf(message: string): string | undefined {
+  const match = ERROR_CODE.exec(message);
+  return match === null ? undefined : match[0];
+}
+
+/** What the person reads for a failure: the words, and the code when there are no better words. */
+export function describeFailure(result: Failed): string {
+  const words = STAFF_MESSAGES[result.failure];
+  return result.code === undefined ? words : `${words} (${result.code})`;
+}
 
 const IDENTITY = 'https://identitytoolkit.googleapis.com';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -123,6 +140,13 @@ function failureOf(message: string): StaffFailure {
   return 'failed';
 }
 
+/** The failure for the sign-in service's answer; one with no words of its own carries its code. */
+function failedFrom(body: unknown): Failed {
+  const message = errorMessageOf(body);
+  const failure = failureOf(message);
+  return failure === 'failed' ? failed(failure, codeOf(message)) : failed(failure);
+}
+
 const nonEmpty = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null;
 
@@ -154,7 +178,7 @@ export async function signIn(
     { email, password, returnSecureToken: true },
   );
   if (answer === null) return failed('offline');
-  if (!answer.ok) return failed(failureOf(errorMessageOf(answer.body)));
+  if (!answer.ok) return failedFrom(answer.body);
   const body = isRecord(answer.body) ? answer.body : {};
   const idToken = nonEmpty(body.idToken);
   if (idToken !== null) return { status: 'signed_in', idToken };
@@ -185,7 +209,7 @@ export async function signInWithCode(
     },
   );
   if (answer === null) return failed('offline');
-  if (!answer.ok) return failed(failureOf(errorMessageOf(answer.body)));
+  if (!answer.ok) return failedFrom(answer.body);
   const idToken = isRecord(answer.body) ? nonEmpty(answer.body.idToken) : null;
   return idToken === null ? failed('failed') : { status: 'signed_in', idToken };
 }
@@ -217,7 +241,7 @@ export async function sendVerificationEmail(
     idToken,
   });
   if (answer === null) return failed('offline');
-  return answer.ok ? { status: 'done' } : failed(failureOf(errorMessageOf(answer.body)));
+  return answer.ok ? { status: 'done' } : failedFrom(answer.body);
 }
 
 export interface EnrolmentStarted {
@@ -240,7 +264,7 @@ export async function startEnrolment(
     { idToken, totpEnrollmentInfo: {} },
   );
   if (answer === null) return failed('offline');
-  if (!answer.ok) return failed(failureOf(errorMessageOf(answer.body)));
+  if (!answer.ok) return failedFrom(answer.body);
   const info = isRecord(answer.body) ? answer.body.totpSessionInfo : null;
   const secret = isRecord(info) ? nonEmpty(info.sharedSecretKey) : null;
   const sessionInfo = isRecord(info) ? nonEmpty(info.sessionInfo) : null;
@@ -267,7 +291,7 @@ export async function finishEnrolment(
     },
   );
   if (answer === null) return failed('offline');
-  return answer.ok ? { status: 'done' } : failed(failureOf(errorMessageOf(answer.body)));
+  return answer.ok ? { status: 'done' } : failedFrom(answer.body);
 }
 
 /** What the functions refuse with (`reason` in `reference-admin.ts`), in words. */
@@ -283,6 +307,21 @@ export const REASON_MESSAGES: Readonly<Record<string, string>> = {
   'item-name': 'An item has a missing or over-long name.',
   'item-active': 'An item needs "active": true or false.',
   'item-id-repeated': 'Two items share an id.',
+  'official-key': 'That country code or Hijri year is not one the app reads.',
+  source: 'Write where the dates were announced (up to 200 characters).',
+  'override-reason': 'The reason must be text of up to 200 characters.',
+  'starts-not-a-map': 'The month starts must look like { "9": "2027-02-08" }.',
+  'no-starts': 'Give at least one month start.',
+  'month-number': 'A month number must be 1 to 12.',
+  date: 'A start must be a real date written like 2027-02-08.',
+  'start-too-far':
+    'A start is more than 5 days from the calculated one. The app would not use it. Check the date and the year.',
+  'needs-reason':
+    'A start is 3 to 5 days from the calculated one. Write the reason in the reason box, then save again.',
+  'month-length': 'Two months in a row must start 29 or 30 days apart.',
+  'month-removed':
+    'The draft is missing a month the published dates have. Keep it, or change it to the right date.',
+  'dates-changed': 'The dates changed while publishing. Load them again and check.',
   'item-removed':
     'The draft is missing an item the published list has. Keep it and set "active": false to retire it.',
   checklist: 'Tick every point of the checklist first.',
@@ -302,7 +341,13 @@ export function reasonMessage(reason: string): string {
   return REASON_MESSAGES[reason] ?? 'The server refused that. Nothing was changed.';
 }
 
-export type StaffCall = 'saveReferenceDraft' | 'publishReferenceList' | 'rollbackReferenceList';
+export type StaffCall =
+  | 'saveReferenceDraft'
+  | 'publishReferenceList'
+  | 'rollbackReferenceList'
+  | 'saveOfficialDraft'
+  | 'publishOfficialDates'
+  | 'rollbackOfficialDates';
 
 export type CallResult =
   | { readonly status: 'done'; readonly version: number | null }
@@ -333,7 +378,8 @@ export async function callStaff(
   const error = isRecord(body.error) ? body.error : {};
   if (error.status === 'UNAUTHENTICATED') return failed('sign_in_ended');
   const reason = nonEmpty(error.message);
-  return reason === null ? failed('failed') : { status: 'refused', reason };
+  if (reason !== null) return { status: 'refused', reason };
+  return failed('failed', typeof error.status === 'string' ? codeOf(error.status) : undefined);
 }
 
 export interface ListItem {
@@ -431,4 +477,76 @@ export async function readBundled(send: StaffFetch, listId: string): Promise<Rea
     return failed('failed');
   }
   return { status: 'found', version: found.version, items: found.items as ListItem[] };
+}
+
+/** The points the reviewer confirms for official dates (`OFFICIAL_CHECKLIST` in `official-admin.ts`). */
+export const OFFICIAL_CHECKLIST_POINTS: readonly { readonly id: string; readonly label: string }[] =
+  [
+    {
+      id: 'dates-checked-against-announcement',
+      label: "I checked every date against the authority's announcement",
+    },
+    { id: 'country-and-year-checked', label: 'I checked the country and the Hijri year' },
+    { id: 'source-recorded', label: 'The source is written down' },
+  ];
+
+export type OfficialReadResult =
+  | {
+      readonly status: 'found';
+      readonly version: number;
+      readonly source: string;
+      readonly monthStarts: Readonly<Record<string, string>>;
+    }
+  | { readonly status: 'none' }
+  | Failed;
+
+/** The month starts in a Firestore REST document's `monthStarts` map, or null when not in that shape. */
+function startsOf(field: unknown): Record<string, string> | null {
+  const fields = isRecord(field) && isRecord(field.mapValue) ? field.mapValue.fields : null;
+  if (!isRecord(fields)) return null;
+  const starts: Record<string, string> = {};
+  for (const [month, value] of Object.entries(fields)) {
+    const text = stringOf(value);
+    if (text === null) return null;
+    starts[month] = text;
+  }
+  return starts;
+}
+
+/** Reads `officialDates/{key}`, which anyone may read, from Firestore's REST interface. */
+export async function readOfficial(
+  send: StaffFetch,
+  environment: WebEnvironment | null,
+  key: string,
+): Promise<OfficialReadResult> {
+  if (environment === null) return failed('not_ready');
+  const answer = await request(
+    send,
+    `https://firestore.googleapis.com/v1/projects/${environment.projectId}/databases/(default)/documents/officialDates/${encodeURIComponent(key)}`,
+    { method: 'GET', headers: {} },
+  );
+  if (answer === null) return failed('offline');
+  if (answer.status === 404) return { status: 'none' };
+  if (!answer.ok || !isRecord(answer.body) || !isRecord(answer.body.fields)) {
+    return failed('failed');
+  }
+  const { fields } = answer.body;
+  const version = isRecord(fields.version) ? Number(fields.version.integerValue) : Number.NaN;
+  const monthStarts = startsOf(fields.monthStarts);
+  const source = stringOf(fields.source);
+  if (!Number.isInteger(version) || monthStarts === null || source === null) {
+    return failed('failed');
+  }
+  return { status: 'found', version, source, monthStarts };
+}
+
+/** The key of an official-dates document: the country code and the Hijri year (spec 12.6). */
+export const officialKeyOf = (country: string, year: string): string =>
+  `${country.trim().toUpperCase()}_${year.trim()}`;
+
+/** The month starts as the text box shows them: one JSON object, a line to a month, in month order. */
+export function startsText(starts: Readonly<Record<string, string>>): string {
+  const months = Object.keys(starts).sort((a, b) => Number(a) - Number(b));
+  if (months.length === 0) return '{}';
+  return `{\n${months.map((month) => `  ${JSON.stringify(month)}: ${JSON.stringify(starts[month])}`).join(',\n')}\n}`;
 }

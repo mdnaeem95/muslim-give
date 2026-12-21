@@ -607,15 +607,33 @@ APP_ENV=production eas submit --platform ios --profile production --id <the-new-
 
 **If it still fails.** The DeviceCheck fallback would need an Apple DeviceCheck key (a secret `.p8`, uploaded to Firebase's App Check, DeviceCheck row; never pasted into chat). Do this only if the system log shows App Attest itself failing.
 
-## 11. Staff roles for the reference-list functions (spec 12.6, 12.7, D-07)
+## 11. Staff roles for the reference-list and official-dates functions (spec 12.6, 12.7, D-07)
 
-`saveReferenceDraft`, `publishReferenceList` and `rollbackReferenceList` only answer a signed-in user whose token has a `role` claim: `editor` (may save drafts) or `reviewer` (may also publish and roll back). As the only operator you hold `reviewer`. Publishing needs a draft at least an hour old and every point of the checklist (`names-checked-against-source`, `spelling-checked`, `no-name-reused`), which stand in for the second reviewer (recorded as a deviation from D-07).
+`saveReferenceDraft`, `publishReferenceList`, `rollbackReferenceList`, `saveOfficialDraft`, `publishOfficialDates` and `rollbackOfficialDates` only answer a signed-in user whose token has a `role` claim: `editor` (may save drafts) or `reviewer` (may also publish and roll back). As the only operator you hold `reviewer`. Publishing needs a draft at least an hour old and every point of the checklist (`names-checked-against-source`, `spelling-checked`, `no-name-reused`), which stand in for the second reviewer (recorded as a deviation from D-07).
 
 **The console** is at `/staff` on each project's address (`https://muslimgive-staging.web.app/staff`, and `https://muslimgive.app/staff` for production). It is not linked from anywhere and asks to be left out of search results, but the protection is the sign-in, the role and the second factor, not the address. The functions refuse a token that did not use a second factor (`second-factor-needed`).
 
 Set it up once per project, in this order:
 
-1. Firebase console > Authentication > **Sign-in method** > upgrade to **Identity Platform** (it needs the project on the Blaze plan; sign-in at this size stays in the free tier). Then Authentication > **Settings > Multi-factor authentication**: turn on **TOTP** (authenticator app). SMS is not needed.
+1. Firebase console > Authentication > **Sign-in method** > upgrade to **Identity Platform** (it needs the project on the Blaze plan; sign-in at this size stays in the free tier). SMS is not needed. There is no console switch for the authenticator app (TOTP): turn it on once with the Admin SDK, from `functions/` and with your Google sign-in set up as below:
+
+   ```sh
+   cd ~/muslim-give/functions
+   GOOGLE_CLOUD_PROJECT=<project-id> node --input-type=module -e "
+   import { initializeApp } from 'firebase-admin/app';
+   import { getAuth } from 'firebase-admin/auth';
+   initializeApp();
+   await getAuth().projectConfigManager().updateProjectConfig({
+     multiFactorConfig: {
+       state: 'ENABLED',
+       providerConfigs: [{ state: 'ENABLED', totpProviderConfig: { adjacentIntervals: 5 } }],
+     },
+   });
+   "
+   ```
+
+   Without it, **Start** in the console answers "That did not work", now with the service's error code in brackets after it.
+
 2. Authentication > **Users** > Add user: your email and a strong password. This is a staff account, separate from your donor account in the app if you have one.
 3. Give the user the role (below), then sign in at `/staff`. It says the account has no authenticator yet: press **Send verification email**, open the link in the email, press **Start**, type the setup key into your authenticator app ("enter a setup key"), type its first code and press **Add authenticator**. Then sign in again with your password and a code.
 
@@ -632,3 +650,5 @@ await getAuth().setCustomUserClaims('<uid>', { role: 'reviewer' });
 ```
 
 The user signs out and in again for the claim to reach their token. Every publish and rollback writes an `adminAudit` entry (a hash of your ID, the list, the version, the time) and keeps the version in `referenceHistory/{listId}_{version}`.
+
+**Official dates** (spec 10.9) use the same sign-in, roles, hour's wait and audit. In the console, pick the country code and Hijri year, type the month starts the authority announced (`{ "9": "2027-02-08" }`, 9 being Ramadan), the source, and press **Save draft**. A start up to 2 days from the calculated one is taken as it is. Three to 5 days away needs a written reason in the reason box. More than 5 days is refused, because the app would not use it. Two months in a row must start 29 or 30 days apart, and a published month cannot be dropped from a later draft (change it, or roll back). The checklist for publishing is `dates-checked-against-announcement`, `country-and-year-checked`, `source-recorded`. The first publish is version 1. Each publish is kept in `officialHistory/{key}_{version}`, and `config/app.officialDatesVersions` names the current version, which is what the app looks at.

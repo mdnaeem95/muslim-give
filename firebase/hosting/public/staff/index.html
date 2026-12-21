@@ -13,7 +13,7 @@
       <h1>Staff console</h1>
       <p id="status" role="status">Sign in with your staff account.</p>
 
-      <div class="card">
+      <div id="signin-card" class="card">
         <form id="signin-form">
           <p>
             <label for="email">Email</label><br />
@@ -87,6 +87,56 @@
             <input id="rollback-version" type="number" min="2" step="1" />
           </p>
           <p><button id="rollback" type="button">Roll back</button></p>
+        </div>
+
+        <div class="card">
+          <h2>Official dates</h2>
+          <p>
+            The month starts a country's authority announces. They come first in the app: the day a
+            month starts, and "expected" goes once it is published.
+          </p>
+          <p>
+            <label for="official-country">Country code</label>
+            <input id="official-country" value="SG" size="3" maxlength="2" />
+            <label for="official-year">Hijri year</label>
+            <input id="official-year" type="number" value="1448" min="1356" max="1500" step="1" />
+          </p>
+          <p><button id="official-load" type="button">Load the published dates</button></p>
+          <p id="official-loaded"></p>
+          <p>
+            <label for="official-starts"
+              >Month starts. The number is the Hijri month: 9 Ramadan, 10 Syawal, 12
+              Zulhijjah.</label
+            ><br />
+            <textarea id="official-starts" rows="6" cols="40" spellcheck="false">{}</textarea>
+          </p>
+          <p>
+            <label for="official-source">Source, for example "MUIS announcement, 8 Feb 2027"</label
+            ><br />
+            <input id="official-source" size="60" maxlength="200" />
+          </p>
+          <p>
+            <label for="official-reason"
+              >Reason, only if a start is 3 to 5 days from the calculated one</label
+            ><br />
+            <input id="official-reason" size="60" maxlength="200" />
+          </p>
+          <p><button id="official-save" type="button">Save draft</button></p>
+        </div>
+        <div class="card">
+          <h2>Publish official dates</h2>
+          <p>A draft can be published an hour after it was saved.</p>
+          <div id="official-checklist"></div>
+          <p><button id="official-publish" type="button">Publish the draft</button></p>
+        </div>
+        <div class="card">
+          <h2>Roll back official dates</h2>
+          <p>
+            Puts an earlier version's dates back as a new version.<br />
+            <label for="official-rollback-version">Version to put back</label>
+            <input id="official-rollback-version" type="number" min="1" step="1" />
+          </p>
+          <p><button id="official-rollback" type="button">Roll back</button></p>
         </div>
       </div>
     </main>

@@ -11,6 +11,7 @@ android/
 !functions/.env.prod
 functions/lib/
 firebase/functions-deploy/
+firebase/.firebase/
 firebase/hosting/public/delete-account/*.js
 firebase/hosting/public/staff/*.js
 *.keystore
