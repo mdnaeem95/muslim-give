@@ -3,21 +3,26 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   CHECKLIST_POINTS,
+  OFFICIAL_CHECKLIST_POINTS,
   REASON_MESSAGES,
   STAFF_FAILURES,
   STAFF_MESSAGES,
   callStaff,
+  describeFailure,
   finishEnrolment,
   hasSecondFactor,
   itemsText,
+  officialKeyOf,
   parseItemsText,
   readBundled,
+  readOfficial,
   readPublished,
   reasonMessage,
   sendVerificationEmail,
   signIn,
   signInWithCode,
   startEnrolment,
+  startsText,
   type NeedsCode,
   type StaffFetch,
   type StaffResponse,
@@ -111,13 +116,36 @@ describe('signing in (spec 12.7)', () => {
     });
   });
 
+  it('keeps the service error code when it has no words for it', async () => {
+    const run = (response: StaffResponse): Promise<unknown> =>
+      signIn(script(response).send, ENV, 'a', 'b');
+    expect(await run(error('OPERATION_NOT_ALLOWED : TOTP is off'))).toEqual({
+      status: 'failed',
+      failure: 'failed',
+      code: 'OPERATION_NOT_ALLOWED',
+    });
+    expect(await run(error('SOMETHING_ELSE'))).toMatchObject({ code: 'SOMETHING_ELSE' });
+    // Nothing that is not shaped like a code is shown: no sentence, no short word, no token.
+    for (const message of ['something went wrong', 'XY', 'ab_CDE', 'eyJhbGciOi.payload.sig']) {
+      expect(await run(error(message))).toEqual({ status: 'failed', failure: 'failed' });
+    }
+    // A failure with its own words does not repeat the code.
+    expect(await run(error('USER_DISABLED'))).toEqual({ status: 'failed', failure: 'disabled' });
+  });
+
+  it('shows the words, and the code after them when there is one', () => {
+    expect(describeFailure({ status: 'failed', failure: 'offline' })).toBe(STAFF_MESSAGES.offline);
+    expect(
+      describeFailure({ status: 'failed', failure: 'failed', code: 'ADMIN_ONLY_OPERATION' }),
+    ).toBe(`${STAFF_MESSAGES.failed} (ADMIN_ONLY_OPERATION)`);
+  });
+
   it('names what went wrong', async () => {
     const cases: [StaffResponse, string][] = [
       [error('INVALID_LOGIN_CREDENTIALS'), 'wrong_credentials'],
       [error('INVALID_PASSWORD'), 'wrong_credentials'],
       [error('TOO_MANY_ATTEMPTS_TRY_LATER : x'), 'too_many'],
       [error('USER_DISABLED'), 'disabled'],
-      [error('SOMETHING_ELSE'), 'failed'],
       [reply(500, null), 'failed'],
       [reply(500, { error: 'text' }), 'failed'],
       [reply(500, { error: { message: 7 } }), 'failed'],
@@ -288,7 +316,16 @@ describe('calling the staff functions', () => {
       status: 'failed',
       failure: 'sign_in_ended',
     });
-    expect(await run(reply(500, { error: {} }))).toMatchObject({ failure: 'failed' });
+    expect(await run(reply(500, { error: {} }))).toEqual({ status: 'failed', failure: 'failed' });
+    expect(await run(reply(500, { error: { status: 'INTERNAL' } }))).toEqual({
+      status: 'failed',
+      failure: 'failed',
+      code: 'INTERNAL',
+    });
+    expect(await run(reply(500, { error: { status: 7 } }))).toEqual({
+      status: 'failed',
+      failure: 'failed',
+    });
     expect(await run(reply(500, null))).toMatchObject({ failure: 'failed' });
     expect(await run(offline)).toMatchObject({ failure: 'offline' });
     expect(await run(reply(200, {}), null)).toMatchObject({ failure: 'not_ready' });
@@ -310,14 +347,35 @@ describe('calling the staff functions', () => {
     expect(reasonMessage('made-up')).toContain('refused');
   });
 
-  it('lists the same checklist points as the function', () => {
+  it('has words for every reason the official-dates functions give', () => {
     const source = readFileSync(
-      fileURLToPath(new URL('../../functions/src/reference-admin.ts', import.meta.url)),
+      fileURLToPath(new URL('../../functions/src/official-admin.ts', import.meta.url)),
       'utf8',
     );
-    const block = /CHECKLIST = \[([^\]]+)\]/u.exec(source)?.[1] ?? '';
-    const ids = [...block.matchAll(/'([a-z-]+)'/gu)].map((m) => m[1]);
-    expect(CHECKLIST_POINTS.map((point) => point.id)).toEqual(ids);
+    const reasons = new Set([
+      ...[...source.matchAll(/refuse\(\s*'[a-z-]+',\s*'([a-z-]+)'\s*\)/gu)].map((m) => m[1]),
+      ...[...source.matchAll(/return '([a-z-]+)';/gu)].map((m) => m[1]),
+    ]);
+    for (const reason of reasons) expect(REASON_MESSAGES[reason ?? '']).toBeDefined();
+    expect(reasons.size).toBeGreaterThan(12);
+  });
+
+  it('lists the same checklist points as the functions', () => {
+    const pointsIn = (file: string, name: string): (string | undefined)[] => {
+      const source = readFileSync(
+        fileURLToPath(new URL(`../../functions/src/${file}`, import.meta.url)),
+        'utf8',
+      );
+      const block = new RegExp(`${name} = \\[([^\\]]+)\\]`, 'u').exec(source)?.[1] ?? '';
+      return [...block.matchAll(/'([a-z-]+)'/gu)].map((m) => m[1]);
+    };
+    expect(CHECKLIST_POINTS.map((point) => point.id)).toEqual(
+      pointsIn('reference-admin.ts', 'CHECKLIST'),
+    );
+    expect(OFFICIAL_CHECKLIST_POINTS.map((point) => point.id)).toEqual(
+      pointsIn('official-admin.ts', 'OFFICIAL_CHECKLIST'),
+    );
+    expect(OFFICIAL_CHECKLIST_POINTS).toHaveLength(3);
   });
 });
 
@@ -466,5 +524,107 @@ describe('the items text box', () => {
     const items = [{ id: 'a', name: 'A', active: true }];
     expect(parseItemsText(itemsText(items))).toEqual(items);
     expect(parseItemsText('[{')).toBeNull();
+  });
+});
+
+describe('reading official dates', () => {
+  const doc = (
+    version: number,
+    starts: Record<string, unknown>,
+    source: unknown = 'MUIS',
+  ): unknown => ({
+    fields: {
+      version: { integerValue: String(version) },
+      source: source === null ? {} : { stringValue: source },
+      monthStarts: {
+        mapValue: {
+          fields: Object.fromEntries(Object.entries(starts).map(([m, v]) => [m, v])),
+        },
+      },
+    },
+  });
+
+  it('reads the version, the source and the month starts', async () => {
+    const { send, sent } = script(
+      reply(
+        200,
+        doc(2, { '10': { stringValue: '2027-03-10' }, '9': { stringValue: '2027-02-09' } }),
+      ),
+    );
+    expect(await readOfficial(send, ENV, 'SG_1448')).toEqual({
+      status: 'found',
+      version: 2,
+      source: 'MUIS',
+      monthStarts: { '10': '2027-03-10', '9': '2027-02-09' },
+    });
+    expect(sent[0]?.url).toBe(
+      'https://firestore.googleapis.com/v1/projects/muslimgive-staging/databases/(default)/documents/officialDates/SG_1448',
+    );
+    expect(sent[0]?.headers).toEqual({});
+  });
+
+  it('says there is nothing when the document is not there', async () => {
+    expect(await readOfficial(script(reply(404, {})).send, ENV, 'SG_1448')).toEqual({
+      status: 'none',
+    });
+  });
+
+  it('fails whole on anything it does not understand', async () => {
+    const bad = [
+      reply(500, {}),
+      reply(200, null),
+      reply(200, {}),
+      reply(200, { fields: {} }),
+      reply(200, doc(1.5, {})),
+      reply(200, doc(1, { '9': {} })),
+      reply(200, doc(1, {}, null)),
+      reply(200, {
+        fields: { version: { integerValue: '1' }, source: { stringValue: 's' }, monthStarts: {} },
+      }),
+      reply(200, {
+        fields: {
+          version: { integerValue: '1' },
+          source: { stringValue: 's' },
+          monthStarts: { mapValue: {} },
+        },
+      }),
+    ];
+    for (const response of bad) {
+      expect(await readOfficial(script(response).send, ENV, 'SG_1448')).toEqual({
+        status: 'failed',
+        failure: 'failed',
+      });
+    }
+    expect(await readOfficial(script(offline).send, ENV, 'SG_1448')).toMatchObject({
+      failure: 'offline',
+    });
+    expect(await readOfficial(script().send, null, 'SG_1448')).toMatchObject({
+      failure: 'not_ready',
+    });
+  });
+
+  it('builds the key and shows the starts in month order', () => {
+    expect(officialKeyOf(' sg ', ' 1448 ')).toBe('SG_1448');
+    expect(startsText({})).toBe('{}');
+    expect(startsText({ '10': '2027-03-10', '9': '2027-02-09' })).toBe(
+      '{\n  "9": "2027-02-09",\n  "10": "2027-03-10"\n}',
+    );
+  });
+
+  it('calls the official-dates functions by their names', async () => {
+    for (const name of [
+      'saveOfficialDraft',
+      'publishOfficialDates',
+      'rollbackOfficialDates',
+    ] as const) {
+      const { send, sent } = script(reply(200, { result: { version: 1 } }));
+      expect(await callStaff(send, ENV, 't', name, { key: 'SG_1448' })).toEqual({
+        status: 'done',
+        version: 1,
+      });
+      expect(sent[0]?.url).toBe(
+        `https://asia-southeast1-muslimgive-staging.cloudfunctions.net/${name}`,
+      );
+    }
   });
 });

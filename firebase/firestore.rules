@@ -312,7 +312,7 @@ service cloud.firestore {
     match /config/{docId} {
       allow read: if true;
     }
-    // referenceDrafts, referenceHistory, adminAudit, appleTokens (encrypted Sign in with Apple tokens, spec 12.2) and every other path
+    // referenceDrafts, referenceHistory, officialDrafts, officialHistory, adminAudit, appleTokens (encrypted Sign in with Apple tokens, spec 12.2) and every other path
     // have no client access at all.
   }
 }

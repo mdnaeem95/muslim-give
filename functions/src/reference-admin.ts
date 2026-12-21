@@ -101,13 +101,13 @@ export interface Caller {
   readonly secondFactor: boolean;
 }
 
-const refuse = (failure: ReferenceFailure, reason: string): ReferenceOutcome => ({
+export const refuse = (failure: ReferenceFailure, reason: string): ReferenceOutcome => ({
   ok: false,
   failure,
   reason,
 });
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -151,7 +151,7 @@ function listIdOf(data: unknown): string | null {
 }
 
 /** The caller when they hold one of the roles, or the refusal to give. */
-function staff(caller: Caller | null, allowed: readonly Role[]): Caller | ReferenceOutcome {
+export function staff(caller: Caller | null, allowed: readonly Role[]): Caller | ReferenceOutcome {
   if (caller === null) return refuse('unauthenticated', 'sign-in-needed');
   const role = roleOf(caller.role);
   if (role === null || !allowed.includes(role)) return refuse('permission-denied', 'not-allowed');
@@ -159,7 +159,7 @@ function staff(caller: Caller | null, allowed: readonly Role[]): Caller | Refere
   return caller;
 }
 
-async function guarded(work: () => Promise<ReferenceOutcome>): Promise<ReferenceOutcome> {
+export async function guarded(work: () => Promise<ReferenceOutcome>): Promise<ReferenceOutcome> {
   try {
     return await work();
   } catch {
