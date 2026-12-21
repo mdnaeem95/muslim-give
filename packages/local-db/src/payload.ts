@@ -21,6 +21,7 @@ const NOT_UPLOADED = new Set([
   'upload_state',
   'attempts',
   'last_error_code',
+  'live_donation_id',
 ]);
 
 /** A stored row as the upload payload's fields: camelCase, without the columns that stay on the phone. */

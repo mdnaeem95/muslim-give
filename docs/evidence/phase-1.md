@@ -1013,3 +1013,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: that this is the cause. The evidence is the phone log (`exchangeDeviceCheckToken`, app not registered), the missing plugin, and React Native Firebase's documentation that Expo apps need the plugin; the next build is the proof. ESLint and Jest did not run here; Prettier passes
 - Not built, and why: no DeviceCheck key and no change to the provider choice; App Attest stays the primary provider
 - Spec or docs updated: `docs/firebase-setup.md` (section 20), `docs/evidence/phase-1.md`
+
+## Eid Planner: data layer
+
+- Spec items: 10.8 (R-EID-01, R-EID-02, R-EID-04, R-EID-05, R-EID-07, R-EID-09 data side), 7.3 (`don_eid_<personId>`), 7.5 (Eid tables), 8.2 (change and upload queued together)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/domain/src/eid-person.test.ts` (person, packet and budget checks); `packages/local-db/src/eid-plan.test.ts` (plans, budget, people, packet groups, copy from last year, a clock that cannot be read); `packages/local-db/src/eid-gifts.test.ts` (tick, untick, tick again, a gift deleted from the Log, "+ Gave one", "Undo one", missing profile or group)
+- What the tests prove: against a real SQLite schema (every migration applied), ticking writes the gift and the link in one transaction and queues both; the gift ID is `don_eid_<personId>` and survives untick and re-tick; a gift deleted from the Log shows the person as unticked; packets stop at the count; nothing is written when a check or the clock fails. They do not prove any screen, or that Firestore accepts these records (the rules for them already exist and are tested in `firebase/`)
+- Mutation checks: not run
+- Manual or device checks: none needed yet; no screen uses this code. The Eid tab is still the placeholder until the next PR
+- Not verified, and why: ESLint with typescript-eslint and real Jest coverage did not run here (no packages could be installed). The new files were run under Node's test runner with Node's coverage: 100% lines, branches and functions for the three new source files. Jest counts a few more branches, so `pnpm verify` is the check. The first `pnpm verify` found two lint errors (a number in a template literal, an `any` from `JSON.parse`), fixed together after scanning every new file for both
+- Not built, and why: screens (next PR); editing a person's amount while ticked (not in the spec's planner flow; remove and add again); deleting a plan (the spec has no such action)
+- Spec or docs updated: `docs/evidence/phase-1.md`
