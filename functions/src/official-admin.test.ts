@@ -151,7 +151,7 @@ describe('dates and the calculated calendar', () => {
 });
 
 describe('checking the dates sent', () => {
-  const check = (starts: unknown, source: unknown = SOURCE, reason: unknown = undefined): unknown =>
+  const check = (starts: unknown, source: unknown = SOURCE, reason?: unknown): unknown =>
     checkDates(1448, starts, source, reason);
 
   it('takes the calculated dates, trimming the source', () => {
