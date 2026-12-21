@@ -1210,3 +1210,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Also in this PR: the console shows the service's error code after "That did not work"; the empty sign-in card is hidden after sign-in; `docs/firebase-setup.md` gives the Admin SDK command that turns on the authenticator app (there is no console switch); `firebase/.firebase/` (the hosting deploy cache) is no longer tracked
 - Not built, and why: the remote push topic `official-dates-<country>` (needs a new messaging package and a native build) and fetching in the background task, so a phone sees new dates when the app opens or comes to the front; the access review and rollback rehearsal, which need the console run on staging first; deploying hosting from `deploy-staging` (needs a check that staging's deploy identity may deploy hosting)
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/firebase-setup.md` (section 11), `firebase/firestore.rules` (a comment only)
+
+## Daily background task fetches dates and lists
+
+- Spec items: 11.5 (the daily task: generate, plan again, within 25 seconds, nothing relies on it), 10.9 and R-HIJ-07 (a new announcement reaches a phone that is not opened), 12.6 (reference lists kept up to date)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/background-refresh.test.ts` (a fetch answers how many documents it kept; one that kept some and skipped some warns and still counts the kept; a failure such as no signal is a warning and keeps nothing)
+- What the tests prove: that a failed fetch in the background is a warning and not an error, and that the caller learns how many documents were kept. They do not prove that the system runs the task, that Firestore can be read while the app is in the background, or that the plan is made again afterwards
+- Mutation checks: not run; the module is a single try and catch, covered on both sides
+- Manual or device checks: pending, on a phone with a staging build. A simulator cannot run the system's background task on its schedule, though the task can be started by hand (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and Metro did not run here. `background-task.ts` is not covered by Jest (it is platform code) and was not compiled against the real `expo-background-task` and `expo-sqlite` types
+- Not built, and why: the remote push topic `official-dates-<country>` (it needs a new messaging package, a native build and APNs and FCM set-up, which is its own PR); the Friday time choice
+- Order of the steps and why: generate, plan, then fetch dates, then lists, then plan again only if new dates were kept. Fetching comes after the plan so a missing connection (each read can wait up to 20 seconds) cannot cost the phone its plan
+- Spec or docs updated: `docs/evidence/phase-1.md`
