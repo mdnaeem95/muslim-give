@@ -103,7 +103,9 @@ for (const point of CHECKLIST_POINTS) {
 }
 
 const checkedPoints = (): string[] =>
-  [...checklist.querySelectorAll('input')].filter((box) => box.checked).map((box) => box.value);
+  Array.from(checklist.querySelectorAll('input'))
+    .filter((box) => box.checked)
+    .map((box) => box.value);
 
 signInForm.addEventListener('submit', (event) => {
   event.preventDefault();
