@@ -1121,3 +1121,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage, Metro, the real `expo-background-task` and `expo-task-manager` types, and the custom entry file did not run here; `pnpm-lock.yaml` is not updated
 - Not built, and why: the sync step. It would be a second copy of the app's sync set-up (sign-in, the pause during a merge or sign-out, the receipt queue) that cannot be checked without a phone, and the app already syncs when it opens. The reference and official-dates step comes with the official-dates PR, as there is nothing to refresh yet. Neither is needed for the notifications to stay planned
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/dependencies.md`
+
+## Country and currency change message
+
+- Spec items: R-CTY-03 (the toast after a change, with the budget reminder), R-BUD-06 (already built: the budget in another currency is paused)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/profile-view.test.ts` (the message for a country change and for a currency change; the budget reminder only when a budget exists in another currency)
+- What the tests prove: the wording and when the budget reminder is added. They do not prove the toast shows, or that the Budget tab asks for the budget again (that is covered by the earlier budget work)
+- Mutation checks: run by hand on the compiled stand-in: always adding the budget reminder made a test fail; reverted
+- Manual or device checks: pending, on a simulator (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native types did not run here. The Profile screen was not type-checked against the real packages. Nothing was rendered
+- Not built, and why: the Singapore mosque and charity lists with "Other", the Saudi symbolic mosques and the note "Mosque and charity lists are only for Singapore for now" (R-CTY-05, spec 12.6). They need the reference-list data and picker, which is the next PR
+- Spec or docs updated: `docs/evidence/phase-1.md`

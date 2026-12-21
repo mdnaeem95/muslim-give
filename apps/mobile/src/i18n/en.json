@@ -806,5 +806,8 @@
   "notify.channel.monthly_giving": "Monthly giving",
   "notify.action.yes": "Yes, log it",
   "notify.action.no": "It didn't",
-  "notify.placeholder": "A reminder from Muslim Give"
+  "notify.placeholder": "A reminder from Muslim Give",
+  "profile.country.changed": "Country updated. New donations will be in {currency}.",
+  "profile.currency.changed": "Currency updated. New donations will be in {currency}.",
+  "profile.country.changed.budget": "Please check your monthly budget is in {currency} too."
 }

@@ -1,4 +1,5 @@
 import { findCountry, type MaritalStatus } from '@muslim-give/domain';
+import type { Tell } from './dashboard-view';
 import type { CopyKey } from './log-view';
 
 /** The toast after the Welcome card (spec 10.12): a greeting, "All set", or the skip reminder. */
@@ -24,4 +25,23 @@ export function homeFor(
   return country === null
     ? null
     : { homeCountryCode: country.code, homeCurrency: country.currency };
+}
+
+/**
+ * R-CTY-03: the toast after the home country or currency changes. When a budget exists in another
+ * currency it also says so, because that budget is paused until it is set again (R-BUD-06).
+ */
+export function homeChangeMessage(
+  changed: 'country' | 'currency',
+  homeCurrency: string,
+  budgetCurrency: string | null,
+  tell: Tell,
+): string {
+  const done = tell(
+    changed === 'country' ? 'profile.country.changed' : 'profile.currency.changed',
+    { currency: homeCurrency },
+  );
+  return budgetCurrency !== null && budgetCurrency !== homeCurrency
+    ? `${done} ${tell('profile.country.changed.budget', { currency: homeCurrency })}`
+    : done;
 }
