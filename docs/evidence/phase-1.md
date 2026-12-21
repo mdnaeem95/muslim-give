@@ -1073,3 +1073,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real React Native and Expo Router types did not run here. The three changed screens were type-checked against the real local code with stand-ins for the platform packages. Nothing was rendered
 - Not built, and why: the Friday notification at the chosen time, skipped when an entry was already logged (R-FRI-04), comes with the notification PRs; the time choice with it
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Notification planner (pure rules)
+
+- Spec items: 11.2 (what is sent, when, privacy), 11.3 (`planNotifications`, deterministic keys, 60-day window, soonest 50), R-YR-05, R-FRI-04 (skip today when an entry is logged), R-REC-06 (confirm-mode due dates)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `packages/domain/src/notifications/plan.test.ts` (39 tests: the window and order, keys that stay the same from one day to the next, the 50 cap, anything already past today is dropped; Islamic days at 08:00 and the evening before for Ramadan and both Eids, the adjustment moving them, the table's edge; yearly dates 7 days before and on the day at 09:00, 29 February, a week-before-only date near the window's end; Fridays at the chosen time and skipped today when an entry exists; monthly confirm dates at 10:00 for active confirm-mode rules only, answered months skipped, resume month, the 31st clamped; names off by default; no amounts anywhere in a plan)
+- What the tests prove: given what the phone holds and the local date and time, the plan is the right list, in order, with stable keys, no amounts and no names unless allowed. They do not prove anything is scheduled with the phone: nothing in this PR talks to the operating system
+- Mutation checks: not run
+- Manual or device checks: none possible, this PR changes nothing on screen. The device checks for E-17 and E-18 (including the iOS 64-pending limit and Samsung and Xiaomi phones) come with the platform PR that schedules these
+- Not verified, and why: ESLint with typescript-eslint and real Jest coverage did not run here. Nothing was rendered
+- Not built, and why: the platform layer (permission pre-prompt, channels, comparing the plan with what is scheduled, tap routing, the "Yes, log it" and "It didn't" actions, the hidden lock-screen preview) is the next PR; official dates replacing "expected" arrive with the official-dates PR; the Friday time picker and "Show names in notifications" switch in Profile come with the platform PR, as nothing uses them before it
+- Spec or docs updated: `docs/evidence/phase-1.md`
