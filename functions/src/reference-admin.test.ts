@@ -1,3 +1,4 @@
+import { BUNDLED_ITEM_IDS } from './bundled-item-ids.js';
 import {
   CHECKLIST,
   ITEM_LIMITS,
@@ -64,7 +65,7 @@ const draftOf = (items: unknown, ageMs = REVIEW_WAIT_MS): Draft => ({
 });
 const publish = (
   ports: ReferenceAdminPorts,
-  data: unknown = { listId: 'mosques-SG', confirmations },
+  data: unknown = { listId: 'mosques-MY', confirmations },
 ) => publishReferenceList(ports, reviewer, NOW, data);
 
 describe('who may change a list (spec 12.7)', () => {
@@ -77,7 +78,7 @@ describe('who may change a list (spec 12.7)', () => {
 
   it('refuses a caller who is not signed in, or not staff, for every function', async () => {
     const { ports } = harness();
-    const data = { listId: 'mosques-SG', items: [], confirmations, toVersion: 2 };
+    const data = { listId: 'mosques-MY', items: [], confirmations, toVersion: 2 };
     for (const run of [saveReferenceDraft, publishReferenceList, rollbackReferenceList]) {
       expect(await run(ports, null, NOW, data)).toEqual({
         ok: false,
@@ -96,7 +97,7 @@ describe('who may change a list (spec 12.7)', () => {
 
   it('refuses staff who signed in without a second factor, for every function', async () => {
     const { ports, drafts, commits } = harness({ draft: draftOf([item('a')]) });
-    const data = { listId: 'mosques-SG', items: [item('a')], confirmations, toVersion: 2 };
+    const data = { listId: 'mosques-MY', items: [item('a')], confirmations, toVersion: 2 };
     const password = { ...reviewer, secondFactor: false };
     for (const run of [saveReferenceDraft, publishReferenceList, rollbackReferenceList]) {
       expect(await run(ports, password, NOW, data)).toEqual({
@@ -111,7 +112,7 @@ describe('who may change a list (spec 12.7)', () => {
 
   it('lets an editor save a draft but not publish or roll back', async () => {
     const { ports, drafts } = harness();
-    const data = { listId: 'mosques-SG', items: [item('a')], confirmations, toVersion: 2 };
+    const data = { listId: 'mosques-MY', items: [item('a')], confirmations, toVersion: 2 };
     expect((await saveReferenceDraft(ports, editor, NOW, data)).ok).toBe(true);
     expect(drafts).toHaveLength(1);
     expect((await publishReferenceList(ports, editor, NOW, data)).ok).toBe(false);
@@ -148,7 +149,7 @@ describe('saving a draft', () => {
 
   it('keeps the draft with who entered it and when, and publishes nothing', async () => {
     const { ports, drafts, commits } = harness({ published: old(2, item('a')) });
-    const result = await save(ports, { listId: 'mosques-SG', items: [item('a'), item('b')] });
+    const result = await save(ports, { listId: 'mosques-MY', items: [item('a'), item('b')] });
     expect(result).toEqual({ ok: true, version: null });
     expect(drafts).toEqual([
       { items: [item('a'), item('b')], enteredBy: 'h(u1)', enteredAtMillis: NOW },
@@ -173,13 +174,13 @@ describe('saving a draft', () => {
         reason: 'list-id',
       });
     }
-    expect((await save(ports, { listId: 'mosques-SA-symbolic', items: [] })).ok).toBe(true);
-    expect((await save(ports, { listId: 'charities-SG', items: [] })).ok).toBe(true);
+    expect((await save(ports, { listId: 'mosques-ID-symbolic', items: [] })).ok).toBe(true);
+    expect((await save(ports, { listId: 'charities-MY', items: [] })).ok).toBe(true);
   });
 
   it('refuses bad items with the reason', async () => {
     const { ports, drafts } = harness();
-    expect(await save(ports, { listId: 'mosques-SG', items: 'x' })).toEqual({
+    expect(await save(ports, { listId: 'mosques-MY', items: 'x' })).toEqual({
       ok: false,
       failure: 'invalid-argument',
       reason: 'items-not-a-list',
@@ -187,22 +188,39 @@ describe('saving a draft', () => {
     expect(drafts).toEqual([]);
   });
 
+  it('before the first publish, keeps every item the app ships (retire it instead)', async () => {
+    const { ports, drafts } = harness();
+    const shipped = BUNDLED_ITEM_IDS['mosques-SG'] ?? [];
+    expect(shipped.length).toBeGreaterThan(60);
+    const all = shipped.map((id) => item(id));
+    expect(await save(ports, { listId: 'mosques-SG', items: all.slice(1) })).toEqual({
+      ok: false,
+      failure: 'failed-precondition',
+      reason: 'item-removed',
+    });
+    expect(drafts).toEqual([]);
+    const retired = all.map((one, index) => (index === 0 ? item(one.id, one.name, false) : one));
+    expect((await save(ports, { listId: 'mosques-SG', items: [...retired, item('new')] })).ok).toBe(
+      true,
+    );
+  });
+
   it('refuses a draft that drops an item the published list has (retire it instead)', async () => {
     const { ports } = harness({ published: old(2, item('a'), item('b')) });
-    expect(await save(ports, { listId: 'mosques-SG', items: [item('a')] })).toEqual({
+    expect(await save(ports, { listId: 'mosques-MY', items: [item('a')] })).toEqual({
       ok: false,
       failure: 'failed-precondition',
       reason: 'item-removed',
     });
     expect(
-      (await save(ports, { listId: 'mosques-SG', items: [item('a'), item('b', 'B', false)] })).ok,
+      (await save(ports, { listId: 'mosques-MY', items: [item('a'), item('b', 'B', false)] })).ok,
     ).toBe(true);
   });
 
   it('answers internal when the store fails', async () => {
     for (const fail of ['read', 'write'] as const) {
       const { ports } = harness({ fail });
-      expect(await save(ports, { listId: 'mosques-SG', items: [] })).toEqual({
+      expect(await save(ports, { listId: 'mosques-MY', items: [] })).toEqual({
         ok: false,
         failure: 'internal',
         reason: 'unavailable',
@@ -217,7 +235,7 @@ describe('publishing a draft (D-07, one person, two steps)', () => {
     expect(await publish(ports)).toEqual({ ok: true, version: 2 });
     expect(commits).toEqual([
       {
-        listId: 'mosques-SG',
+        listId: 'mosques-MY',
         expectedVersion: null,
         version: 2,
         items: [item('a')],
@@ -242,10 +260,10 @@ describe('publishing a draft (D-07, one person, two steps)', () => {
   it('refuses without every point of the checklist', async () => {
     const { ports, commits } = harness({ draft: draftOf([item('a')]) });
     const checklist = { ok: false, failure: 'invalid-argument', reason: 'checklist' };
-    expect(await publish(ports, { listId: 'mosques-SG' })).toEqual(checklist);
-    expect(await publish(ports, { listId: 'mosques-SG', confirmations: 'all' })).toEqual(checklist);
+    expect(await publish(ports, { listId: 'mosques-MY' })).toEqual(checklist);
+    expect(await publish(ports, { listId: 'mosques-MY', confirmations: 'all' })).toEqual(checklist);
     expect(
-      await publish(ports, { listId: 'mosques-SG', confirmations: CHECKLIST.slice(1) }),
+      await publish(ports, { listId: 'mosques-MY', confirmations: CHECKLIST.slice(1) }),
     ).toEqual(checklist);
     expect(commits).toEqual([]);
   });
@@ -268,6 +286,15 @@ describe('publishing a draft (D-07, one person, two steps)', () => {
       reason: 'too-early',
     });
     expect(early.commits).toEqual([]);
+  });
+
+  it('refuses a first publish of a draft that has since been found to drop a shipped item', async () => {
+    const shipped = (BUNDLED_ITEM_IDS['charities-SG'] ?? []).map((id) => item(id));
+    const draft = harness({ draft: draftOf(shipped.slice(1)) });
+    expect(await publish(draft.ports, { listId: 'charities-SG', confirmations })).toMatchObject({
+      reason: 'item-removed',
+    });
+    expect(draft.commits).toEqual([]);
   });
 
   it('refuses a draft that is no longer valid, or that now drops a published item', async () => {
@@ -301,13 +328,13 @@ describe('rolling back (the way out of a bad publish)', () => {
 
   it('publishes the earlier items as a new, higher version with no draft or wait', async () => {
     const { ports, commits } = harness(setup);
-    expect(await rollback(ports, { listId: 'mosques-SG', toVersion: 3 })).toEqual({
+    expect(await rollback(ports, { listId: 'mosques-MY', toVersion: 3 })).toEqual({
       ok: true,
       version: 6,
     });
     expect(commits).toEqual([
       {
-        listId: 'mosques-SG',
+        listId: 'mosques-MY',
         expectedVersion: 5,
         version: 6,
         items: [item('a'), item('b')],
@@ -324,9 +351,9 @@ describe('rolling back (the way out of a bad publish)', () => {
     const { ports, commits } = harness(setup);
     const bad = { ok: false, failure: 'invalid-argument', reason: 'to-version' };
     for (const toVersion of [undefined, '3', 2.5, 1, 5, 6]) {
-      expect(await rollback(ports, { listId: 'mosques-SG', toVersion })).toEqual(bad);
+      expect(await rollback(ports, { listId: 'mosques-MY', toVersion })).toEqual(bad);
     }
-    expect(await rollback(ports, { listId: 'mosques-SG', toVersion: 4 })).toEqual({
+    expect(await rollback(ports, { listId: 'mosques-MY', toVersion: 4 })).toEqual({
       ok: false,
       failure: 'failed-precondition',
       reason: 'no-such-version',
@@ -338,7 +365,7 @@ describe('rolling back (the way out of a bad publish)', () => {
   });
 
   it('refuses when nothing was published yet', async () => {
-    expect(await rollback(harness().ports, { listId: 'mosques-SG', toVersion: 2 })).toEqual({
+    expect(await rollback(harness().ports, { listId: 'mosques-MY', toVersion: 2 })).toEqual({
       ok: false,
       failure: 'failed-precondition',
       reason: 'nothing-published',
@@ -347,11 +374,11 @@ describe('rolling back (the way out of a bad publish)', () => {
 
   it('answers aborted when the list changed, and internal on a failure', async () => {
     const changed = harness({ ...setup, commitAnswer: false });
-    expect(await rollback(changed.ports, { listId: 'mosques-SG', toVersion: 3 })).toMatchObject({
+    expect(await rollback(changed.ports, { listId: 'mosques-MY', toVersion: 3 })).toMatchObject({
       failure: 'aborted',
     });
     const down = harness({ ...setup, fail: 'commit' });
-    expect(await rollback(down.ports, { listId: 'mosques-SG', toVersion: 3 })).toMatchObject({
+    expect(await rollback(down.ports, { listId: 'mosques-MY', toVersion: 3 })).toMatchObject({
       failure: 'internal',
     });
   });

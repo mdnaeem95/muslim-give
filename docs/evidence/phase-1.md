@@ -1237,3 +1237,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Choices offered: every two hours from 7:00 am to 7:00 pm (7, 9, 11, 1, 3, 5, 7). The spec does not name a list
 - Not built, and why: the remote push topic `official-dates-<country>` (a new messaging package, a native build and push set-up, its own PR)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Staff console fixes found in the staging test
+
+- Spec items: 12.6 (retired items stay in a list so old entries keep resolving), 12.7 (staff changes go through checked functions), 11.4
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `functions/src/reference-admin.test.ts` (a draft for a list that has never been published is refused if it drops an item the app ships, and accepted if the item is only retired; the same check at the first publish), `firebase/test/copies.test.ts` (the shipped ids in the functions equal `bundled-lists.json`)
+- What the tests prove: that the removal rule holds before the first publish, as it does after it, and that the copy of the ids cannot drift from the lists the console loads. `bundled-lists.json` is kept equal to the domain's lists by an existing test. They do not prove the console's busy state or toast: `staff-page.ts` has no Jest tests and was only type-checked
+- Mutation checks: the baseline for an unpublished list was set to empty, and the new tests failed as expected
+- Manual or device checks: pending, in a desktop browser on staging (see the PR description). Press each button and confirm it shows "Working...", that every button is off meanwhile, and that the message appears as a toast in the corner without scrolling
+- Found by: step 1.3 of the staging test, where a draft that dropped a mosque from a never-published list was saved. The server held no copy to compare against
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `firebase-admin` types did not run here
+- Deviation: none. The toast is shown for 8 seconds and the status line at the top keeps the same text
+- Spec or docs updated: `docs/evidence/phase-1.md`

@@ -9,6 +9,8 @@
  * stand in for the second pair of eyes (recorded as a deviation in the evidence file).
  */
 
+import { BUNDLED_ITEM_IDS } from './bundled-item-ids.js';
+
 /** The lists the app knows: `mosques-SG`, `charities-SG`, `mosques-SA-symbolic`. */
 export const LIST_ID_PATTERN = /^(mosques|charities)-[A-Z]{2}(-[a-z]+)?$/;
 
@@ -137,11 +139,19 @@ export function checkItems(raw: unknown): readonly ReferenceItem[] | string {
   return items;
 }
 
-/** Retired items stay in a list, inactive, so old entries keep resolving (spec 12.6). */
-function dropsAnItem(published: Published | null, items: readonly ReferenceItem[]): boolean {
-  if (published === null) return false;
+/**
+ * Retired items stay in a list, inactive, so old entries keep resolving (spec 12.6). What must
+ * stay is the published list, or, before the first publish, the list that ships in the app.
+ */
+function dropsAnItem(
+  listId: string,
+  published: Published | null,
+  items: readonly ReferenceItem[],
+): boolean {
+  const required =
+    published === null ? (BUNDLED_ITEM_IDS[listId] ?? []) : published.items.map((item) => item.id);
   const kept = new Set(items.map((item) => item.id));
-  return published.items.some((item) => !kept.has(item.id));
+  return required.some((id) => !kept.has(id));
 }
 
 function listIdOf(data: unknown): string | null {
@@ -185,7 +195,7 @@ export function saveReferenceDraft(
     if (listId === null) return refuse('invalid-argument', 'list-id');
     const items = checkItems((data as Record<string, unknown>).items);
     if (typeof items === 'string') return refuse('invalid-argument', items);
-    if (dropsAnItem(await ports.readPublished(listId), items)) {
+    if (dropsAnItem(listId, await ports.readPublished(listId), items)) {
       return refuse('failed-precondition', 'item-removed');
     }
     await ports.writeDraft(listId, {
@@ -226,7 +236,7 @@ export function publishReferenceList(
     const items = checkItems(draft.items);
     if (typeof items === 'string') return refuse('failed-precondition', 'draft-invalid');
     const published = await ports.readPublished(listId);
-    if (dropsAnItem(published, items)) return refuse('failed-precondition', 'item-removed');
+    if (dropsAnItem(listId, published, items)) return refuse('failed-precondition', 'item-removed');
     const version = nextVersion(published);
     const done = await ports.commit({
       listId,

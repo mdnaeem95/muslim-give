@@ -37,3 +37,20 @@ describe('the staff console page', () => {
     expect(new Set(present).size).toBe(present.length);
   });
 });
+
+describe('the ids of the lists that ship in the app (spec 12.6)', () => {
+  it('are the same in the functions as in the bundled lists the console loads', () => {
+    const bundled = JSON.parse(read('../hosting/public/staff/bundled-lists.json')) as Record<
+      string,
+      { items: { id: string }[] }
+    >;
+    const expected = Object.entries(bundled).flatMap(([listId, list]) => [
+      listId,
+      ...list.items.map((item) => item.id),
+    ]);
+    const source = read('../../functions/src/bundled-item-ids.ts');
+    const found = [...source.matchAll(/^\s*'([^']+)':? ?\[?,?$/gmu)].map((m) => m[1]);
+    expect(expected.length).toBeGreaterThan(80);
+    expect(found).toEqual(expected);
+  });
+});
