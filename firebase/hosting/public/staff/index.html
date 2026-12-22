@@ -23,14 +23,14 @@
             <label for="password">Password</label><br />
             <input id="password" type="password" autocomplete="current-password" required />
           </p>
-          <p><button type="submit">Sign in</button></p>
+          <p><button id="signin-button" type="submit">Sign in</button></p>
         </form>
         <form id="code-form" hidden>
           <p>
             <label for="code">Authenticator code</label><br />
             <input id="code" inputmode="numeric" autocomplete="one-time-code" required />
           </p>
-          <p><button type="submit">Continue</button></p>
+          <p><button id="code-button" type="submit">Continue</button></p>
         </form>
       </div>
 
@@ -46,7 +46,7 @@
             <label for="enrol-code">First code from the app</label><br />
             <input id="enrol-code" inputmode="numeric" required />
           </p>
-          <p><button type="submit">Add authenticator</button></p>
+          <p><button id="enrol-finish" type="submit">Add authenticator</button></p>
         </form>
       </div>
 
@@ -140,5 +140,6 @@
         </div>
       </div>
     </main>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </body>
 </html>

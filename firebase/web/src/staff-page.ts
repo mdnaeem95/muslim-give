@@ -37,18 +37,22 @@ const environment = environmentFor(window.location.hostname);
 const send: StaffFetch = (url, init) => fetch(url, init);
 
 const status = required('status', HTMLElement);
+const toast = required('toast', HTMLElement);
 const signInCard = required('signin-card', HTMLElement);
 const signInForm = required('signin-form', HTMLFormElement);
+const signInButton = required('signin-button', HTMLButtonElement);
 const email = required('email', HTMLInputElement);
 const password = required('password', HTMLInputElement);
 const codeForm = required('code-form', HTMLFormElement);
 const code = required('code', HTMLInputElement);
+const codeButton = required('code-button', HTMLButtonElement);
 const enrol = required('enrol', HTMLElement);
 const verifyButton = required('verify-email', HTMLButtonElement);
 const startButton = required('enrol-start', HTMLButtonElement);
 const enrolSecret = required('enrol-secret', HTMLElement);
 const enrolForm = required('enrol-form', HTMLFormElement);
 const enrolCode = required('enrol-code', HTMLInputElement);
+const enrolFinishButton = required('enrol-finish', HTMLButtonElement);
 const consoleView = required('console', HTMLElement);
 const listSelect = required('list', HTMLSelectElement);
 const loadButton = required('load', HTMLButtonElement);
@@ -77,8 +81,39 @@ let idToken: string | null = null;
 let pending: NeedsCode | null = null;
 let enrolSession: string | null = null;
 
+/** How long a message stays in the corner. A failure is read slowly, so it stays longer. */
+const TOAST_MS = 8_000;
+let toastTimer: number | undefined;
+
+/** The message, in the status line and in a corner of the screen, which is always in view. */
 function show(message: string): void {
   status.textContent = message;
+  toast.textContent = message;
+  toast.hidden = false;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast.hidden = true;
+  }, TOAST_MS);
+}
+
+/** A message that says something is under way: in the status line only, not as a toast. */
+function progress(message: string): void {
+  status.textContent = message;
+}
+
+/**
+ * Shows that a press worked: every button is off while the work runs, so nothing is pressed
+ * twice, and the one pressed says "Working...". Everything is put back when the work ends.
+ */
+function busy(button: HTMLButtonElement, work: Promise<unknown>): void {
+  const all = Array.from(document.querySelectorAll('button'));
+  const label = button.textContent;
+  for (const each of all) each.disabled = true;
+  button.textContent = 'Working...';
+  void work.finally(() => {
+    for (const each of all) each.disabled = false;
+    button.textContent = label;
+  });
 }
 
 function showFailure(result: Failed): void {
@@ -137,8 +172,8 @@ addChecklist(officialChecklist, OFFICIAL_CHECKLIST_POINTS);
 
 signInForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  show('Signing in...');
-  void signIn(send, environment, email.value.trim(), password.value).then((result) => {
+  progress('Signing in...');
+  const attempt = signIn(send, environment, email.value.trim(), password.value).then((result) => {
     password.value = '';
     if (result.status === 'signed_in') enter(result.idToken);
     else if (result.status === 'needs_code') {
@@ -148,57 +183,70 @@ signInForm.addEventListener('submit', (event) => {
       show('Enter the code from your authenticator app.');
     } else showFailure(result);
   });
+  busy(signInButton, attempt);
 });
 
 codeForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (pending === null) return;
-  void signInWithCode(send, environment, pending, code.value.trim()).then((result) => {
+  const attempt = signInWithCode(send, environment, pending, code.value.trim()).then((result) => {
     code.value = '';
     if (result.status === 'signed_in') enter(result.idToken);
     else showFailure(result);
   });
+  busy(codeButton, attempt);
 });
 
 verifyButton.addEventListener('click', () => {
   if (idToken === null) return;
-  void sendVerificationEmail(send, environment, idToken).then((result) => {
-    if (result.status === 'done') show('Sent. Open the link in the email, then press Start.');
-    else showFailure(result);
-  });
+  busy(
+    verifyButton,
+    sendVerificationEmail(send, environment, idToken).then((result) => {
+      if (result.status === 'done') show('Sent. Open the link in the email, then press Start.');
+      else showFailure(result);
+    }),
+  );
 });
 
 startButton.addEventListener('click', () => {
   if (idToken === null) return;
-  void startEnrolment(send, environment, idToken).then((result) => {
-    if (result.status === 'started') {
-      enrolSession = result.sessionInfo;
-      enrolSecret.textContent = result.secret;
-      enrolForm.hidden = false;
-      show(
-        'In your authenticator app choose "enter a setup key" and type the key shown. Then enter its code.',
-      );
-    } else showFailure(result);
-  });
+  busy(
+    startButton,
+    startEnrolment(send, environment, idToken).then((result) => {
+      if (result.status === 'started') {
+        enrolSession = result.sessionInfo;
+        enrolSecret.textContent = result.secret;
+        enrolForm.hidden = false;
+        show(
+          'In your authenticator app choose "enter a setup key" and type the key shown. Then enter its code.',
+        );
+      } else showFailure(result);
+    }),
+  );
 });
 
 enrolForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (idToken === null || enrolSession === null) return;
-  void finishEnrolment(send, environment, idToken, enrolSession, enrolCode.value.trim()).then(
-    (result) => {
-      enrolCode.value = '';
-      if (result.status !== 'done') {
-        showFailure(result);
-        return;
-      }
-      idToken = null;
-      enrol.hidden = true;
-      signInCard.hidden = false;
-      signInForm.hidden = false;
-      show('The authenticator is added. Sign in again with your password and a code.');
-    },
-  );
+  const attempt = finishEnrolment(
+    send,
+    environment,
+    idToken,
+    enrolSession,
+    enrolCode.value.trim(),
+  ).then((result) => {
+    enrolCode.value = '';
+    if (result.status !== 'done') {
+      showFailure(result);
+      return;
+    }
+    idToken = null;
+    enrol.hidden = true;
+    signInCard.hidden = false;
+    signInForm.hidden = false;
+    show('The authenticator is added. Sign in again with your password and a code.');
+  });
+  busy(enrolFinishButton, attempt);
 });
 
 function fill(version: number, items: Parameters<typeof itemsText>[0], from: string): void {
@@ -207,39 +255,49 @@ function fill(version: number, items: Parameters<typeof itemsText>[0], from: str
 }
 
 loadButton.addEventListener('click', () => {
-  void readPublished(send, environment, listSelect.value).then((result) => {
-    if (result.status === 'found') {
-      fill(result.version, result.items, 'Published');
-      show('Loaded the published list. Edit it, then save a draft.');
-    } else if (result.status === 'none') {
-      show('Nothing is published for this list yet. Use "Load the list built into the app".');
-    } else showFailure(result);
-  });
+  busy(
+    loadButton,
+    readPublished(send, environment, listSelect.value).then((result) => {
+      if (result.status === 'found') {
+        fill(result.version, result.items, 'Published');
+        show('Loaded the published list. Edit it, then save a draft.');
+      } else if (result.status === 'none') {
+        show('Nothing is published for this list yet. Use "Load the list built into the app".');
+      } else showFailure(result);
+    }),
+  );
 });
 
 bundledButton.addEventListener('click', () => {
-  void readBundled(send, listSelect.value).then((result) => {
-    if (result.status === 'found') {
-      fill(result.version, result.items, 'Built into the app');
-      show('Loaded the list built into the app. Edit it, then save a draft.');
-    } else if (result.status === 'failed') showFailure(result);
-    else show('That list is not built into the app.');
-  });
+  busy(
+    bundledButton,
+    readBundled(send, listSelect.value).then((result) => {
+      if (result.status === 'found') {
+        fill(result.version, result.items, 'Built into the app');
+        show('Loaded the list built into the app. Edit it, then save a draft.');
+      } else if (result.status === 'failed') showFailure(result);
+      else show('That list is not built into the app.');
+    }),
+  );
 });
 
-function call(name: StaffCall, data: object, done: string): void {
+function call(button: HTMLButtonElement, name: StaffCall, data: object, done: string): void {
   if (idToken === null) {
     show(STAFF_MESSAGES.sign_in_ended);
     return;
   }
-  show('Working...');
-  void callStaff(send, environment, idToken, name, data).then((result) => {
-    showResult(result, done);
-  });
+  progress('Working...');
+  busy(
+    button,
+    callStaff(send, environment, idToken, name, data).then((result) => {
+      showResult(result, done);
+    }),
+  );
 }
 
 saveButton.addEventListener('click', () => {
   call(
+    saveButton,
     'saveReferenceDraft',
     { listId: listSelect.value, items: parseItemsText(itemsBox.value) },
     'Draft saved. Publishing opens in an hour.',
@@ -248,6 +306,7 @@ saveButton.addEventListener('click', () => {
 
 publishButton.addEventListener('click', () => {
   call(
+    publishButton,
     'publishReferenceList',
     { listId: listSelect.value, confirmations: checkedIn(checklist) },
     'Published.',
@@ -256,6 +315,7 @@ publishButton.addEventListener('click', () => {
 
 rollbackButton.addEventListener('click', () => {
   call(
+    rollbackButton,
     'rollbackReferenceList',
     { listId: listSelect.value, toVersion: Number(rollbackVersion.value) },
     'Rolled back.',
@@ -265,21 +325,25 @@ rollbackButton.addEventListener('click', () => {
 const officialKey = (): string => officialKeyOf(officialCountry.value, officialYear.value);
 
 officialLoadButton.addEventListener('click', () => {
-  void readOfficial(send, environment, officialKey()).then((result) => {
-    if (result.status === 'found') {
-      officialLoaded.textContent = `Published, version ${String(result.version)}`;
-      officialStarts.value = startsText(result.monthStarts);
-      officialSource.value = result.source;
-      show('Loaded the published dates. Change a month or add the next, then save a draft.');
-    } else if (result.status === 'none') {
-      officialLoaded.textContent = '';
-      show('Nothing is published for this country and year yet.');
-    } else showFailure(result);
-  });
+  busy(
+    officialLoadButton,
+    readOfficial(send, environment, officialKey()).then((result) => {
+      if (result.status === 'found') {
+        officialLoaded.textContent = `Published, version ${String(result.version)}`;
+        officialStarts.value = startsText(result.monthStarts);
+        officialSource.value = result.source;
+        show('Loaded the published dates. Change a month or add the next, then save a draft.');
+      } else if (result.status === 'none') {
+        officialLoaded.textContent = '';
+        show('Nothing is published for this country and year yet.');
+      } else showFailure(result);
+    }),
+  );
 });
 
 officialSaveButton.addEventListener('click', () => {
   call(
+    officialSaveButton,
     'saveOfficialDraft',
     {
       key: officialKey(),
@@ -293,6 +357,7 @@ officialSaveButton.addEventListener('click', () => {
 
 officialPublishButton.addEventListener('click', () => {
   call(
+    officialPublishButton,
     'publishOfficialDates',
     { key: officialKey(), confirmations: checkedIn(officialChecklist) },
     'Published.',
@@ -301,6 +366,7 @@ officialPublishButton.addEventListener('click', () => {
 
 officialRollbackButton.addEventListener('click', () => {
   call(
+    officialRollbackButton,
     'rollbackOfficialDates',
     { key: officialKey(), toVersion: Number(officialRollbackVersion.value) },
     'Rolled back.',
