@@ -75,6 +75,42 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     expect(read(pagePath('privacy/index.html'))).not.toContain('noindex');
   });
 
+  describe('home page', () => {
+    const home = read(pagePath('index.html'));
+
+    it('says the app is not in the stores yet, and offers no store button or sign-up form', () => {
+      expect(home).toContain('Coming soon to the App Store and Google Play');
+      expect(home).not.toMatch(/<form|<input|<button|apps\.apple\.com|play\.google\.com/iu);
+    });
+
+    it('links to the privacy policy, the deletion page and the support address', () => {
+      expect(home).toContain('href="/privacy"');
+      expect(home).toContain('href="/delete-account"');
+      expect(home).toContain('href="mailto:support@muslimgive.app"');
+    });
+
+    it('makes the same promises as the privacy policy and no others', () => {
+      expect(home).toMatch(/No advertising, no analytics, never sold/u);
+      expect(home).toContain('Singapore');
+      expect(home).not.toMatch(
+        /end-to-end|encrypted|free of charge|\bfree\b|zakat calculator|shariah/iu,
+      );
+    });
+
+    it('labels the drawn screens as examples and gives each picture a text alternative', () => {
+      expect(home).toContain('Sample screen with example figures.');
+      expect(home).toContain('Illustrative screens, drawn with example figures.');
+      for (const picture of home.matchAll(/<svg\b[^>]*>/gu)) {
+        expect(picture[0]).toMatch(/role="img"|aria-hidden="true"/u);
+      }
+    });
+
+    it('has its own stylesheet, and that file exists', () => {
+      expect(home).toContain('href="/home.css"');
+      expect(existsSync(fileURLToPath(new URL(`${config.public}/home.css`, root)))).toBe(true);
+    });
+  });
+
   describe('privacy policy page (spec 14.1, 14.2, 14.4)', () => {
     const policy = read(pagePath('privacy/index.html'));
     const headings = [...policy.matchAll(/<h2>([^<]+)<\/h2>/gu)].map((match) => match[1]);

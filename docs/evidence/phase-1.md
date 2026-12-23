@@ -1321,3 +1321,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not changed: the store privacy answers. Reminders are local notifications, so nothing about them is collected, and no device token exists because remote push is not built. They must change when remote push ships (`docs/store-privacy-forms.md`, section 6)
 - Still to do: review of the policy by a data-protection professional (spec 14), listed in `docs/hosting.md`
 - Spec or docs updated: `docs/evidence/phase-1.md`, `docs/hosting.md` (the table of lines to add back), `docs/store-privacy-forms.md` (the introduction)
+
+## Home page for muslimgive.app
+
+- Spec items: 14.4 (the site), 14.1 and 14.2 (nothing on the page contradicts the privacy policy), 19.1; the support URL and marketing URL that an App Store listing needs
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts` (the home page: says the app is not in the stores yet and has no store button, form or sign-up; links to the policy, the deletion page and the support address; makes the promises the policy makes and none it does not, such as encryption claims, "free" or a zakat calculator; labels its drawn screens as examples; gives each picture a text alternative; links its own stylesheet, which exists). The existing page tests also run on it: language, title, shared stylesheet, nothing loaded from another site, no inline style, no script
+- What the tests prove: the page's text and structure. They do not prove how it looks. I looked at it in headless Chrome at desktop width (1280 px) and phone width (390 px) before writing the tests
+- Mutation checks: not run; the checks are plain text matches
+- Manual or device checks: pending, after the hosting deploy: open `https://muslimgive.app` on a phone and a desktop browser, tick through the links, open each question in the list, and check the text reads true of the app
+- Not verified, and why: `hosting.test.ts` did not run here (the stand-in for Jest does not run it), so its new checks were run by hand with Node against the page. ESLint with typescript-eslint did not run. The page was not checked with a screen reader or at the largest text size
+- Claims to confirm against the build: the features listed are those on `main` (logging, receipts, Dashboard, Eid plan, budget, reminders, giving abroad, official Hijri dates). The three drawn screens are illustrations with example figures, not screenshots; the sample chips and figures are made up
+- Not built, and why: store buttons (the app is not in the stores), a sign-up or contact form (it would collect data the policy does not describe), screenshots (none supplied; the author chose drawn screens), Malay (the author chose English only)
+- Spec or docs updated: `docs/evidence/phase-1.md`
