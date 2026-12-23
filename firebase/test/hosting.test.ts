@@ -87,6 +87,7 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
         'Who we are',
         'What we collect',
         'Why we use it',
+        'Reminders and notifications',
         'Where it is kept, and who helps us',
         'How long we keep it',
         'Your choices and rights',
@@ -118,7 +119,16 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
 
     it('does not describe features the app does not have yet', () => {
       // Add these back, with their wording, when each ships (docs/hosting.md, "Privacy policy").
-      expect(policy).not.toMatch(/analytics|usage count|notification/iu);
+      expect(policy).not.toMatch(/analytics|usage count|push (message|notification)/iu);
+    });
+
+    it('describes the reminders as they are built: on the phone, no amounts, names only if allowed', () => {
+      const section =
+        /<h2>Reminders and notifications<\/h2>([\s\S]*?)<\/div>/u.exec(policy)?.[1] ?? '';
+      expect(section).toMatch(/scheduled\s+on\s+your\s+phone/u);
+      expect(section).toMatch(/never\s+shows\s+an\s+amount/u);
+      expect(section).toContain('"Show names in notifications"');
+      expect(section).toMatch(/lock\s+screen/u);
     });
 
     it('states the retention periods of spec 14.2', () => {
