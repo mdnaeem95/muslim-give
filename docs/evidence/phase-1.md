@@ -1293,6 +1293,35 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the remote push topic `official-dates-<country>` (on hold by the author: a new messaging package, a native build and push set-up); until it exists, a new official date reaches a phone the next time the app is opened or the daily background task runs
 - Spec or docs updated: `docs/evidence/phase-1.md`
 
+## Production backups checked, and the iOS App Check fix confirmed (23 December 2026)
+
+- Spec items: 20.3 (D-31, backups and recovery), 12.1 (App Check on iOS), 11.x (deleting an account removes its Apple token)
+- CI run: not applicable; this entry records checks made by the author on production, and changes no code
+- Backups, checked with the three commands in `docs/firebase-setup.md` section 19 on 23 December 2026:
+  - Point-in-time recovery is enabled with a retention of 7 days (`604800s`)
+  - One backup schedule exists: daily, retention 35 days (`3024000s`), created 20 December 2026
+  - Three backups, all `READY`, one a day from 20 December; the newest was taken at 18:55 UTC on 22 December (about 13 hours before the check) and expires 35 days after its snapshot, on 26 January 2027
+- App Check on iOS (PR #120): the author created an Apple account in the new production TestFlight build and then deleted it. The function log said `app=VALID;auth=VALID`, `appleTokens/<uid>` appeared, and the deletion worked. This confirms the fix on a real phone
+- Not verified, and why:
+  - No restore has been run; the first restore drill (section 19, "Quarterly drill") is still to do, and with it the script that repeats deletions after a restore
+  - Receipt photos in Cloud Storage are covered only by the 7-day soft delete, and accounts in Firebase Authentication are not in the backups
+  - There is no alert for a missed backup, so the check must be repeated monthly; the next is due about 23 January 2027
+  - Database delete protection (the optional command in section 19) was not checked
+- Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Privacy policy: reminders and notifications
+
+- Spec items: 14.1, 14.2, 14.4 (the policy matches the app), 11.2 (what notifications show), `docs/hosting.md` ("lines to add back when a feature ships")
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts` (the policy has the new section in its place among the headings; the section says reminders are scheduled on the phone, a notification never shows an amount, names appear only with "Show names in notifications", and the lock screen can be seen by others; the check that the policy describes no unbuilt feature now forbids analytics, usage counts and push messages, which are still not built)
+- What the tests prove: the page contains these statements. They do not prove the statements are true of the app. I checked them against the notification code and the Profile settings as they are on `main`, and the test for the code is in the earlier notification PRs
+- Mutation checks: not run; the checks are plain text matches
+- Manual or device checks: pending, after the hosting deploy: open `https://muslimgive.app/privacy` and read the new section
+- Not verified, and why: `hosting.test.ts` did not run here (the stand-in for Jest does not run it), so the regular expressions were run by hand with Node against the page. ESLint with typescript-eslint did not run
+- Not changed: the store privacy answers. Reminders are local notifications, so nothing about them is collected, and no device token exists because remote push is not built. They must change when remote push ships (`docs/store-privacy-forms.md`, section 6)
+- Still to do: review of the policy by a data-protection professional (spec 14), listed in `docs/hosting.md`
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/hosting.md` (the table of lines to add back), `docs/store-privacy-forms.md` (the introduction)
+
 ## Home page for muslimgive.app
 
 - Spec items: 14.4 (the site), 14.1 and 14.2 (nothing on the page contradicts the privacy policy), 19.1; the support URL and marketing URL that an App Store listing needs
