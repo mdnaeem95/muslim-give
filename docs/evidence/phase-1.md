@@ -1292,3 +1292,19 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the staging data from E-19 was removed by the author (the published dates, their version in `config/app` and their history; the draft is deleted by the publish itself). Nothing was published to production, so production has no lists or official dates yet, and E-19 has not been run against production. The Phase 3 gates E-17, E-18, E-20 on Samsung and Xiaomi devices and the iOS 64-notification limit test are not covered by this entry and remain open
 - Not built, and why: the remote push topic `official-dates-<country>` (on hold by the author: a new messaging package, a native build and push set-up); until it exists, a new official date reaches a phone the next time the app is opened or the daily background task runs
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Production backups checked, and the iOS App Check fix confirmed (23 December 2026)
+
+- Spec items: 20.3 (D-31, backups and recovery), 12.1 (App Check on iOS), 11.x (deleting an account removes its Apple token)
+- CI run: not applicable; this entry records checks made by the author on production, and changes no code
+- Backups, checked with the three commands in `docs/firebase-setup.md` section 19 on 23 December 2026:
+  - Point-in-time recovery is enabled with a retention of 7 days (`604800s`)
+  - One backup schedule exists: daily, retention 35 days (`3024000s`), created 20 December 2026
+  - Three backups, all `READY`, one a day from 20 December; the newest was taken at 18:55 UTC on 22 December (about 13 hours before the check) and expires 35 days after its snapshot, on 26 January 2027
+- App Check on iOS (PR #120): the author created an Apple account in the new production TestFlight build and then deleted it. The function log said `app=VALID;auth=VALID`, `appleTokens/<uid>` appeared, and the deletion worked. This confirms the fix on a real phone
+- Not verified, and why:
+  - No restore has been run; the first restore drill (section 19, "Quarterly drill") is still to do, and with it the script that repeats deletions after a restore
+  - Receipt photos in Cloud Storage are covered only by the 7-day soft delete, and accounts in Firebase Authentication are not in the backups
+  - There is no alert for a missed backup, so the check must be repeated monthly; the next is due about 23 January 2027
+  - Database delete protection (the optional command in section 19) was not checked
+- Spec or docs updated: `docs/evidence/phase-1.md`
