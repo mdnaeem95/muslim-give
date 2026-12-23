@@ -1280,7 +1280,7 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 
 - Spec items: 21 (Phase 4 exit criteria: E-13, E-14, E-16, E-19 pass; admin console reviewed for access control; reference list rollback rehearsed), 17.2 (E-13, E-14, E-16, E-19), 12.6, 12.7, D-07
 - CI run: not applicable; this entry records checks made by the author on staging and production, and changes no code
-- Gate results, all reported by the author on a staging build:
+- Gate results, all reported by the author on the iOS staging build, on a phone and not in a simulator:
   - E-13 (Eid: tick a person, delete the entry from the log): passed as written
   - E-14 (Eid: packets up to the count, then "−"): passed as written
   - E-16 (overseas gift in SAR, then home country to Saudi Arabia): passed as written
@@ -1288,7 +1288,7 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
   - Admin console access reviewed: on staging and on production, the only user with a role claim is one `reviewer` with one enrolled authenticator, listed with the Admin SDK. Production's functions refused a publish with no checklist, so the role is accepted there
   - Reference-list rollback rehearsed: on staging, a list was published (version 2), published again (version 3), rolled back to version 2 (kept as version 4), and a rollback to the current version was refused. Official dates were rolled back the same way (version 2 to version 3 holding version 1's content), and a bad rollback was refused
 - Console fixes found by this rehearsal, each its own PR with its own evidence entry: a draft could drop shipped items from a never-published list (#139), buttons showed no sign of work and messages were out of view (#139), the sign-in ended before the publishing wait did (#140), and the wait was shortened from one hour to 15 minutes (#141)
-- Not recorded: whether E-13, E-14, E-16 and E-19 were run on a simulator or a phone, and on which platform. The author should add this
-- Not verified, and why: the staging clean-up after E-19 is not yet confirmed. Nothing was published to production, so production has no lists or official dates yet, and E-19 has not been run against production. The Phase 3 gates E-17, E-18, E-20 on Samsung and Xiaomi devices and the iOS 64-notification limit test are not covered by this entry and remain open
+- Not recorded: whether the scenarios also pass on Android. They were run on iOS only
+- Not verified, and why: the staging data from E-19 was removed by the author (the published dates, their version in `config/app` and their history; the draft is deleted by the publish itself). Nothing was published to production, so production has no lists or official dates yet, and E-19 has not been run against production. The Phase 3 gates E-17, E-18, E-20 on Samsung and Xiaomi devices and the iOS 64-notification limit test are not covered by this entry and remain open
 - Not built, and why: the remote push topic `official-dates-<country>` (on hold by the author: a new messaging package, a native build and push set-up); until it exists, a new official date reaches a phone the next time the app is opened or the daily background task runs
 - Spec or docs updated: `docs/evidence/phase-1.md`
