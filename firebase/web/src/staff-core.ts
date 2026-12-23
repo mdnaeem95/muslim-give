@@ -74,6 +74,7 @@ export function describeFailure(result: Failed): string {
 }
 
 const IDENTITY = 'https://identitytoolkit.googleapis.com';
+const SECURE_TOKEN = 'https://securetoken.googleapis.com';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 interface Answer {
@@ -153,6 +154,8 @@ const nonEmpty = (value: unknown): string | null =>
 export interface SignedIn {
   readonly status: 'signed_in';
   readonly idToken: string;
+  /** Lets the page get a new ID token (they last an hour) without asking for a code again. */
+  readonly refreshToken: string;
 }
 
 /** The account has a second factor: the code from the authenticator app finishes the sign-in. */
@@ -181,7 +184,10 @@ export async function signIn(
   if (!answer.ok) return failedFrom(answer.body);
   const body = isRecord(answer.body) ? answer.body : {};
   const idToken = nonEmpty(body.idToken);
-  if (idToken !== null) return { status: 'signed_in', idToken };
+  const refreshToken = nonEmpty(body.refreshToken);
+  if (idToken !== null && refreshToken !== null) {
+    return { status: 'signed_in', idToken, refreshToken };
+  }
   const pendingCredential = nonEmpty(body.mfaPendingCredential);
   const [first] = Array.isArray(body.mfaInfo) ? (body.mfaInfo as unknown[]) : [];
   const enrollmentId = isRecord(first) ? nonEmpty(first.mfaEnrollmentId) : null;
@@ -210,8 +216,36 @@ export async function signInWithCode(
   );
   if (answer === null) return failed('offline');
   if (!answer.ok) return failedFrom(answer.body);
-  const idToken = isRecord(answer.body) ? nonEmpty(answer.body.idToken) : null;
-  return idToken === null ? failed('failed') : { status: 'signed_in', idToken };
+  return signedInFrom(answer.body);
+}
+
+function signedInFrom(body: unknown): SignedIn | Failed {
+  const idToken = isRecord(body) ? nonEmpty(body.idToken) : null;
+  const refreshToken = isRecord(body) ? nonEmpty(body.refreshToken) : null;
+  return idToken === null || refreshToken === null
+    ? failed('failed')
+    : { status: 'signed_in', idToken, refreshToken };
+}
+
+/**
+ * Gets a new ID token from the refresh token. An ID token lasts one hour, which is also the wait
+ * between a draft and its publishing, so the page does this before each staff call.
+ */
+export async function refreshSignIn(
+  send: StaffFetch,
+  environment: WebEnvironment | null,
+  refreshToken: string,
+): Promise<SignedIn | Failed> {
+  if (environment === null) return failed('not_ready');
+  const answer = await request(send, `${SECURE_TOKEN}/v1/token?key=${environment.apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+  });
+  if (answer === null) return failed('offline');
+  if (!answer.ok) return failed('sign_in_ended');
+  const body = isRecord(answer.body) ? answer.body : {};
+  return signedInFrom({ idToken: body.id_token, refreshToken: body.refresh_token });
 }
 
 /** True when the sign-in token says a second factor was used (the functions require it). */

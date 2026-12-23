@@ -169,6 +169,7 @@ describe('Firebase Hosting site (spec 14.4, 19.1)', () => {
     expect(connect).toEqual([
       "'self'",
       'https://identitytoolkit.googleapis.com',
+      'https://securetoken.googleapis.com',
       'https://firestore.googleapis.com',
       'https://asia-southeast1-muslimgive-dev.cloudfunctions.net',
       'https://asia-southeast1-muslimgive-staging.cloudfunctions.net',
