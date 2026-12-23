@@ -34,7 +34,7 @@ export const REFUSE_DAYS = 5;
 export const REASON_LIMIT = 200;
 
 /** How long a draft waits before it can be published. */
-export const REVIEW_WAIT_MS = 60 * 60 * 1000;
+export const REVIEW_WAIT_MS = 15 * 60 * 1000;
 
 /** Every point the reviewer must confirm to publish. */
 export const OFFICIAL_CHECKLIST = [

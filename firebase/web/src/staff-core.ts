@@ -360,7 +360,7 @@ export const REASON_MESSAGES: Readonly<Record<string, string>> = {
     'The draft is missing an item the published list has. Keep it and set "active": false to retire it.',
   checklist: 'Tick every point of the checklist first.',
   'no-draft': 'There is no draft to publish. Save one first.',
-  'too-early': 'The draft is less than an hour old. Publish after the wait.',
+  'too-early': 'The draft is less than 15 minutes old. Publish after the wait.',
   'draft-invalid': 'The saved draft is no longer valid. Save it again.',
   'list-changed': 'The list changed while publishing. Load it again and check.',
   'to-version': 'Choose a version number from 2 up to the one before the current version.',

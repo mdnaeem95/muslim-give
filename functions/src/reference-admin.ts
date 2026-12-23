@@ -18,7 +18,7 @@ export const LIST_ID_PATTERN = /^(mosques|charities)-[A-Z]{2}(-[a-z]+)?$/;
 export const ITEM_LIMITS = { items: 1000, id: 100, name: 120 } as const;
 
 /** How long a draft waits before it can be published. */
-export const REVIEW_WAIT_MS = 60 * 60 * 1000;
+export const REVIEW_WAIT_MS = 15 * 60 * 1000;
 
 /** Every point the reviewer must confirm to publish. */
 export const CHECKLIST = [
