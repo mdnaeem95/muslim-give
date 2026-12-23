@@ -2,7 +2,7 @@
 
 Prepared 20 December 2026 for the app as it is now: sign-in and guest accounts, donation records,
 receipts, settings, sync to Google Cloud (Singapore), crash reports to Sentry (United States). It
-has **no analytics, no notifications and no advertising**. Both forms must match the privacy policy
+has **no analytics, no remote push messages and no advertising**. Its reminders are local notifications, scheduled on the phone, so nothing about them is collected. Both forms must match the privacy policy
 (`firebase/hosting/public/privacy/index.html`) and the app; both stores compare them. Fill them in
 from this page, then re-check against "When to update these answers" at the end.
 

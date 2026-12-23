@@ -1292,3 +1292,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the staging data from E-19 was removed by the author (the published dates, their version in `config/app` and their history; the draft is deleted by the publish itself). Nothing was published to production, so production has no lists or official dates yet, and E-19 has not been run against production. The Phase 3 gates E-17, E-18, E-20 on Samsung and Xiaomi devices and the iOS 64-notification limit test are not covered by this entry and remain open
 - Not built, and why: the remote push topic `official-dates-<country>` (on hold by the author: a new messaging package, a native build and push set-up); until it exists, a new official date reaches a phone the next time the app is opened or the daily background task runs
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Privacy policy: reminders and notifications
+
+- Spec items: 14.1, 14.2, 14.4 (the policy matches the app), 11.2 (what notifications show), `docs/hosting.md` ("lines to add back when a feature ships")
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts` (the policy has the new section in its place among the headings; the section says reminders are scheduled on the phone, a notification never shows an amount, names appear only with "Show names in notifications", and the lock screen can be seen by others; the check that the policy describes no unbuilt feature now forbids analytics, usage counts and push messages, which are still not built)
+- What the tests prove: the page contains these statements. They do not prove the statements are true of the app. I checked them against the notification code and the Profile settings as they are on `main`, and the test for the code is in the earlier notification PRs
+- Mutation checks: not run; the checks are plain text matches
+- Manual or device checks: pending, after the hosting deploy: open `https://muslimgive.app/privacy` and read the new section
+- Not verified, and why: `hosting.test.ts` did not run here (the stand-in for Jest does not run it), so the regular expressions were run by hand with Node against the page. ESLint with typescript-eslint did not run
+- Not changed: the store privacy answers. Reminders are local notifications, so nothing about them is collected, and no device token exists because remote push is not built. They must change when remote push ships (`docs/store-privacy-forms.md`, section 6)
+- Still to do: review of the policy by a data-protection professional (spec 14), listed in `docs/hosting.md`
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/hosting.md` (the table of lines to add back), `docs/store-privacy-forms.md` (the introduction)
