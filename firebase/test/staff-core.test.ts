@@ -18,6 +18,7 @@ import {
   readOfficial,
   readPublished,
   reasonMessage,
+  refreshSignIn,
   sendVerificationEmail,
   signIn,
   signInWithCode,
@@ -49,6 +50,11 @@ const notJson: StaffResponse = {
   json: () => Promise.reject(new Error('not json')),
 };
 
+/** A JSON body as data, and a form body (the token refresh) as its text. */
+function bodyOf(text: string): unknown {
+  return text.startsWith('{') ? (JSON.parse(text) as unknown) : text;
+}
+
 function script(...answers: (StaffResponse | Error)[]): { send: StaffFetch; sent: Sent[] } {
   const sent: Sent[] = [];
   let next = 0;
@@ -57,7 +63,7 @@ function script(...answers: (StaffResponse | Error)[]): { send: StaffFetch; sent
       url,
       method: init.method,
       headers: init.headers,
-      body: init.body === undefined ? undefined : (JSON.parse(init.body) as unknown),
+      body: init.body === undefined ? undefined : bodyOf(init.body),
     });
     const answer = answers[next];
     next += 1;
@@ -86,8 +92,12 @@ describe('every failure has words', () => {
 
 describe('signing in (spec 12.7)', () => {
   it('signs in and returns the ID token', async () => {
-    const { send, sent } = script(reply(200, { idToken: 'tok' }));
-    expect(await signIn(send, ENV, 'a@b.c', 'pw')).toEqual({ status: 'signed_in', idToken: 'tok' });
+    const { send, sent } = script(reply(200, { idToken: 'tok', refreshToken: 'ref' }));
+    expect(await signIn(send, ENV, 'a@b.c', 'pw')).toEqual({
+      status: 'signed_in',
+      idToken: 'tok',
+      refreshToken: 'ref',
+    });
     expect(sent[0]?.url).toBe(
       'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=key',
     );
@@ -174,10 +184,11 @@ describe('the second factor', () => {
   };
 
   it('finishes the sign-in with the code', async () => {
-    const { send, sent } = script(reply(200, { idToken: 'tok2' }));
+    const { send, sent } = script(reply(200, { idToken: 'tok2', refreshToken: 'ref2' }));
     expect(await signInWithCode(send, ENV, pending, '123456')).toEqual({
       status: 'signed_in',
       idToken: 'tok2',
+      refreshToken: 'ref2',
     });
     expect(sent[0]?.url).toBe(
       'https://identitytoolkit.googleapis.com/v2/accounts/mfaSignIn:finalize?key=key',
@@ -201,6 +212,44 @@ describe('the second factor', () => {
     expect(await run(reply(200, {}))).toEqual({ status: 'failed', failure: 'failed' });
     expect(await run(reply(200, null))).toEqual({ status: 'failed', failure: 'failed' });
     expect(await run(reply(200, {}), null)).toEqual({ status: 'failed', failure: 'not_ready' });
+  });
+
+  it('gets a new ID token from the refresh token, without a new code', async () => {
+    const { send, sent } = script(reply(200, { id_token: 'tok3', refresh_token: 'ref3' }));
+    expect(await refreshSignIn(send, ENV, 'a b&c')).toEqual({
+      status: 'signed_in',
+      idToken: 'tok3',
+      refreshToken: 'ref3',
+    });
+    expect(sent[0]?.url).toBe('https://securetoken.googleapis.com/v1/token?key=key');
+    expect(sent[0]?.headers).toEqual({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    expect(sent[0]?.body).toBe('grant_type=refresh_token&refresh_token=a%20b%26c');
+  });
+
+  it('says the sign-in ended when the refresh token is refused, and names the other failures', async () => {
+    const run = (response: StaffResponse | Error, env: WebEnvironment | null = ENV) =>
+      refreshSignIn(script(response).send, env, 'ref');
+    expect(await run(error('TOKEN_EXPIRED'))).toEqual({
+      status: 'failed',
+      failure: 'sign_in_ended',
+    });
+    expect(await run(offline)).toEqual({ status: 'failed', failure: 'offline' });
+    expect(await run(reply(200, null))).toEqual({ status: 'failed', failure: 'failed' });
+    expect(await run(reply(200, { id_token: 'only' }))).toEqual({
+      status: 'failed',
+      failure: 'failed',
+    });
+    expect(await run(reply(200, {}), null)).toEqual({ status: 'failed', failure: 'not_ready' });
+  });
+
+  it('does not count a sign-in without a refresh token as signed in', async () => {
+    expect(await signIn(script(reply(200, { idToken: 'tok' })).send, ENV, 'a', 'b')).toEqual({
+      status: 'failed',
+      failure: 'failed',
+    });
+    expect(
+      await signInWithCode(script(reply(200, { idToken: 'tok' })).send, ENV, pending, '1'),
+    ).toEqual({ status: 'failed', failure: 'failed' });
   });
 
   it('reads the second factor from the token, and trusts nothing else', () => {

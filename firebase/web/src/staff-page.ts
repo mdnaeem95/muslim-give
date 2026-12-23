@@ -14,6 +14,7 @@ import {
   readOfficial,
   readPublished,
   reasonMessage,
+  refreshSignIn,
   sendVerificationEmail,
   signIn,
   signInWithCode,
@@ -22,6 +23,7 @@ import {
   type CallResult,
   type Failed,
   type NeedsCode,
+  type SignedIn,
   type StaffCall,
   type StaffFetch,
 } from './staff-core.js';
@@ -78,6 +80,7 @@ const officialRollbackVersion = required('official-rollback-version', HTMLInputE
 const officialRollbackButton = required('official-rollback', HTMLButtonElement);
 
 let idToken: string | null = null;
+let refreshToken: string | null = null;
 let pending: NeedsCode | null = null;
 let enrolSession: string | null = null;
 
@@ -130,8 +133,10 @@ function showResult(result: CallResult, done: string): void {
   }
 }
 
-function enter(token: string): void {
+function enter(signedIn: SignedIn): void {
+  const token = signedIn.idToken;
   idToken = token;
+  refreshToken = signedIn.refreshToken;
   signInCard.hidden = true;
   signInForm.hidden = true;
   codeForm.hidden = true;
@@ -175,7 +180,7 @@ signInForm.addEventListener('submit', (event) => {
   progress('Signing in...');
   const attempt = signIn(send, environment, email.value.trim(), password.value).then((result) => {
     password.value = '';
-    if (result.status === 'signed_in') enter(result.idToken);
+    if (result.status === 'signed_in') enter(result);
     else if (result.status === 'needs_code') {
       pending = result;
       signInForm.hidden = true;
@@ -191,7 +196,7 @@ codeForm.addEventListener('submit', (event) => {
   if (pending === null) return;
   const attempt = signInWithCode(send, environment, pending, code.value.trim()).then((result) => {
     code.value = '';
-    if (result.status === 'signed_in') enter(result.idToken);
+    if (result.status === 'signed_in') enter(result);
     else showFailure(result);
   });
   busy(codeButton, attempt);
@@ -281,6 +286,19 @@ bundledButton.addEventListener('click', () => {
   );
 });
 
+/**
+ * A new ID token for each call. They last an hour, as long as the wait before a draft can be
+ * published, so one kept from the sign-in would be over by the time it is needed.
+ */
+async function freshToken(): Promise<Failed | string> {
+  if (refreshToken === null) return { status: 'failed', failure: 'sign_in_ended' };
+  const result = await refreshSignIn(send, environment, refreshToken);
+  if (result.status !== 'signed_in') return result;
+  idToken = result.idToken;
+  refreshToken = result.refreshToken;
+  return result.idToken;
+}
+
 function call(button: HTMLButtonElement, name: StaffCall, data: object, done: string): void {
   if (idToken === null) {
     show(STAFF_MESSAGES.sign_in_ended);
@@ -289,8 +307,12 @@ function call(button: HTMLButtonElement, name: StaffCall, data: object, done: st
   progress('Working...');
   busy(
     button,
-    callStaff(send, environment, idToken, name, data).then((result) => {
-      showResult(result, done);
+    freshToken().then(async (token) => {
+      if (typeof token !== 'string') {
+        showFailure(token);
+        return;
+      }
+      showResult(await callStaff(send, environment, token, name, data), done);
     }),
   );
 }

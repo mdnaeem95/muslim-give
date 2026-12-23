@@ -1250,3 +1250,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `firebase-admin` types did not run here
 - Deviation: none. The toast is shown for 8 seconds and the status line at the top keeps the same text
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Staff console keeps the sign-in alive past the one-hour wait
+
+- Spec items: 12.7 (staff sign in with a second factor), 11.4 (a draft waits an hour before it can be published)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/staff-core.test.ts` (a refresh token gives a new ID token without a new code, in the form the token service expects; a refused or unreadable answer is "sign-in ended", offline and not-ready are named; a sign-in answer without a refresh token is not a sign-in), `firebase/test/hosting.test.ts` (the console's content security policy allows the token service and nothing else new)
+- What the tests prove: the page's helper builds the refresh request and reads its answer. They do not prove that the token service accepts the request, that the refreshed token keeps the second-factor claim the functions require, or the page's own wiring (`staff-page.ts` has no Jest tests and was only type-checked)
+- Mutation checks: not run; each branch of the new helper is asserted
+- Manual or device checks: pending, in a desktop browser on staging (see the PR description). The point to see is a publish more than an hour after sign-in, without signing in again
+- Found by: staging test Part 2. The ID token lasts one hour, the same as the wait, so the sign-in was over when the draft became publishable. Saving the draft again restarted the wait
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage, and `hosting.test.ts` (it did not run under the stand-in used here)
+- Deviation: the page asks for a new ID token before every staff call, not on a timer, because the page may not use `Date`. The refresh token stays in the page's memory only, never in storage
+- Spec or docs updated: `docs/evidence/phase-1.md`
