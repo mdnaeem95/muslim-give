@@ -1292,3 +1292,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: the staging data from E-19 was removed by the author (the published dates, their version in `config/app` and their history; the draft is deleted by the publish itself). Nothing was published to production, so production has no lists or official dates yet, and E-19 has not been run against production. The Phase 3 gates E-17, E-18, E-20 on Samsung and Xiaomi devices and the iOS 64-notification limit test are not covered by this entry and remain open
 - Not built, and why: the remote push topic `official-dates-<country>` (on hold by the author: a new messaging package, a native build and push set-up); until it exists, a new official date reaches a phone the next time the app is opened or the daily background task runs
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Home page for muslimgive.app
+
+- Spec items: 14.4 (the site), 14.1 and 14.2 (nothing on the page contradicts the privacy policy), 19.1; the support URL and marketing URL that an App Store listing needs
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `firebase/test/hosting.test.ts` (the home page: says the app is not in the stores yet and has no store button, form or sign-up; links to the policy, the deletion page and the support address; makes the promises the policy makes and none it does not, such as encryption claims, "free" or a zakat calculator; labels its drawn screens as examples; gives each picture a text alternative; links its own stylesheet, which exists). The existing page tests also run on it: language, title, shared stylesheet, nothing loaded from another site, no inline style, no script
+- What the tests prove: the page's text and structure. They do not prove how it looks. I looked at it in headless Chrome at desktop width (1280 px) and phone width (390 px) before writing the tests
+- Mutation checks: not run; the checks are plain text matches
+- Manual or device checks: pending, after the hosting deploy: open `https://muslimgive.app` on a phone and a desktop browser, tick through the links, open each question in the list, and check the text reads true of the app
+- Not verified, and why: `hosting.test.ts` did not run here (the stand-in for Jest does not run it), so its new checks were run by hand with Node against the page. ESLint with typescript-eslint did not run. The page was not checked with a screen reader or at the largest text size
+- Claims to confirm against the build: the features listed are those on `main` (logging, receipts, Dashboard, Eid plan, budget, reminders, giving abroad, official Hijri dates). The three drawn screens are illustrations with example figures, not screenshots; the sample chips and figures are made up
+- Not built, and why: store buttons (the app is not in the stores), a sign-up or contact form (it would collect data the policy does not describe), screenshots (none supplied; the author chose drawn screens), Malay (the author chose English only)
+- Spec or docs updated: `docs/evidence/phase-1.md`

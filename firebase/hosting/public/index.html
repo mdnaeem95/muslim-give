@@ -3,19 +3,796 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Muslim Give</title>
+    <title>Muslim Give: a calm, private record of your giving</title>
+    <meta
+      name="description"
+      content="Track your zakat, sadaqah and every gift you give, privately. Log donations, keep receipts, plan Eid and set a giving budget."
+    />
+    <meta name="theme-color" content="#0a4f35" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/home.css" />
   </head>
-  <body>
+  <body class="home">
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="/">Muslim Give</a>
+        <nav class="top-links" aria-label="Pages">
+          <a href="#features">What it does</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">Questions</a>
+        </nav>
+      </div>
+    </header>
+
     <main>
-      <h1>Muslim Give</h1>
-      <p>A calm, private way to keep track of your sadaqah, zakat and other giving.</p>
-      <div class="card"><p>The app is not in the stores yet.</p></div>
-      <nav>
-        <a href="/">Home</a>
-        <a href="/privacy">Privacy policy</a>
-        <a href="/delete-account">Delete account</a>
-      </nav>
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Sadaqah, zakat and every gift in between</p>
+            <h1>Keep track of your giving, quietly and privately.</h1>
+            <p class="lead">
+              Muslim Give is a calm record of the giving you do through the year. Log a gift in
+              seconds, keep the receipt, plan Eid and see where it all goes.
+            </p>
+            <p class="soon">Coming soon to the App Store and Google Play</p>
+          </div>
+
+          <div
+            class="hero-art"
+            role="img"
+            aria-label="A sample Dashboard screen of the app showing a yearly total and a budget meter. The figures are examples."
+          >
+            <svg
+              viewBox="0 0 240 480"
+              width="240"
+              height="480"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="4" y="4" width="232" height="472" rx="36" fill="#0b1712" />
+              <rect x="12" y="12" width="216" height="456" rx="28" fill="#f7f3ea" />
+              <rect x="86" y="20" width="68" height="8" rx="4" fill="#0b1712" />
+              <rect x="12" y="44" width="216" height="150" fill="#0a4f35" />
+              <text x="28" y="76" font-size="11" fill="#e7efea" font-family="system-ui, sans-serif">
+                Given in 2026
+              </text>
+              <text x="28" y="116" font-size="34" fill="#ffffff" font-family="Georgia, serif">
+                S$2,480
+              </text>
+              <rect
+                x="28"
+                y="138"
+                width="184"
+                height="8"
+                rx="4"
+                fill="#ffffff"
+                fill-opacity="0.22"
+              />
+              <rect x="28" y="138" width="118" height="8" rx="4" fill="#8ee0b2" />
+              <text
+                x="28"
+                y="170"
+                font-size="10"
+                fill="#e7efea"
+                font-family="system-ui, sans-serif"
+              >
+                64% of your budget
+              </text>
+              <text
+                x="28"
+                y="222"
+                font-size="11"
+                fill="#55645d"
+                font-family="system-ui, sans-serif"
+              >
+                Recent
+              </text>
+              <rect
+                x="24"
+                y="234"
+                width="192"
+                height="52"
+                rx="14"
+                fill="#ffffff"
+                stroke="#e4ddcc"
+              />
+              <text
+                x="38"
+                y="257"
+                font-size="12"
+                fill="#1b2b25"
+                font-family="system-ui, sans-serif"
+              >
+                Friday sadaqah
+              </text>
+              <text
+                x="38"
+                y="274"
+                font-size="10"
+                fill="#55645d"
+                font-family="system-ui, sans-serif"
+              >
+                Receipt attached
+              </text>
+              <text
+                x="202"
+                y="262"
+                font-size="12"
+                fill="#0a4f35"
+                text-anchor="end"
+                font-family="system-ui, sans-serif"
+              >
+                S$20
+              </text>
+              <rect
+                x="24"
+                y="296"
+                width="192"
+                height="52"
+                rx="14"
+                fill="#ffffff"
+                stroke="#e4ddcc"
+              />
+              <text
+                x="38"
+                y="319"
+                font-size="12"
+                fill="#1b2b25"
+                font-family="system-ui, sans-serif"
+              >
+                Zakat
+              </text>
+              <text
+                x="38"
+                y="336"
+                font-size="10"
+                fill="#55645d"
+                font-family="system-ui, sans-serif"
+              >
+                Ramadan
+              </text>
+              <text
+                x="202"
+                y="324"
+                font-size="12"
+                fill="#0a4f35"
+                text-anchor="end"
+                font-family="system-ui, sans-serif"
+              >
+                S$600
+              </text>
+              <rect
+                x="24"
+                y="358"
+                width="192"
+                height="52"
+                rx="14"
+                fill="#ffffff"
+                stroke="#e4ddcc"
+              />
+              <text
+                x="38"
+                y="381"
+                font-size="12"
+                fill="#1b2b25"
+                font-family="system-ui, sans-serif"
+              >
+                Eid packets
+              </text>
+              <text
+                x="38"
+                y="398"
+                font-size="10"
+                fill="#55645d"
+                font-family="system-ui, sans-serif"
+              >
+                2 children
+              </text>
+              <text
+                x="202"
+                y="386"
+                font-size="12"
+                fill="#0a4f35"
+                text-anchor="end"
+                font-family="system-ui, sans-serif"
+              >
+                S$10
+              </text>
+              <path
+                d="M12 424 H228 V440 A28 28 0 0 1 200 468 H40 A28 28 0 0 1 12 440 Z"
+                fill="#ffffff"
+              />
+              <rect x="40" y="440" width="28" height="6" rx="3" fill="#0a4f35" />
+              <rect x="106" y="440" width="28" height="6" rx="3" fill="#d9d1bc" />
+              <rect x="172" y="440" width="28" height="6" rx="3" fill="#d9d1bc" />
+            </svg>
+            <p class="art-note">Sample screen with example figures.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="features">
+        <div class="wrap">
+          <h2>Everything you need, and nothing you do not</h2>
+          <p class="section-lead">
+            Built for the giving you actually do, from a coin in the tin to a year of zakat.
+          </p>
+          <ul class="features">
+            <li class="feature">
+              <h3>Log a gift in seconds</h3>
+              <p>
+                Amount, where it went, the occasion and a short note. It works offline and saves on
+                the spot.
+              </p>
+            </li>
+            <li class="feature">
+              <h3>Keep the receipt</h3>
+              <p>Attach a photo or a file to any donation, so the proof is with the gift.</p>
+            </li>
+            <li class="feature">
+              <h3>See where it goes</h3>
+              <p>
+                A Dashboard of your totals, so you can see the shape of your giving across the year.
+              </p>
+            </li>
+            <li class="feature">
+              <h3>Plan Eid</h3>
+              <p>
+                List the people you give to, count the packets for the children and elders you meet,
+                and tick them off as you give.
+              </p>
+            </li>
+            <li class="feature">
+              <h3>A giving budget</h3>
+              <p>
+                Set what you plan to give and watch the meter, with a gentle note as you get close.
+              </p>
+            </li>
+            <li class="feature">
+              <h3>Gentle reminders</h3>
+              <p>
+                Special Islamic days, yearly reminders, a Friday note and monthly giving. They are
+                scheduled on your phone, and never show an amount.
+              </p>
+            </li>
+            <li class="feature">
+              <h3>Giving abroad</h3>
+              <p>
+                Log a gift in another currency and see it in its own totals, with the home country
+                you choose.
+              </p>
+            </li>
+            <li class="feature">
+              <h3>Hijri dates you can trust</h3>
+              <p>
+                Islamic dates shown from the calendar, and Ramadan and the Eids switched to the
+                official announcement once it is published.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="screens-band" aria-labelledby="screens-title">
+        <div class="wrap">
+          <h2 id="screens-title">A look inside</h2>
+          <p class="section-lead">Illustrative screens, drawn with example figures.</p>
+          <div class="screens">
+            <figure class="screen">
+              <svg
+                viewBox="0 0 220 400"
+                width="220"
+                height="400"
+                role="img"
+                aria-label="A sample Log a donation screen with an amount, a type and a Save button."
+              >
+                <rect x="3" y="3" width="214" height="394" rx="32" fill="#0b1712" />
+                <rect x="10" y="10" width="200" height="380" rx="26" fill="#f7f3ea" />
+                <text x="26" y="50" font-size="16" fill="#1b2b25" font-family="Georgia, serif">
+                  Log a donation
+                </text>
+                <text
+                  x="26"
+                  y="82"
+                  font-size="10"
+                  fill="#55645d"
+                  font-family="system-ui, sans-serif"
+                >
+                  Amount
+                </text>
+                <rect
+                  x="24"
+                  y="90"
+                  width="172"
+                  height="44"
+                  rx="12"
+                  fill="#ffffff"
+                  stroke="#d9d1bc"
+                />
+                <text x="38" y="119" font-size="20" fill="#1b2b25" font-family="Georgia, serif">
+                  S$50
+                </text>
+                <text
+                  x="26"
+                  y="160"
+                  font-size="10"
+                  fill="#55645d"
+                  font-family="system-ui, sans-serif"
+                >
+                  Type
+                </text>
+                <rect x="24" y="168" width="64" height="28" rx="14" fill="#0a4f35" />
+                <text
+                  x="56"
+                  y="187"
+                  font-size="11"
+                  fill="#ffffff"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  Sadaqah
+                </text>
+                <rect x="96" y="168" width="52" height="28" rx="14" fill="#ddefe5" />
+                <text
+                  x="122"
+                  y="187"
+                  font-size="11"
+                  fill="#0a4f35"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  Zakat
+                </text>
+                <rect x="156" y="168" width="40" height="28" rx="14" fill="#ddefe5" />
+                <text
+                  x="176"
+                  y="187"
+                  font-size="11"
+                  fill="#0a4f35"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  Other
+                </text>
+                <text
+                  x="26"
+                  y="226"
+                  font-size="10"
+                  fill="#55645d"
+                  font-family="system-ui, sans-serif"
+                >
+                  Occasion
+                </text>
+                <rect
+                  x="24"
+                  y="234"
+                  width="172"
+                  height="36"
+                  rx="12"
+                  fill="#ffffff"
+                  stroke="#d9d1bc"
+                />
+                <text
+                  x="38"
+                  y="257"
+                  font-size="12"
+                  fill="#1b2b25"
+                  font-family="system-ui, sans-serif"
+                >
+                  Ramadan
+                </text>
+                <rect
+                  x="24"
+                  y="290"
+                  width="172"
+                  height="36"
+                  rx="12"
+                  fill="#ffffff"
+                  stroke="#d9d1bc"
+                  stroke-dasharray="4 3"
+                />
+                <text
+                  x="110"
+                  y="313"
+                  font-size="11"
+                  fill="#55645d"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  Attach a receipt
+                </text>
+                <rect x="24" y="342" width="172" height="40" rx="20" fill="#0a4f35" />
+                <text
+                  x="110"
+                  y="367"
+                  font-size="13"
+                  fill="#ffffff"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  Save donation
+                </text>
+              </svg>
+              <figcaption>Log a gift</figcaption>
+            </figure>
+
+            <figure class="screen">
+              <svg
+                viewBox="0 0 220 400"
+                width="220"
+                height="400"
+                role="img"
+                aria-label="A sample Eid plan screen listing people to give to, some ticked."
+              >
+                <rect x="3" y="3" width="214" height="394" rx="32" fill="#0b1712" />
+                <rect x="10" y="10" width="200" height="380" rx="26" fill="#f7f3ea" />
+                <text x="26" y="50" font-size="16" fill="#1b2b25" font-family="Georgia, serif">
+                  Eid al-Fitr plan
+                </text>
+                <rect x="24" y="64" width="172" height="62" rx="16" fill="#0a4f35" />
+                <text
+                  x="38"
+                  y="86"
+                  font-size="10"
+                  fill="#e7efea"
+                  font-family="system-ui, sans-serif"
+                >
+                  Given so far
+                </text>
+                <text x="38" y="112" font-size="22" fill="#ffffff" font-family="Georgia, serif">
+                  S$180 of S$300
+                </text>
+                <text
+                  x="26"
+                  y="154"
+                  font-size="10"
+                  fill="#55645d"
+                  font-family="system-ui, sans-serif"
+                >
+                  People
+                </text>
+                <rect
+                  x="24"
+                  y="162"
+                  width="172"
+                  height="40"
+                  rx="12"
+                  fill="#ffffff"
+                  stroke="#e4ddcc"
+                />
+                <rect x="36" y="174" width="16" height="16" rx="4" fill="#0a4f35" />
+                <path
+                  d="M39.5 182 l3 3 l5 -6"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <text
+                  x="62"
+                  y="187"
+                  font-size="12"
+                  fill="#1b2b25"
+                  font-family="system-ui, sans-serif"
+                >
+                  Mother
+                </text>
+                <text
+                  x="184"
+                  y="187"
+                  font-size="12"
+                  fill="#0a4f35"
+                  text-anchor="end"
+                  font-family="system-ui, sans-serif"
+                >
+                  S$100
+                </text>
+                <rect
+                  x="24"
+                  y="210"
+                  width="172"
+                  height="40"
+                  rx="12"
+                  fill="#ffffff"
+                  stroke="#e4ddcc"
+                />
+                <rect x="36" y="222" width="16" height="16" rx="4" fill="#0a4f35" />
+                <path
+                  d="M39.5 230 l3 3 l5 -6"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <text
+                  x="62"
+                  y="235"
+                  font-size="12"
+                  fill="#1b2b25"
+                  font-family="system-ui, sans-serif"
+                >
+                  Neighbour
+                </text>
+                <text
+                  x="184"
+                  y="235"
+                  font-size="12"
+                  fill="#0a4f35"
+                  text-anchor="end"
+                  font-family="system-ui, sans-serif"
+                >
+                  S$80
+                </text>
+                <rect
+                  x="24"
+                  y="258"
+                  width="172"
+                  height="40"
+                  rx="12"
+                  fill="#ffffff"
+                  stroke="#e4ddcc"
+                />
+                <rect
+                  x="36"
+                  y="270"
+                  width="16"
+                  height="16"
+                  rx="4"
+                  fill="#ffffff"
+                  stroke="#d9d1bc"
+                />
+                <text
+                  x="62"
+                  y="283"
+                  font-size="12"
+                  fill="#1b2b25"
+                  font-family="system-ui, sans-serif"
+                >
+                  Friend
+                </text>
+                <text
+                  x="184"
+                  y="283"
+                  font-size="12"
+                  fill="#55645d"
+                  text-anchor="end"
+                  font-family="system-ui, sans-serif"
+                >
+                  S$50
+                </text>
+                <rect
+                  x="24"
+                  y="314"
+                  width="172"
+                  height="58"
+                  rx="16"
+                  fill="#ffffff"
+                  stroke="#e4ddcc"
+                />
+                <text
+                  x="38"
+                  y="338"
+                  font-size="12"
+                  fill="#1b2b25"
+                  font-family="system-ui, sans-serif"
+                >
+                  Kids I may meet
+                </text>
+                <text
+                  x="38"
+                  y="358"
+                  font-size="10"
+                  fill="#55645d"
+                  font-family="system-ui, sans-serif"
+                >
+                  1 of 2 packets given
+                </text>
+                <circle cx="150" cy="348" r="13" fill="#ddefe5" />
+                <text
+                  x="150"
+                  y="353"
+                  font-size="16"
+                  fill="#0a4f35"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  −
+                </text>
+                <circle cx="180" cy="348" r="13" fill="#0a4f35" />
+                <text
+                  x="180"
+                  y="353"
+                  font-size="16"
+                  fill="#ffffff"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  +
+                </text>
+              </svg>
+              <figcaption>Plan Eid</figcaption>
+            </figure>
+
+            <figure class="screen">
+              <svg
+                viewBox="0 0 220 400"
+                width="220"
+                height="400"
+                role="img"
+                aria-label="A sample Budget screen with a progress meter and a note."
+              >
+                <rect x="3" y="3" width="214" height="394" rx="32" fill="#0b1712" />
+                <rect x="10" y="10" width="200" height="380" rx="26" fill="#f7f3ea" />
+                <text x="26" y="50" font-size="16" fill="#1b2b25" font-family="Georgia, serif">
+                  Giving budget
+                </text>
+                <rect x="24" y="68" width="172" height="150" rx="20" fill="#0a4f35" />
+                <text
+                  x="40"
+                  y="96"
+                  font-size="10"
+                  fill="#e7efea"
+                  font-family="system-ui, sans-serif"
+                >
+                  This year
+                </text>
+                <text x="40" y="132" font-size="30" fill="#ffffff" font-family="Georgia, serif">
+                  80%
+                </text>
+                <rect
+                  x="40"
+                  y="152"
+                  width="140"
+                  height="10"
+                  rx="5"
+                  fill="#ffffff"
+                  fill-opacity="0.22"
+                />
+                <rect x="40" y="152" width="112" height="10" rx="5" fill="#e3c26b" />
+                <text
+                  x="40"
+                  y="190"
+                  font-size="10"
+                  fill="#e7efea"
+                  font-family="system-ui, sans-serif"
+                >
+                  S$2,400 of S$3,000
+                </text>
+                <rect x="24" y="234" width="172" height="62" rx="16" fill="#fff4dc" />
+                <text
+                  x="38"
+                  y="258"
+                  font-size="11"
+                  fill="#5e3c00"
+                  font-family="system-ui, sans-serif"
+                >
+                  You are close to your plan.
+                </text>
+                <text
+                  x="38"
+                  y="278"
+                  font-size="10"
+                  fill="#5e3c00"
+                  font-family="system-ui, sans-serif"
+                >
+                  S$600 left for the year.
+                </text>
+                <text
+                  x="26"
+                  y="326"
+                  font-size="10"
+                  fill="#55645d"
+                  font-family="system-ui, sans-serif"
+                >
+                  Edit your budget any time.
+                </text>
+                <rect x="24" y="338" width="172" height="40" rx="20" fill="#ddefe5" />
+                <text
+                  x="110"
+                  y="363"
+                  font-size="13"
+                  fill="#0a4f35"
+                  text-anchor="middle"
+                  font-family="system-ui, sans-serif"
+                >
+                  Change budget
+                </text>
+              </svg>
+              <figcaption>Watch your budget</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="privacy-band" id="privacy">
+        <div class="wrap">
+          <h2>Your giving is between you and Allah</h2>
+          <p class="section-lead">So the app keeps it that way.</p>
+          <ul class="promises">
+            <li>
+              <strong>Use it as a guest.</strong> No account is needed. Sign in with email, Google
+              or Apple only if you want your records kept safe when you change phones.
+            </li>
+            <li>
+              <strong>Works offline.</strong> Everything you log is saved on your phone first.
+            </li>
+            <li>
+              <strong>No advertising, no analytics, never sold.</strong> We do not sell your data or
+              use it to advertise.
+            </li>
+            <li>
+              <strong>Kept in Singapore.</strong> Records you sync live in our cloud account in
+              Singapore.
+            </li>
+            <li>
+              <strong>Yours to take or delete.</strong> Export everything, or delete your account
+              and all your data, from the Profile tab or <a href="/delete-account">on the web</a>.
+            </li>
+          </ul>
+          <p class="privacy-link"><a href="/privacy">Read the full privacy policy</a></p>
+        </div>
+      </section>
+
+      <section class="band" id="faq">
+        <div class="wrap narrow">
+          <h2>Questions</h2>
+          <details>
+            <summary>Do I need an account?</summary>
+            <p>
+              No. You can use the app as a guest. An account only keeps your records safe if you
+              change phones.
+            </p>
+          </details>
+          <details>
+            <summary>Does it work without internet?</summary>
+            <p>
+              Yes. Logging, the Dashboard, the budget, Eid plans and reminders all work offline.
+              Syncing, signing in and uploading receipts need a connection.
+            </p>
+          </details>
+          <details>
+            <summary>Which phones does it run on?</summary>
+            <p>
+              iPhone and Android. It is not in the stores yet, and this page will say when it is.
+            </p>
+          </details>
+          <details>
+            <summary>Where is my data kept?</summary>
+            <p>
+              On your phone, and, if you sync, in our cloud account in Singapore. The privacy policy
+              lists every service we use.
+            </p>
+          </details>
+          <details>
+            <summary>Can I get my data out, or delete it?</summary>
+            <p>
+              Yes, both. Export everything from the Profile tab, or delete your account and all its
+              data from the app or from <a href="/delete-account">this page</a>.
+            </p>
+          </details>
+          <details>
+            <summary>Who makes it?</summary>
+            <p>
+              Muslim Give is built and run by one person in Singapore. Write to
+              <a href="mailto:support@muslimgive.app">support@muslimgive.app</a>.
+            </p>
+          </details>
+        </div>
+      </section>
     </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <p class="foot-brand">Muslim Give</p>
+        <nav aria-label="Footer">
+          <a href="/">Home</a>
+          <a href="/privacy">Privacy policy</a>
+          <a href="/delete-account">Delete account</a>
+          <a href="mailto:support@muslimgive.app">Contact</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>
