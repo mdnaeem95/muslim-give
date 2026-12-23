@@ -1263,3 +1263,15 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: ESLint with typescript-eslint, real Jest coverage, and `hosting.test.ts` (it did not run under the stand-in used here)
 - Deviation: the page asks for a new ID token before every staff call, not on a timer, because the page may not use `Date`. The refresh token stays in the page's memory only, never in storage
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## The wait before a draft can be published is 15 minutes
+
+- Spec items: 12.7 (staff changes are checked before they reach phones), 11.4, D-07 (one person holds both roles; the checklist and the wait stand in for a second reviewer)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: no new tests. `functions/src/reference-admin.test.ts` and `functions/src/official-admin.test.ts` build their drafts from `REVIEW_WAIT_MS` (exactly that old publishes, one millisecond less is `too-early`), so they follow the constant
+- What the tests prove: that the wait is enforced at whatever `REVIEW_WAIT_MS` is. They do not fix the number at 15 minutes
+- Mutation checks: not run; the change is one constant in each of the two functions files, plus the words shown on the console and in `docs/firebase-setup.md`
+- Manual or device checks: pending, in a desktop browser on staging (see the PR description)
+- Not verified, and why: ESLint with typescript-eslint, real Jest coverage and the real `firebase-admin` types did not run here
+- Deviation: the wait was one hour, a figure chosen when the console was built and not named by the spec. The author asked for 15 minutes. The same wait is used for lists and for official dates. A wrong official date reaches every phone's reminders, so a longer wait for dates alone is possible later
+- Spec or docs updated: `docs/evidence/phase-1.md`, `docs/firebase-setup.md` (section 11)

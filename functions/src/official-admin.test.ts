@@ -350,7 +350,7 @@ describe('publishing', () => {
     expect(commits).toEqual([]);
   });
 
-  it('needs a draft that has waited an hour', async () => {
+  it('needs a draft that has waited the review time', async () => {
     const none = harness();
     expect(await publishOfficialDates(none.ports, reviewer, NOW, publish())).toMatchObject({
       reason: 'no-draft',
@@ -363,7 +363,7 @@ describe('publishing', () => {
     expect(early.commits).toEqual([]);
   });
 
-  it('publishes version 1 the first time, from a draft exactly an hour old', async () => {
+  it('publishes version 1 the first time, from a draft exactly as old as the review time', async () => {
     const { ports, commits } = ready();
     expect(await publishOfficialDates(ports, reviewer, NOW, publish())).toEqual({
       ok: true,

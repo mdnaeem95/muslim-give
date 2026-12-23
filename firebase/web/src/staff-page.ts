@@ -322,7 +322,7 @@ saveButton.addEventListener('click', () => {
     saveButton,
     'saveReferenceDraft',
     { listId: listSelect.value, items: parseItemsText(itemsBox.value) },
-    'Draft saved. Publishing opens in an hour.',
+    'Draft saved. Publishing opens in 15 minutes.',
   );
 });
 
@@ -373,7 +373,7 @@ officialSaveButton.addEventListener('click', () => {
       source: officialSource.value,
       overrideReason: officialReason.value,
     },
-    'Draft saved. Publishing opens in an hour.',
+    'Draft saved. Publishing opens in 15 minutes.',
   );
 });
 
