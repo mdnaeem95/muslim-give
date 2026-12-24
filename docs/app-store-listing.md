@@ -142,21 +142,27 @@ The banners are made from the author's own raw screenshots, framed in a phone an
 
 Take them on an iPhone with a Dynamic Island, from the **production** build (the production icon, no "Staging" badge). Use a clean test account or a guest with believable sample data: generic names ("Mother", "Neighbour"), no real people, amounts that look normal. Use the light theme. Side button plus volume up takes the screenshot; send the original files, uncropped and unedited.
 
-| #   | Screen         | What it must show                                                                          | Banner headline                               |
-| --- | -------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| 1   | Dashboard      | A year of sample gifts: a total, the chart, and a budget meter around 60 to 80 percent     | Keep track of your giving, quietly            |
-| 2   | Log            | A filled-in form: an amount, a type, an occasion, a receipt attached, before pressing Save | Log a gift in seconds                         |
-| 3   | Donations list | Four or five entries, one with the receipt marker                                          | Keep every receipt                            |
-| 4   | Eid planner    | A plan with a budget, three people (two ticked), and the packet counters                   | Plan Eid with ease                            |
-| 5   | Budget         | The meter with the "close to your plan" message                                            | Stay within your giving budget                |
-| 6   | Reminders      | Profile, Reminders, with the Friday time chips showing                                     | Gentle reminders, kept on your phone          |
-| 7   | Profile        | The export and delete options visible                                                      | Private by design. Yours to export or delete. |
+| #   | Screen         | What it must show                                                                                                                                                                                    | Banner headline                               |
+| --- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1   | Dashboard      | A year of sample gifts: a total, the chart, and a budget meter around 60 to 80 percent                                                                                                               | Keep track of your giving, quietly            |
+| 2   | Log            | A filled-in form: an amount, a type, an occasion, a receipt attached, before pressing Save                                                                                                           | Log a gift in seconds                         |
+| 3   | Donations list | Four or five entries, one with the receipt marker                                                                                                                                                    | Keep every receipt                            |
+| 4   | Eid planner    | A plan with a budget, three people (two ticked), and the packet counters                                                                                                                             | Plan Eid with ease                            |
+| 5   | Giving abroad  | The Dashboard or Log after an overseas gift in another currency (for example 50 SAR), with the Singapore dollar total beside it. The Budget screen is blocked from screenshots, so it cannot be used | Give in any currency                          |
+| 6   | Reminders      | Profile, Reminders, with the Friday time chips showing                                                                                                                                               | Gentle reminders, kept on your phone          |
+| 7   | Profile        | The export and delete options visible                                                                                                                                                                | Private by design. Yours to export or delete. |
 
 Notes:
 
+- The Budget screen cannot be captured (`protectScreen` in `apps/mobile/app/(tabs)/budget.tsx`), and it is the only screen that is protected. The budget still shows on the Dashboard and on the Eid planner, so shots 1 and 4 carry it.
+- A spare if a screen does not look good: the Dashboard card that shows the next Islamic day or Ramadan countdown. Headline: "Know the days that matter".
 - No keyboard open, no toast on screen, no error text, and no real notification banners.
 - Turn off Do Not Disturb and Focus badges. The status bar is replaced on the banner by a clean one, so battery and time do not matter.
 - One screenshot per screen is enough. If a screen scrolls, show the top.
+
+### Header and search results (optional, not for the first release)
+
+App Store Connect also has a "Header and Search Results" section. These are optional creative assets for the product page header and for search results on iOS 27 and later; screenshots still show the real app. The sizes are 3840 x 1646 for the header, or one 5244 x 2950 PNG that can serve both placements, with no transparency (<https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications>, read 24 December 2026). If they are left out, the screenshots, previews and in-app events are shown instead (<https://developer.apple.com/app-store/asset-best-practices/>). The first release does not need them. They are submitted from the Asset Library, apart from the app version, so they can be added later without a new build.
 
 ## 7. Before you press Submit for Review
 

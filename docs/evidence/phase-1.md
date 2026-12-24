@@ -1357,4 +1357,5 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Mutation checks: not applicable
 - Manual or device checks: pending. The author reads every line against the build and removes any that the app does not do. The screenshots are still to be taken
 - Not verified, and why: Apple's age-rating answer choices were not visible on the page I could read, so the table gives the answer I expect (none or no everywhere, so 4+) and asks the author to read each question. The privacy and listing wording has not been reviewed by a lawyer. The Finance secondary category is a judgement call
+- Changed after review: the Budget screen is blocked from capture (the only protected screen), so its screenshot is replaced by a giving-abroad screen; a note on the optional header and search-results assets was added
 - Spec or docs updated: `docs/app-store-listing.md` (new), `docs/evidence/phase-1.md`
