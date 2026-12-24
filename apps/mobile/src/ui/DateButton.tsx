@@ -1,8 +1,5 @@
 import type { CivilDate } from '@muslim-give/domain';
-import DateTimePicker, {
-  DateTimePickerAndroid,
-  type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, View } from 'react-native';
 import { pickedDate, pickerParts } from '../lib/log-view';
 import { localMoment } from '../platform/system-clock';
@@ -44,8 +41,9 @@ export function DateButton({
     END_OF_DAY_HOUR,
     END_OF_DAY_MINUTE,
   );
-  const choose = (event: DateTimePickerEvent, picked: Date | undefined): void => {
-    if (event.type !== 'set' || picked === undefined) return;
+  // `onValueChange` is called only when a date is chosen; dismissing the picker is a separate call.
+  const choose = (_event: unknown, picked: Date | undefined): void => {
+    if (picked === undefined) return;
     onPick(pickedDate(picked.getFullYear(), picked.getMonth() + 1, picked.getDate(), today));
   };
 
@@ -57,7 +55,7 @@ export function DateButton({
           mode="date"
           display="compact"
           maximumDate={maximumDate}
-          onChange={choose}
+          onValueChange={choose}
         />
       </View>
     );
@@ -68,7 +66,7 @@ export function DateButton({
       accessibilityLabel={`${label}, ${text}`}
       accessibilityHint={hint}
       onPress={() => {
-        DateTimePickerAndroid.open({ value, mode: 'date', maximumDate, onChange: choose });
+        DateTimePickerAndroid.open({ value, mode: 'date', maximumDate, onValueChange: choose });
       }}
       style={{ minHeight: touchTarget, justifyContent: 'center' }}
     >
