@@ -15,6 +15,7 @@ import {
   type PacketProgress,
 } from '@muslim-give/domain';
 import type { StoredEidPerson, StoredEidPlan, StoredPacketGroup } from '@muslim-give/local-db';
+import { parseBudgetText } from './budget-view';
 import type { Tell } from './dashboard-view';
 import { joinLabel } from './labels';
 import type { CopyKey, Say } from './log-view';
@@ -34,6 +35,21 @@ export const PACKET_DEFAULT_AMOUNT: Readonly<Record<EidPacketGroupKey, number>> 
 /** A whole-unit chip as minor units of the currency (S$10 is 1000 cents; ¥10 is 10). */
 export const chipMinor = (major: number, currency: string): number =>
   major * 10 ** exponentOf(currency);
+
+/**
+ * The amount typed for a new person, in minor units. An empty box or text that is not an amount
+ * is 0, which the domain refuses as `eid.amount_invalid`, so one message covers every bad amount.
+ */
+export function personAmountMinor(text: string, currency: string): number {
+  return parseBudgetText(text, currency) ?? 0;
+}
+
+/** The quick chip whose amount is typed, as its value, or null while the amount is a custom one. */
+export function chipForAmount(text: string, currency: string): string | null {
+  const minor = parseBudgetText(text, currency);
+  const chip = EID_CHIP_AMOUNTS.find((value) => chipMinor(value, currency) === minor);
+  return chip === undefined ? null : String(chip);
+}
 
 /** R-EID-09: last year, this year and next year, plus any year that already has a plan. */
 export function eidYears(thisYear: number, plans: readonly StoredEidPlan[]): number[] {

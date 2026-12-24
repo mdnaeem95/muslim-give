@@ -14,14 +14,16 @@ import {
   EID_CHIP_AMOUNTS,
   EID_DEFAULT_AMOUNT,
   PERSON_GROUPS,
-  chipMinor,
+  chipForAmount,
   eidRelationships,
+  personAmountMinor,
   type PersonFormErrors,
 } from '../lib/eid-view';
 import { pick, plainGroup } from '../lib/log-view';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { MoneyInput } from '../ui/MoneyInput';
 import { ChipGroup } from '../ui/Chip';
 import { ChoicePicker } from '../ui/ChoicePicker';
 import { Segmented } from '../ui/Segmented';
@@ -46,7 +48,7 @@ export function EidPersonForm({
   const [side, setSide] = useState<RelationshipSide | null>(null);
   const [line, setLine] = useState<RelationshipLine | null>(null);
   const [group, setGroup] = useState<EidPersonGroup>('kids');
-  const [amount, setAmount] = useState<number>(EID_DEFAULT_AMOUNT);
+  const [amountText, setAmountText] = useState(String(EID_DEFAULT_AMOUNT));
   const [errors, setErrors] = useState<PersonFormErrors>({});
   const usesSide =
     relationship !== null && maritalStatus === 'married' && relationshipUsesSide(relationship);
@@ -59,7 +61,7 @@ export function EidPersonForm({
       side,
       line,
       group,
-      amountMinor: chipMinor(amount, currency),
+      amountMinor: personAmountMinor(amountText, currency),
     });
     setErrors(failed ?? {});
     if (failed !== undefined) return;
@@ -68,7 +70,7 @@ export function EidPersonForm({
     setSide(null);
     setLine(null);
     setGroup('kids');
-    setAmount(EID_DEFAULT_AMOUNT);
+    setAmountText(String(EID_DEFAULT_AMOUNT));
   };
 
   return (
@@ -127,16 +129,16 @@ export function EidPersonForm({
           value: String(value),
           label: String(value),
         }))}
-        value={String(amount)}
-        onChange={(value) => {
-          setAmount(Number(value));
-        }}
+        value={chipForAmount(amountText, currency)}
+        onChange={setAmountText}
       />
-      {errors.amount === undefined ? null : (
-        <AppText variant="caption" color="dangerText">
-          {errors.amount}
-        </AppText>
-      )}
+      <MoneyInput
+        label={t('eid.add.amount')}
+        value={amountText}
+        onChangeText={setAmountText}
+        currency={currency}
+        error={errors.amount}
+      />
       <Button label={t('eid.add.button')} onPress={submit} />
     </Card>
   );
