@@ -19,6 +19,8 @@ import {
   occasionGroups,
   pick,
   plainGroup,
+  pickedDate,
+  pickerParts,
   shiftDate,
   relationshipText,
   type ChoiceGroup,
@@ -196,5 +198,37 @@ describe('pick', () => {
   it('returns the matching code, and nothing for an unknown key', () => {
     expect(pick(GIVING_TYPES, 'wakaf')).toBe('wakaf');
     expect(pick(GIVING_TYPES, 'loan')).toBeUndefined();
+  });
+});
+
+describe('pickerParts', () => {
+  const today = '2027-03-05' as CivilDate;
+
+  it('splits a date into year, month and day', () => {
+    expect(pickerParts('2026-12-24', today)).toEqual({ year: 2026, month: 12, day: 24 });
+  });
+
+  it('uses today when the date cannot be read', () => {
+    expect(pickerParts('nonsense', today)).toEqual({ year: 2027, month: 3, day: 5 });
+  });
+});
+
+describe('pickedDate', () => {
+  const today = '2027-03-05' as CivilDate;
+
+  it('returns the chosen date', () => {
+    expect(pickedDate(2026, 12, 24, today)).toBe('2026-12-24');
+    expect(pickedDate(2027, 3, 5, today)).toBe('2027-03-05');
+    expect(pickedDate(2024, 2, 29, today)).toBe('2024-02-29');
+  });
+
+  it('never goes past today', () => {
+    expect(pickedDate(2027, 3, 6, today)).toBe('2027-03-05');
+    expect(pickedDate(2028, 1, 1, today)).toBe('2027-03-05');
+  });
+
+  it('uses today for a choice that is not a real date', () => {
+    expect(pickedDate(2027, 2, 30, today)).toBe('2027-03-05');
+    expect(pickedDate(2027, 13, 1, today)).toBe('2027-03-05');
   });
 });

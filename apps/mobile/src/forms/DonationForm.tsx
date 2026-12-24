@@ -50,6 +50,7 @@ import { ChipGroup } from '../ui/Chip';
 import { ChoicePicker } from '../ui/ChoicePicker';
 import { CountryPicker } from '../ui/CountryPicker';
 import { CurrencyPicker } from '../ui/CurrencyPicker';
+import { DateButton } from '../ui/DateButton';
 import { MoneyInput } from '../ui/MoneyInput';
 import { Segmented } from '../ui/Segmented';
 import { Stepper } from '../ui/Stepper';
@@ -357,9 +358,16 @@ export function DonationForm({
                 </AppText>
               </Pressable>
               <View style={{ flex: 1 }}>
-                <AppText weight="semibold" center>
-                  {dateText}
-                </AppText>
+                <DateButton
+                  date={draft.date}
+                  today={today}
+                  text={dateText}
+                  label={t('log.date.label')}
+                  hint={t('log.date.open')}
+                  onPick={(date) => {
+                    onChange({ ...draft, date });
+                  }}
+                />
               </View>
               <Pressable
                 accessibilityRole="button"

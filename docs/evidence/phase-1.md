@@ -1359,3 +1359,17 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not verified, and why: Apple's age-rating answer choices were not visible on the page I could read, so the table gives the answer I expect (none or no everywhere, so 4+) and asks the author to read each question. The privacy and listing wording has not been reviewed by a lawyer. The Finance secondary category is a judgement call
 - Changed after review: the Budget screen is blocked from capture (the only protected screen), so its screenshot is replaced by a giving-abroad screen; a note on the optional header and search-results assets was added
 - Spec or docs updated: `docs/app-store-listing.md` (new), `docs/evidence/phase-1.md`
+
+## Receipt marker on entries, and a date picker on the Log form
+
+- Spec items: R-LOG-04 (Latest entries, each with attach), R-RCP-04 (the tag on an entry with receipts), R-REC-11 (the 🔁 tag, which must stay), 10.1 and 15 (a platform date picker for the donation date, never after today)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/receipt-view.test.ts` (`entryTag`: no label for no receipts, 0 or an entry with no count; "📎 1 receipt" and "📎 3 receipts" written and spoken; the monthly label alone; the monthly label and receipts together) and `apps/mobile/src/lib/log-view.test.ts` (`pickerParts` and `pickedDate`: a date is split and put back, a leap day is kept, a day after today becomes today, an impossible date such as 30 February or month 13 becomes today, and an unreadable date starts from today)
+- What the tests prove: the wording of the label, the joining of the two labels, and that a picked date can never be after today or invalid. They do not prove that the lists show the label or that the picker opens: `useReceiptCounts`, `DateButton`, `DonationForm`, `log.tsx` and `dashboard.tsx` are outside the coverage rules
+- Mutation checks: not run; every branch of the new helpers is asserted
+- Manual or device checks: pending, on a phone (see the PR description). The points to see are the 📎 label appearing on Log and Dashboard after a receipt is attached and going after it is removed, and the date picker on iOS and Android, with a future day not choosable
+- Found by: the author, on the production TestFlight build; raised as issues #149 and #150
+- Not verified, and why: ESLint with typescript-eslint, real Jest and Metro did not run here. The new screens and `DateButton.tsx` were not type-checked, because React Native, Expo and `@react-native-community/datetimepicker` are not installed in the working environment, so the calls to the picker are written from the library's documented API and have not met its real types. The lockfile was not updated here (no network), so the author commits it after `pnpm install`
+- Not built, and why: the "Saving" mark on the tag while a receipt uploads (R-RCP-04). The tag now shows the count only
+- Deviation: the arrows for the previous and next day stay beside the date as shortcuts, which the spec does not mention
+- Spec or docs updated: `docs/evidence/phase-1.md`

@@ -22,6 +22,7 @@ import { useAccount } from '../../src/auth/AccountProvider';
 import { useToday } from '../../src/clock/ClockProvider';
 import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
+import { useReceiptCounts } from '../../src/data/useReceiptCounts';
 import { useNotifications } from '../../src/data/Notifications';
 import { useOfficialStarts } from '../../src/data/OfficialDates';
 import { useProfile } from '../../src/data/ProfileProvider';
@@ -50,6 +51,7 @@ import { joinLabel } from '../../src/lib/labels';
 import { heroTone } from '../../src/lib/meter';
 import { describeDonation } from '../../src/lib/log-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
+import { entryTag } from '../../src/lib/receipt-view';
 import { confirmQuestion, confirmSpoken } from '../../src/lib/monthly-view';
 import { dueCards } from '../../src/lib/reminder-view';
 import { logger } from '../../src/observability/logger';
@@ -109,6 +111,7 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
   // The tabs stay mounted, so entries saved on the Log tab are read again whenever this one shows.
   // `dataVersion` changes when records arrive from the account, so they show without a tab switch.
   const dataVersion = useDataVersion();
+  const receiptsByEntry = useReceiptCounts();
   useFocusEffect(
     useCallback(() => {
       setDonations(allDonations(db));
@@ -471,15 +474,20 @@ function Dashboard({ profile }: { readonly profile: StoredProfile }): React.JSX.
             ) : (
               history.map((donation, index) => {
                 const line = describeDonation(donation, t);
+                const tag = entryTag(
+                  {
+                    recurring: donation.source === 'recurring',
+                    receipts: receiptsByEntry.get(donation.id),
+                  },
+                  t,
+                );
                 return (
                   <ListRow
                     key={donation.id}
                     title={line.title}
                     subtitle={line.subtitle}
-                    tag={donation.source === 'recurring' ? t('monthly.tag') : undefined}
-                    tagSpoken={
-                      donation.source === 'recurring' ? t('monthly.tag.spoken') : undefined
-                    }
+                    tag={tag?.text}
+                    tagSpoken={tag?.spoken}
                     trailing={formatMinor(donation.amountMinor, donation.currency)}
                     trailingSpoken={spokenMinor(donation.amountMinor, donation.currency)}
                     onPress={() => {

@@ -116,6 +116,34 @@ export function shiftDate(date: string, days: number, today: CivilDate): CivilDa
   return shifted > today ? today : shifted;
 }
 
+/**
+ * The year, month (1 to 12) and day of a date, for the phone's date picker. A date that cannot be
+ * read stands for today.
+ */
+export function pickerParts(
+  date: string,
+  today: CivilDate,
+): { readonly year: number; readonly month: number; readonly day: number } {
+  const parsed = parseCivilDate(date);
+  const civil = parsed.ok ? parsed.value : today;
+  return {
+    year: Number(civil.slice(0, 4)),
+    month: Number(civil.slice(5, 7)),
+    day: Number(civil.slice(8, 10)),
+  };
+}
+
+/**
+ * The date a picker's choice stands for, never after today (spec 10.1). A choice that is not a real
+ * date stands for today.
+ */
+export function pickedDate(year: number, month: number, day: number, today: CivilDate): CivilDate {
+  const text = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const parsed = parseCivilDate(text);
+  if (!parsed.ok) return today;
+  return parsed.value > today ? today : parsed.value;
+}
+
 /** The code a picker's chosen key stands for, or undefined if the key is not one of the codes. */
 export function pick<T extends string>(codes: readonly T[], key: string): T | undefined {
   return codes.find((code) => code === key);

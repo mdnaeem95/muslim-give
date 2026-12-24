@@ -32,6 +32,7 @@ import { useDataVersion } from '../../src/data/data-signal';
 import { useDatabase } from '../../src/data/DatabaseProvider';
 import { useNotifications } from '../../src/data/Notifications';
 import { useProfile } from '../../src/data/ProfileProvider';
+import { useReceiptCounts } from '../../src/data/useReceiptCounts';
 import { DonationForm } from '../../src/forms/DonationForm';
 import { t } from '../../src/i18n';
 import {
@@ -46,6 +47,7 @@ import { occasionFromParam } from '../../src/lib/islamic-view';
 import { describeDonation } from '../../src/lib/log-view';
 import { backfillQuestion, setupMessage } from '../../src/lib/monthly-view';
 import { formatMinor, spokenMinor } from '../../src/lib/money-format';
+import { entryTag } from '../../src/lib/receipt-view';
 import {
   monthDayText,
   presetFromReminder,
@@ -174,6 +176,7 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
   const [monthBudget, setMonthBudget] = useState<BudgetView>(budgetNow);
   // The tabs stay mounted, so a budget changed on the Budget tab, or an entry deleted from its detail, is read again when this tab shows.
   const dataVersion = useDataVersion();
+  const receiptsByEntry = useReceiptCounts();
   // A charity typed on an earlier gift is offered again under "Used before" (spec 10.1).
   const usedCharities = useMemo(() => recipientNames(db, 'charity'), [db, dataVersion]);
   useFocusEffect(
@@ -406,13 +409,20 @@ function LogForm({ profile }: { readonly profile: StoredProfile }): React.JSX.El
         ) : (
           recent.map((donation, index) => {
             const line = describeDonation(donation, t);
+            const tag = entryTag(
+              {
+                recurring: donation.source === 'recurring',
+                receipts: receiptsByEntry.get(donation.id),
+              },
+              t,
+            );
             return (
               <ListRow
                 key={donation.id}
                 title={line.title}
                 subtitle={line.subtitle}
-                tag={donation.source === 'recurring' ? t('monthly.tag') : undefined}
-                tagSpoken={donation.source === 'recurring' ? t('monthly.tag.spoken') : undefined}
+                tag={tag?.text}
+                tagSpoken={tag?.spoken}
                 trailing={formatMinor(donation.amountMinor, donation.currency)}
                 trailingSpoken={spokenMinor(donation.amountMinor, donation.currency)}
                 onPress={() => {
