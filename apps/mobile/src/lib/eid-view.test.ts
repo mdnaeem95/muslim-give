@@ -8,6 +8,7 @@ import {
   eidAlert,
   budgetLine,
   buildEidView,
+  chipForAmount,
   chipMinor,
   copyOffer,
   eidErrorKey,
@@ -18,6 +19,7 @@ import {
   packetCounter,
   packetsText,
   peopleText,
+  personAmountMinor,
   personFieldErrors,
   personLabel,
   plannedLine,
@@ -311,5 +313,32 @@ describe('R-EID-04 errors under their field', () => {
   it('has no field for anything else', () => {
     expect(personFieldErrors('hlc.invalid', tell)).toBeNull();
     expect(personFieldErrors('eid.plan_not_found', tell)).toBeNull();
+  });
+});
+
+describe('the amount typed for someone (issue #146)', () => {
+  it('reads a typed amount in the plan currency, with decimals where the currency has them', () => {
+    expect(personAmountMinor('15', 'SGD')).toBe(1500);
+    expect(personAmountMinor('7.50', 'SGD')).toBe(750);
+    expect(personAmountMinor('15', 'JPY')).toBe(15);
+    expect(personAmountMinor('1.250', 'KWD')).toBe(1250);
+  });
+
+  it('is 0 for an empty box or text that is not an amount, so the domain refuses it', () => {
+    expect(personAmountMinor('', 'SGD')).toBe(0);
+    expect(personAmountMinor('  ', 'SGD')).toBe(0);
+    expect(personAmountMinor('abc', 'SGD')).toBe(0);
+    expect(personAmountMinor('1.234', 'SGD')).toBe(0);
+  });
+
+  it('highlights a quick chip only while its amount is what is typed', () => {
+    for (const chip of EID_CHIP_AMOUNTS) {
+      expect(chipForAmount(String(chip), 'SGD')).toBe(String(chip));
+    }
+    expect(chipForAmount('10.00', 'SGD')).toBe('10');
+    expect(chipForAmount('15', 'SGD')).toBeNull();
+    expect(chipForAmount('7.50', 'SGD')).toBeNull();
+    expect(chipForAmount('', 'SGD')).toBeNull();
+    expect(chipForAmount('abc', 'SGD')).toBeNull();
   });
 });

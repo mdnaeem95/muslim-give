@@ -1334,3 +1334,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Claims to confirm against the build: the features listed are those on `main` (logging, receipts, Dashboard, Eid plan, budget, reminders, giving abroad, official Hijri dates). The three drawn screens are illustrations with example figures, not screenshots; the sample chips and figures are made up
 - Not built, and why: store buttons (the app is not in the stores), a sign-up or contact form (it would collect data the policy does not describe), screenshots (none supplied; the author chose drawn screens), Malay (the author chose English only)
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Eid: a typed amount when adding someone (issue #146)
+
+- Spec items: R-EID-04 (Add someone: name, relationship, group and amount), R-EID-07 (the packets already take a typed amount)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: `apps/mobile/src/lib/eid-view.test.ts` (a typed amount is read in the plan's currency, with decimals where the currency has them, including a currency with none and one with three; an empty box, spaces, letters and too many decimals are 0, which the domain already refuses as `eid.amount_invalid`; a quick chip is highlighted only while its amount is what is typed, and not for 15, 7.50, an empty box or letters)
+- What the tests prove: the two helpers the form now uses, `personAmountMinor` and `chipForAmount`. The refusal of a zero amount is the domain's existing rule and test. They do not prove the form: `EidPersonForm.tsx` is outside the coverage rules and has no component tests
+- Mutation checks: not run; each branch of both helpers is asserted
+- Manual or device checks: pending, on a phone (see the PR description). The point to see is a custom amount saved against a person, the chip highlight following the typing, and the error on an empty box
+- Found by: the author, on the production TestFlight build; raised as issue #146
+- Not verified, and why: ESLint with typescript-eslint, real Jest and Metro did not run here, and `EidPersonForm.tsx` was not type-checked against the real React Native types
+- Deviation: none. The quick chips stay, now as shortcuts that fill the box
+- Spec or docs updated: `docs/evidence/phase-1.md`
