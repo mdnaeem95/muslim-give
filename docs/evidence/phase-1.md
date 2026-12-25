@@ -1373,3 +1373,16 @@ Gate (spec 21): see the Phase 1 gate in the spec. Status: in progress. Entries f
 - Not built, and why: the "Saving" mark on the tag while a receipt uploads (R-RCP-04). The tag now shows the count only
 - Deviation: the arrows for the previous and next day stay beside the date as shortcuts, which the spec does not mention
 - Spec or docs updated: `docs/evidence/phase-1.md`
+
+## Runbooks and a cost review
+
+- Spec items: 20.5 (runbooks), 20.4 (incident response), 20.3, 21 (Phase 5: cost review)
+- CI run: this PR's checks (`pnpm verify`)
+- Tests: none. These are documents
+- What the tests prove: not applicable. I checked each console label, refusal and log outcome the runbooks name against `firebase/hosting/public/staff/index.html`, `functions/src/reference-admin.ts`, `official-admin.ts`, `apple-notifications.ts` and `retention-sweep.ts`, and corrected the first drafts where they were wrong (button names, what the server refuses)
+- Mutation checks: not applicable
+- Manual or device checks: pending. The author reads each runbook against the real console. Only the staff console steps have been run for real before; the others are written from the code and untested until used
+- Found by: writing them. The `config/app.minSupportedVersion` field the spec calls the emergency brake is read by no code, so `minimum-supported-version.md` says the gate is not built and gives the steps that work today. The console's version box has `min="2"`, so a rollback to version 1 cannot be typed, although the server accepts it. Restoring a person's records from tombstones has no script, so `restore-user-records.md` is a console edit by hand
+- Not verified, and why: the manual tombstone edit (`_deleted`, `_hlc`, `_serverUpdatedAt`) was reasoned from the security rules and the sync code and has not been tried. The Apple Developer screen for the server notification endpoint, and the exact `eas` and `gcloud` commands, were not checked against live screens. Prices came from stored copies of the pricing pages (24 Dec, 27 Oct 2026), and Singapore rates for Firestore, Storage and Functions were not separately listed in what I could read
+- Not built, and why: the `minSupportedVersion` gate (it is a code change; the runbook proposes it), a script for restoring a person's records (wait for a first real request), and a budget alert (a console or `gcloud` step for the author)
+- Spec or docs updated: `docs/runbooks/` (new: an index and eight runbooks; `restore-and-drill.md` comes with the restore pull request), `docs/cost-review.md` (new), `docs/evidence/phase-1.md`
