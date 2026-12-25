@@ -581,11 +581,11 @@ Whole-database recovery from a PITR window is also possible (read at a past time
 
 ### After a restore: repeat the deletions
 
-A restored database contains people who deleted their accounts after the backup date, and the law and our own policy say their data must stay gone. Before anyone is let back in, delete every `users/{uid}` document (and its receipt files) whose Firebase Auth user no longer exists, and the guests removed by `retentionSweep` since the backup. No script does this yet. **Write and rehearse it during the first drill**, because deciding how to do it in the middle of an incident is the worst time.
+A restored database contains people who deleted their accounts after the backup date, and the law and our own policy say their data must stay gone. Before anyone is let back in, the restored `users/{uid}` documents whose Firebase Auth user no longer exists (people who deleted their account, and guests removed by `retentionSweep` since the backup) are deleted from the restored database. `functions/src/repeat-deletions-cli.ts` does this: it defaults to a dry run, never runs on `(default)`, and refuses when the numbers look wrong. The receipt files need nothing, because they were deleted from Storage at the time and a Firestore restore does not bring them back. The steps, the safety stops and a rehearsal are in `docs/runbooks/restore-and-drill.md`; **rehearse it in the first drill**.
 
 ### Quarterly drill
 
-Restore the newest backup into `restore-drill`, check that a known test account's records are there and complete, rehearse the export and import above, delete `restore-drill`, and record the date, the backup used and the time it took.
+Follow `docs/runbooks/restore-and-drill.md` ("Quarterly drill"): restore the newest backup into `restore-drill`, check that a known account's records are there and complete, run the repeat-deletions script on it, rehearse the export and import into a second throwaway database, delete both, and record the date, the backup used and the time it took.
 
 ## 20. App Check on iOS: the module must be registered before Firebase starts
 
