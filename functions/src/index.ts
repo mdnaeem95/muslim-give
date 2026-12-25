@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import {
@@ -49,6 +48,7 @@ import {
 } from './reference-admin.js';
 import type { HttpFetch } from './http.js';
 import { createKms } from './kms.js';
+import { hashUid } from './restore-deletions.js';
 import {
   GUEST_DAYS,
   TOMBSTONE_DAYS,
@@ -81,7 +81,7 @@ const baseSteps = {
       if (!isUserNotFound(error)) throw error;
     }
   },
-  hash: (uid: string): string => createHash('sha256').update(uid).digest('hex').slice(0, 16),
+  hash: hashUid,
 };
 
 const ports: DeleteGuestPorts = {

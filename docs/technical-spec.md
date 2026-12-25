@@ -1359,7 +1359,7 @@ A `beforeSend` hook in Sentry and a unit test both assert that no event carries 
 - Firestore point-in-time recovery enabled (7 days) plus Firestore's own scheduled backups: one daily schedule with 35-day retention, stored in Singapore with the database (decision D-31). A backup restores only into a new database in the same project, never over the live one. The commands, the monthly check and the restore steps are in `docs/firebase-setup.md`, section 19.
 - A restore brings back accounts that were deleted after the backup was taken, so every deletion made since the backup date is repeated before anyone is let back in (`docs/firebase-setup.md`, section 19). Accounts themselves (Firebase Auth) and receipt files are not part of a Firestore backup.
 - Receipts bucket with object versioning off (deletions must be real), but soft-delete retention of 7 days to recover from operator mistakes.
-- A restore drill runs every quarter and is recorded: a recent backup is restored into a temporary database in the same project (Firestore restores only within a project), checked, and the temporary database is deleted.
+- A restore drill runs every quarter and is recorded: a recent backup is restored into a temporary database in the same project (Firestore restores only within a project), checked, and the temporary database is deleted. The steps, the script that repeats the deletions and the drill are in `docs/runbooks/restore-and-drill.md`.
 - On the phone, local weekly database copies (16.3) and the cloud replica together mean a signed-in user can always be restored.
 
 ### 20.4 Incident response

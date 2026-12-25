@@ -10,6 +10,7 @@ export default {
     'src/**/*.ts',
     '!src/**/*.test.ts',
     '!src/index.ts',
+    '!src/repeat-deletions-cli.ts',
     '!src/system-clock.ts',
   ],
   coverageReporters: ['text', 'json-summary', 'lcov'],
